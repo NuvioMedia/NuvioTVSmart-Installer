@@ -288,7 +288,7 @@ struct Samsung {
         let platformVersion = try await validatePlatformVersion(t, metadata["requiredVersion"] ?? "")
         let logs = try await core("return await __nuvioCore.validate(entries)", ["entries": coreEntries(entries)]) as? [[String: String]] ?? []
         for log in logs { emit(log["type"] ?? "info", log["text"] ?? "") }
-        let (duid, candidates) = try await certificateCandidates(t, options, needsProfile: Self.needsDeviceProfilePermit(platformVersion))
+        let (duid, candidates) = try await certificateCandidates(t, options, needsProfile: Self.isTizenNeedingDeviceProfile(platformVersion))
         return (path, duid, candidates, platformVersion)
     }
 
@@ -503,6 +503,12 @@ struct Samsung {
     /// TVs up to Tizen 4.0 need the profile; an unreadable version is treated like an old set.
     static func needsDeviceProfilePermit(_ platformVersion: String) -> Bool {
         guard let comparison = compareTizenVersions(platformVersion, "4.0") else { return true }
+        return comparison <= 0
+    }
+
+    /// Only a known old set may drop a saved identity; a new author certificate would break updates on a newer TV.
+    static func isTizenNeedingDeviceProfile(_ platformVersion: String) -> Bool {
+        guard let comparison = compareTizenVersions(platformVersion, "4.0") else { return false }
         return comparison <= 0
     }
 

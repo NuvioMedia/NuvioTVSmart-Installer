@@ -8,9 +8,16 @@ function needsDeviceProfilePermit(platformVersion) {
   return comparison === null || comparison <= 0;
 }
 
+// Only a known old set may drop a saved identity: replacing the author certificate on a newer TV
+// would break its updates, so an unreadable version keeps the identity and skips the push instead.
+function isTizenNeedingDeviceProfile(platformVersion) {
+  const comparison = compareTizenVersions(platformVersion, "4.0");
+  return comparison !== null && comparison <= 0;
+}
+
 // The v3 distributor response is a certificate; only the v1 device profile is XML.
 function isDeviceProfileXml(value) {
   return String(value || "").trimStart().startsWith("<");
 }
 
-module.exports = { needsDeviceProfilePermit, isDeviceProfileXml };
+module.exports = { needsDeviceProfilePermit, isTizenNeedingDeviceProfile, isDeviceProfileXml };

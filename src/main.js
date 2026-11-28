@@ -21,7 +21,7 @@ const { hasValidSamsungAuthorChain } = require("./samsung-certificate-chain");
 const { parseSamsungDuid } = require("./samsung-duid");
 const { quoteShellArgument } = require("./shell-command");
 const { compareTizenVersions } = require("./tizen-version");
-const { needsDeviceProfilePermit, isDeviceProfileXml } = require("./samsung-device-profile");
+const { needsDeviceProfilePermit, isTizenNeedingDeviceProfile, isDeviceProfileXml } = require("./samsung-device-profile");
 
 const configPath = path.join(__dirname, "..", "installer.config.json");
 const config = JSON.parse(fs.readFileSync(configPath, "utf8"));
@@ -2348,7 +2348,7 @@ async function prepareSamsungPackage(event, transport, packagePath, options = {}
   await validateSamsungPluginWebServicePackage(event, packagePath);
   const certificateSelection = await getSamsungCertificateCandidates(event, transport, {
     ...options,
-    needsDeviceProfile: needsDeviceProfilePermit(platformVersion)
+    needsDeviceProfile: isTizenNeedingDeviceProfile(platformVersion)
   });
   return { packagePath, platformVersion, ...certificateSelection };
 }

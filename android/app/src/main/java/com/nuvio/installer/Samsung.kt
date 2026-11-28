@@ -290,7 +290,7 @@ class Samsung(
         val platformVersion = validatePlatformVersion(t, metadata["requiredVersion"].orEmpty())
         core("return await __nuvioCore.validate(entries)", mapOf("entries" to coreEntries(entries))).asList().map { it.asMap() }
             .forEach { emit(it["type"].str().ifEmpty { "info" }, it["text"].str()) }
-        val (duid, list) = certificateCandidates(t, options, needsDeviceProfilePermit(platformVersion))
+        val (duid, list) = certificateCandidates(t, options, isTizenNeedingDeviceProfile(platformVersion))
         return Prepared(path, duid, list, platformVersion)
     }
 
@@ -466,6 +466,12 @@ class Samsung(
     private fun needsDeviceProfilePermit(platformVersion: String): Boolean {
         val comparison = compareTizenVersions(platformVersion, "4.0")
         return comparison == null || comparison <= 0
+    }
+
+    /** Only a known old set may drop a saved identity; a new author certificate would break updates on a newer TV. */
+    private fun isTizenNeedingDeviceProfile(platformVersion: String): Boolean {
+        val comparison = compareTizenVersions(platformVersion, "4.0")
+        return comparison != null && comparison <= 0
     }
 
     /** The v3 distributor answer is a certificate; only the v1 device profile is XML. */
