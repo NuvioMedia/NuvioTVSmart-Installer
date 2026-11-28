@@ -20,6 +20,8 @@ const { Signature, SamsungCertificateCreator } = require("tizen");
 const { hasValidSamsungAuthorChain } = require("./samsung-certificate-chain");
 const { parseSamsungDuid } = require("./samsung-duid");
 const { quoteShellArgument } = require("./shell-command");
+const { compareTizenVersions } = require("./tizen-version");
+const { needsDeviceProfilePermit, isDeviceProfileXml } = require("./samsung-device-profile");
 
 const configPath = path.join(__dirname, "..", "installer.config.json");
 const config = JSON.parse(fs.readFileSync(configPath, "utf8"));
@@ -41,6 +43,8 @@ const tizenPluginServicePath = "services/tizen/plugin-service.js";
 const tizenPluginServiceSourcePath = "services/plugin-http.cjs";
 const tizenPluginServicePort = 2711;
 const samsungCertificateExtensionInfoUrl = "https://download.tizen.org/sdk/tizenstudio/official/extension_info.xml";
+// Tizen Studio takes the device profile from the v1 endpoint and the distributor certificate from v3.
+const samsungDistributorProfileUrl = "https://svdca.samsungqbe.com/apis/v1/distributors";
 const samsungCertificateAuthorityDirectory = path.join(os.homedir(), "share", ".samsung-cert");
 const samsungCertificateAuthorityMarker = path.join(samsungCertificateAuthorityDirectory, ".extension");
 // Same certificate authorities as the Samsung extension, shipped so a damaged download cannot block signing.
@@ -1126,28 +1130,6 @@ function isSamsungPlatformIncompatibility(value) {
   return /install failed\s*\[\s*(?:118019|118\s*,\s*-?19)\s*\]/i.test(output);
 }
 
-function parseTizenVersion(value) {
-  const match = String(value || "").match(/\b(\d+)(?:\.(\d+))?(?:\.(\d+))?\b/);
-  if (!match) {
-    return [];
-  }
-  return [Number(match[1]), Number(match[2] || 0), Number(match[3] || 0)];
-}
-
-function compareTizenVersions(left, right) {
-  const leftParts = parseTizenVersion(left);
-  const rightParts = parseTizenVersion(right);
-  if (leftParts.length === 0 || rightParts.length === 0) {
-    return null;
-  }
-  for (let index = 0; index < 3; index += 1) {
-    if (leftParts[index] !== rightParts[index]) {
-      return leftParts[index] > rightParts[index] ? 1 : -1;
-    }
-  }
-  return 0;
-}
-
 function extractSamsungPlatformVersion(output) {
   const match = String(output || "").match(/(?:^|\n)\s*platform_version\s*[:=]\s*([^\s\r\n]+)/i);
   return match ? match[1].trim() : "";
@@ -1170,7 +1152,7 @@ async function readSamsungPlatformVersion(event, transport) {
 
 async function validateSamsungPlatformVersion(event, transport, requiredVersion) {
   if (!requiredVersion) {
-    return;
+    return "";
   }
 
   const actualVersion = await readSamsungPlatformVersion(event, transport);
@@ -1179,7 +1161,7 @@ async function validateSamsungPlatformVersion(event, transport, requiredVersion)
       type: "info",
       text: "Samsung TV did not expose platform_version; the installer will continue without guessing the TV version."
     });
-    return;
+    return "";
   }
 
   if (compareTizenVersions(actualVersion, requiredVersion) < 0) {
@@ -1187,6 +1169,7 @@ async function validateSamsungPlatformVersion(event, transport, requiredVersion)
   }
 
   emit(event, { type: "info", text: `Samsung TV reports Tizen ${actualVersion}; package requires Tizen ${requiredVersion} or later.` });
+  return actualVersion;
 }
 
 function samsungPlatformIncompatibilityError(requiredVersion = "", actualVersion = "") {
@@ -1709,6 +1692,24 @@ async function getSamsungDuid(event, transport) {
   return duid;
 }
 
+// Tizen Studio writes the profile returned by the v1 distributor API to device-profile.xml; the v3
+// answer is the distributor certificate itself and cannot be used as the profile.
+async function fetchSamsungDistributorProfile(accessInfo, authorInfo, distributorRequest) {
+  const form = new FormData();
+  form.append("access_token", accessInfo.accessToken);
+  form.append("user_id", accessInfo.userId);
+  form.append("platform", "VD");
+  form.append("privilege_level", authorInfo.privilegeLevel);
+  form.append("developer_type", "Individual");
+  form.append("csr", new Blob([distributorRequest.csr], { type: "application/octet-stream" }), "distributor.csr");
+  const response = await fetch(samsungDistributorProfileUrl, { method: "POST", body: form });
+  const text = await response.text();
+  if (!response.ok) {
+    throw new Error(`Failed to fetch the Samsung distributor device profile\n${text}`);
+  }
+  return text;
+}
+
 async function createSamsungCertificateForTarget(event, transport, knownDuid = "") {
   const duid = knownDuid || await getSamsungDuid(event, transport);
   const accessInfo = await waitForSamsungAccessInfo(event);
@@ -1728,25 +1729,29 @@ async function createSamsungCertificateForTarget(event, transport, knownDuid = "
   await ensureSamsungCertificateAuthorities(event);
   emit(event, { type: "info", text: "Creating the Samsung certificate for this TV. This may take 30-60 seconds." });
   const creator = new SamsungCertificateCreator();
-  const certificate = await creator.createCertificate(authorInfo, {
-    accessToken,
-    userId
-  }, [duid]);
+  const accessInfoForCreator = { accessToken, userId };
+  const authorRequest = creator._generateAuthorCert(authorInfo);
+  const distributorRequest = creator._generateDistributorCert(authorInfo, [duid]);
+  const authorVD = await creator._fetchAuthorCert(accessInfoForCreator, authorRequest);
+  const distributorVD = await creator._fetchDistributorCert(accessInfoForCreator, authorInfo, distributorRequest);
+  const distributorProfile = await fetchSamsungDistributorProfile(accessInfoForCreator, authorInfo, distributorRequest);
 
-  if (!certificate.authorCert || !certificate.distributorCert) {
+  if (!authorVD || !distributorVD) {
     throw new Error("Samsung did not return a valid certificate.");
   }
 
+  const authorCert = creator._generateAuthorPKCS12(authorRequest, authorVD, authorInfo);
+  const distributorCert = creator._generateDistributorPKCS12(distributorRequest, distributorVD, authorInfo);
   const certificateConfig = {
-    authorCert: Buffer.from(certificate.authorCert, "binary").toString("base64"),
-    distributorCert: Buffer.from(certificate.distributorCert, "binary").toString("base64"),
-    distributorXML: certificate.distributorXML ? Buffer.from(certificate.distributorXML, "utf8").toString("base64") : "",
+    authorCert: Buffer.from(authorCert, "binary").toString("base64"),
+    distributorCert: Buffer.from(distributorCert, "binary").toString("base64"),
+    distributorXML: distributorProfile ? Buffer.from(distributorProfile, "utf8").toString("base64") : "",
     password,
     duid,
     createdAt: new Date().toISOString()
   };
 
-  if (!hasValidSamsungAuthorChain(Buffer.from(certificate.authorCert, "binary"), password)) {
+  if (!hasValidSamsungAuthorChain(Buffer.from(authorCert, "binary"), password)) {
     throw new Error(
       "Samsung issued an author certificate that does not match the downloaded certificate authorities. " +
       "To avoid producing a WGT the TV would reject, the certificate was not saved; retry the install."
@@ -1756,22 +1761,31 @@ async function createSamsungCertificateForTarget(event, transport, knownDuid = "
   await writeSamsungCertificateConfigForDuid(duid, certificateConfig);
   await writeSamsungCertificateConfig(transport.target, certificateConfig);
 
-  if (certificate.distributorXML) {
-    const profilePath = path.join(app.getPath("userData"), "samsung-certificates", `${String(transport.target).replace(/[^a-z0-9_.-]+/gi, "_")}-device-profile.xml`);
-    await fsp.writeFile(profilePath, certificate.distributorXML, "utf8");
-    try {
-      await ensureSamsungTempDirectory(event, transport);
-      await pushSamsungFile(event, transport, profilePath, "/home/owner/share/tmp/sdk_tools/device-profile.xml");
-    } catch (error) {
-      emit(event, {
-        type: "info",
-        text: `Skipping Samsung device profile upload because the TV rejected the helper path: ${error?.message || String(error)}`
-      });
-    }
-  }
-
   emit(event, { type: "success", text: "Samsung certificate created and saved for this TV." });
   return certificateConfig;
+}
+
+async function pushSamsungDeviceProfile(event, transport, certificateConfig, platformVersion) {
+  if (!needsDeviceProfilePermit(platformVersion)) {
+    return;
+  }
+  const profile = Buffer.from(String(certificateConfig?.distributorXML || ""), "base64").toString("utf8");
+  if (!isDeviceProfileXml(profile)) {
+    return;
+  }
+  const profilePath = path.join(app.getPath("userData"), "samsung-certificates", `${String(transport.target).replace(/[^a-z0-9_.-]+/gi, "_")}-device-profile.xml`);
+  try {
+    await fsp.mkdir(path.dirname(profilePath), { recursive: true });
+    await fsp.writeFile(profilePath, profile, "utf8");
+    await ensureSamsungTempDirectory(event, transport);
+    await pushSamsungFile(event, transport, profilePath, "/home/owner/share/tmp/sdk_tools/device-profile.xml");
+    emit(event, { type: "info", text: "Registered the Samsung developer certificate on the TV (required before installing on Tizen 4.0 and older)." });
+  } catch (error) {
+    emit(event, {
+      type: "info",
+      text: `Could not register the Samsung device profile before the install; continuing. ${error?.message || String(error)}`
+    });
+  }
 }
 
 async function readManualSamsungCertificateConfig(options) {
@@ -2310,11 +2324,11 @@ async function signTizenPackageWithStudioProfile(event, packagePath, profileName
 async function prepareSamsungPackage(event, transport, packagePath, options = {}) {
   packagePath = await normalizeSamsungPackageMetadata(event, packagePath);
   const metadata = await parseTizenPackageMetadata(packagePath);
-  await validateSamsungPlatformVersion(event, transport, metadata.requiredVersion);
+  const platformVersion = await validateSamsungPlatformVersion(event, transport, metadata.requiredVersion);
   await validateSamsungEngineFsWebServicePackage(event, packagePath);
   await validateSamsungPluginWebServicePackage(event, packagePath);
   const certificateSelection = await getSamsungCertificateCandidates(event, transport, options);
-  return { packagePath, ...certificateSelection };
+  return { packagePath, platformVersion, ...certificateSelection };
 }
 
 async function markSamsungCertificateInstallSuccessful(event, transport, duid, certificateConfig, metadata) {
@@ -2556,6 +2570,7 @@ async function runSamsung(event, action, options) {
       const candidate = preparedPackage.candidates[index];
       const candidateDescription = describeSamsungCertificateCandidate(candidate, index, preparedPackage.candidates.length);
       emit(event, { type: "info", text: `Signing Samsung package with ${candidateDescription}.` });
+      await pushSamsungDeviceProfile(event, transport, candidate.certificateConfig, preparedPackage.platformVersion);
 
       try {
         installPackagePath = await resignTizenPackageWithSamsungCertificate(

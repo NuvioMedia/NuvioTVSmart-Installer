@@ -72,8 +72,9 @@ For every Samsung install or update, the installer:
 1. downloads the selected WGT;
 2. verifies `config.xml`, the declared Tizen version, and the local EngineFS and Plugin Web Services;
 3. reads or creates the Samsung certificate for the TV DUID;
-4. signs the WGT locally;
-5. uploads and installs it with `vd_appinstall`.
+4. registers that certificate on the TV, which Tizen 4.0 and older sets require before an install (the same step as *Permit to install applications* in Tizen Studio);
+5. signs the WGT locally;
+6. uploads and installs it with `vd_appinstall`.
 
 Signing uses Samsung's certificate authorities, cached from the Samsung Tizen certificate extension and refreshed when Samsung publishes a new one. If that download is blocked or arrives damaged (antivirus web scanning, proxies), the installer signs with the same authorities bundled in the app instead of failing the install.
 
@@ -95,7 +96,7 @@ The installer also verifies that EngineFS listens on port `2710` and PluginServi
 
 EngineFS and PluginService are independent Web Services packaged in the same WGT. The installer accepts the single current Tizen package layout: the external `services/plugin-http.cjs` helper and the inline Samsung `wrt:service` import. Older bundled or external-bridge layouts are rejected so they cannot be installed accidentally.
 
-The installer does not bypass Samsung certificate or platform checks. A Samsung certificate error such as `118012` means that the TV rejected the signed package; the installer can retry identities previously saved for that TV DUID, but it does not replace the certificate with an unrelated identity or use an unsupported wrapper.
+The installer does not bypass Samsung certificate or platform checks. A Samsung certificate error such as `118012` means that the TV rejected the signed package; the installer can retry identities previously saved for that TV DUID, but it does not replace the certificate with an unrelated identity or use an unsupported wrapper. Identities saved by earlier installer builds carry no TV device profile, so on a set that still refuses the install, delete `samsung-certificates` in the installer data folder and let it create a new certificate.
 
 ### LG webOS
 

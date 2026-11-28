@@ -204,16 +204,17 @@ class Samsung(
         ""
     }
 
-    private suspend fun validatePlatformVersion(t: SamsungTransport, required: String) {
-        if (required.isEmpty()) return
+    private suspend fun validatePlatformVersion(t: SamsungTransport, required: String): String {
+        if (required.isEmpty()) return ""
         val actual = readPlatformVersion(t)
         if (actual.isEmpty()) {
             emit("info", "Samsung TV did not expose platform_version; the installer will continue without guessing the TV version.")
-            return
+            return ""
         }
         val c = compareTizenVersions(actual, required)
         if (c != null && c < 0) throw platformIncompatibilityError(required, actual)
         emit("info", "Samsung TV reports Tizen $actual; package requires Tizen $required or later.")
+        return actual
     }
 
     private suspend fun getDuid(t: SamsungTransport): String {
@@ -268,8 +269,10 @@ class Samsung(
 
     class Candidate(val config: Map<String, Any?>, val path: File?, val priority: Int, val createdAt: Double)
 
+    class Prepared(val path: File, val duid: String, val candidates: List<Candidate>, val platformVersion: String)
+
     /** prepareSamsungPackage: normalize id, check platform and services, pick certificates. */
-    private suspend fun prepare(t: SamsungTransport, packageFile: File, options: Map<String, Any?>): Triple<File, String, List<Candidate>> {
+    private suspend fun prepare(t: SamsungTransport, packageFile: File, options: Map<String, Any?>): Prepared {
         var path = packageFile
         var entries = Zip.read(path)
         val inspected = core("return await __nuvioCore.inspect(entries)", mapOf("entries" to coreEntries(entries))).asMap()
@@ -284,11 +287,11 @@ class Samsung(
             Zip.write(entries.filter { !it.isDirectory }.map { it.name to it.data }, path)
         }
         val metadata = inspected["metadata"].asMap().mapValues { it.value.str() }
-        validatePlatformVersion(t, metadata["requiredVersion"].orEmpty())
+        val platformVersion = validatePlatformVersion(t, metadata["requiredVersion"].orEmpty())
         core("return await __nuvioCore.validate(entries)", mapOf("entries" to coreEntries(entries))).asList().map { it.asMap() }
             .forEach { emit(it["type"].str().ifEmpty { "info" }, it["text"].str()) }
         val (duid, list) = certificateCandidates(t, options)
-        return Triple(path, duid, list)
+        return Prepared(path, duid, list, platformVersion)
     }
 
     // MARK: Certificates
@@ -422,16 +425,17 @@ class Samsung(
         val authorCsr = requests["author"].asMap()["csr"].str()
         val distributorCsr = requests["distributor"].asMap()["csr"].str()
 
-        fun post(path: String, extra: List<Pair<String, String>>, csr: String, filename: String, label: String): String {
-            val r = Http.multipart("https://svdca.samsungqbe.com/apis/v3/$path",
+        fun post(url: String, extra: List<Pair<String, String>>, csr: String, filename: String, label: String): String {
+            val r = Http.multipart(url,
                 listOf("access_token" to accessToken, "user_id" to userId, "platform" to "VD") + extra, "csr", filename, csr.toByteArray())
-            if (!r.ok) throw InstallerError("Failed to fetch $label certificate\n${r.text}")
+            if (!r.ok) throw InstallerError("Failed to fetch $label\n${r.text}")
             return r.text
         }
         val distributorFields = listOf("privilege_level" to "Partner", "developer_type" to "Individual")
-        val authorVD = post("authors", emptyList(), authorCsr, "author.csr", "author")
-        val distributorXML = post("distributors", distributorFields, distributorCsr, "distributor.csr", "distributor")
-        val distributorVD = post("distributors", distributorFields, distributorCsr, "distributor.csr", "distributor")
+        val authorVD = post("https://svdca.samsungqbe.com/apis/v3/authors", emptyList(), authorCsr, "author.csr", "author certificate")
+        val distributorVD = post("https://svdca.samsungqbe.com/apis/v3/distributors", distributorFields, distributorCsr, "distributor.csr", "distributor certificate")
+        // Tizen Studio reads the device profile the TV registers from v1: the v3 answer is only the certificate.
+        val distributorXML = post("https://svdca.samsungqbe.com/apis/v1/distributors", distributorFields, distributorCsr, "distributor.csr", "distributor device profile")
 
         val caTexts = CA_FILES.associateWith { try { File(caDirectory, it).readText() } catch (_: Exception) { "" } }
         val built = core("return __nuvioCore.buildPkcs12(req, a, d, info, ca)",
@@ -452,18 +456,32 @@ class Samsung(
         writeConfig(configPathForDuid(duid), certificateConfig)
         writeConfig(configPath(t.target), certificateConfig)
 
-        if (distributorXML.isNotEmpty()) {
-            val profile = File(certDirectory, "${t.target.replace(Regex("[^a-z0-9_.-]+", RegexOption.IGNORE_CASE), "_")}-device-profile.xml")
-            profile.writeText(distributorXML)
-            try {
-                ensureTempDirectory(t)
-                push(t, profile, "/home/owner/share/tmp/sdk_tools/device-profile.xml")
-            } catch (error: Exception) {
-                emit("info", "Skipping Samsung device profile upload because the TV rejected the helper path: ${errorMessage(error)}")
-            }
-        }
         emit("success", "Samsung certificate created and saved for this TV.")
         return certificateConfig
+    }
+
+    /**
+     * TVs up to Tizen 4.0 accept an install only after the distributor device profile is pushed
+     * (Tizen Studio's "Permit to install applications"); newer sets carry it inside the package.
+     */
+    private suspend fun pushDeviceProfile(t: SamsungTransport, c: Map<String, Any?>, platformVersion: String) {
+        val comparison = compareTizenVersions(platformVersion, "4.0")
+        if (comparison != null && comparison > 0) return
+        val encoded = c["distributorXML"].str()
+        if (encoded.isEmpty()) return
+        val profile = String(Base64.getDecoder().decode(encoded), Charsets.UTF_8)
+        // Identities saved before the profile was read from the v1 endpoint hold a certificate, not a profile.
+        if (!profile.trimStart().startsWith("<")) return
+        try {
+            certDirectory.mkdirs()
+            val file = File(certDirectory, "${t.target.replace(Regex("[^a-z0-9_.-]+", RegexOption.IGNORE_CASE), "_")}-device-profile.xml")
+            file.writeText(profile)
+            ensureTempDirectory(t)
+            push(t, file, "/home/owner/share/tmp/sdk_tools/device-profile.xml")
+            emit("info", "Registered the Samsung developer certificate on the TV (required before installing on Tizen 4.0 and older).")
+        } catch (error: Exception) {
+            emit("info", "Could not register the Samsung device profile before the install; continuing. ${errorMessage(error)}")
+        }
     }
 
     private fun markSuccessful(t: SamsungTransport, duid: String, c: Map<String, Any?>, metadata: Map<String, String>) {
@@ -656,7 +674,9 @@ class Samsung(
 
             val packagePathOption = options["packagePath"].str()
             val packageFile = if (packagePathOption.isEmpty()) Releases.resolveAsset(config, emit, "tizen", options["releaseId"].str()) else File(packagePathOption)
-            val (preparedPath, duid, list) = prepare(t, packageFile, options)
+            val prepared = prepare(t, packageFile, options)
+            val duid = prepared.duid
+            val list = prepared.candidates
             var directInstallError: Exception? = null
             var lastInstallPath: File? = null
             var activeConfig: Map<String, Any?>? = null
@@ -664,8 +684,9 @@ class Samsung(
             for ((index, candidate) in list.withIndex()) {
                 val description = describe(candidate, index, list.size)
                 emit("info", "Signing Samsung package with $description.")
+                pushDeviceProfile(t, candidate.config, prepared.platformVersion)
                 val installPath = try {
-                    resign(preparedPath, candidate.config)
+                    resign(prepared.path, candidate.config)
                 } catch (error: Exception) {
                     if (index + 1 < list.size) {
                         emit("info", "Could not use $description; trying the next saved identity. ${errorMessage(error)}")

@@ -171,15 +171,16 @@ struct Samsung {
         }
     }
 
-    func validatePlatformVersion(_ t: SamsungTransport, _ required: String) async throws {
-        guard !required.isEmpty else { return }
+    func validatePlatformVersion(_ t: SamsungTransport, _ required: String) async throws -> String {
+        guard !required.isEmpty else { return "" }
         let actual = await readPlatformVersion(t)
         if actual.isEmpty {
             emit("info", "Samsung TV did not expose platform_version; the installer will continue without guessing the TV version.")
-            return
+            return ""
         }
         if let c = compareTizenVersions(actual, required), c < 0 { throw Self.platformIncompatibilityError(required, actual) }
         emit("info", "Samsung TV reports Tizen \(actual); package requires Tizen \(required) or later.")
+        return actual
     }
 
     // getduid can print a diagnostic line before the DUID on some TVs; only a bare id is valid.
@@ -270,7 +271,7 @@ struct Samsung {
     }
 
     /// prepareSamsungPackage: normalize id, check platform and services, pick certificates.
-    func prepare(_ t: SamsungTransport, _ packagePath: URL, _ options: [String: Any]) async throws -> (URL, String, [Candidate]) {
+    func prepare(_ t: SamsungTransport, _ packagePath: URL, _ options: [String: Any]) async throws -> (URL, String, [Candidate], String) {
         var path = packagePath
         var entries = try Zip.read(Data(contentsOf: path))
         let inspected = try await core("return await __nuvioCore.inspect(entries)", ["entries": coreEntries(entries)]) as? [String: Any] ?? [:]
@@ -284,11 +285,11 @@ struct Samsung {
             try Zip.write(entries.filter { !$0.isDirectory }.map { ($0.name, $0.data) }).write(to: path)
         }
         let metadata = (inspected["metadata"] as? [String: Any] ?? [:]).mapValues { "\($0)" }
-        try await validatePlatformVersion(t, metadata["requiredVersion"] ?? "")
+        let platformVersion = try await validatePlatformVersion(t, metadata["requiredVersion"] ?? "")
         let logs = try await core("return await __nuvioCore.validate(entries)", ["entries": coreEntries(entries)]) as? [[String: String]] ?? []
         for log in logs { emit(log["type"] ?? "info", log["text"] ?? "") }
         let (duid, candidates) = try await certificateCandidates(t, options)
-        return (path, duid, candidates)
+        return (path, duid, candidates, platformVersion)
     }
 
     // MARK: Certificates
@@ -460,18 +461,19 @@ struct Samsung {
         let authorCsr = (requests["author"] as? [String: Any])?["csr"] as? String ?? ""
         let distributorCsr = (requests["distributor"] as? [String: Any])?["csr"] as? String ?? ""
 
-        func post(_ path: String, _ extra: [(String, String)], _ csr: String, _ filename: String, _ label: String) async throws -> String {
-            let (data, resp) = try await HTTP.multipart("https://svdca.samsungqbe.com/apis/v3/\(path)",
+        func post(_ url: String, _ extra: [(String, String)], _ csr: String, _ filename: String, _ label: String) async throws -> String {
+            let (data, resp) = try await HTTP.multipart(url,
                 fields: [("access_token", accessToken), ("user_id", userId), ("platform", "VD")] + extra,
                 file: ("csr", filename, Data(csr.utf8)))
             let text = String(decoding: data, as: UTF8.self)
-            guard (200..<300).contains(resp.statusCode) else { throw InstallerError("Failed to fetch \(label) certificate\n\(text)") }
+            guard (200..<300).contains(resp.statusCode) else { throw InstallerError("Failed to fetch \(label)\n\(text)") }
             return text
         }
         let distributorFields = [("privilege_level", "Partner"), ("developer_type", "Individual")]
-        let authorVD = try await post("authors", [], authorCsr, "author.csr", "author")
-        let distributorXML = try await post("distributors", distributorFields, distributorCsr, "distributor.csr", "distributor")
-        let distributorVD = try await post("distributors", distributorFields, distributorCsr, "distributor.csr", "distributor")
+        let authorVD = try await post("https://svdca.samsungqbe.com/apis/v3/authors", [], authorCsr, "author.csr", "author certificate")
+        let distributorVD = try await post("https://svdca.samsungqbe.com/apis/v3/distributors", distributorFields, distributorCsr, "distributor.csr", "distributor certificate")
+        // Tizen Studio reads the device profile the TV registers from v1: the v3 answer is only the certificate.
+        let distributorXML = try await post("https://svdca.samsungqbe.com/apis/v1/distributors", distributorFields, distributorCsr, "distributor.csr", "distributor device profile")
 
         var caTexts: [String: String] = [:]
         for f in Self.caFiles { caTexts[f] = (try? String(contentsOf: Self.caDirectory.appendingPathComponent(f), encoding: .utf8)) ?? "" }
@@ -492,18 +494,28 @@ struct Samsung {
         try Self.writeConfig(Self.configPath(duid: duid), certificateConfig)
         try Self.writeConfig(Self.configPath(target: t.target), certificateConfig)
 
-        if !distributorXML.isEmpty {
-            let profile = Self.certDirectory.appendingPathComponent("\(t.target.replacingRegex("[^a-z0-9_.-]+", with: "_"))-device-profile.xml")
-            try distributorXML.write(to: profile, atomically: true, encoding: .utf8)
-            do {
-                _ = try await ensureTempDirectory(t)
-                try await push(t, profile, "/home/owner/share/tmp/sdk_tools/device-profile.xml")
-            } catch {
-                emit("info", "Skipping Samsung device profile upload because the TV rejected the helper path: \(errorMessage(error))")
-            }
-        }
         emit("success", "Samsung certificate created and saved for this TV.")
         return certificateConfig
+    }
+
+    /// TVs up to Tizen 4.0 accept an install only after the distributor device profile is pushed
+    /// (Tizen Studio's "Permit to install applications"); newer sets carry it inside the package.
+    func pushDeviceProfile(_ t: SamsungTransport, _ c: [String: Any], _ platformVersion: String) async {
+        if let comparison = compareTizenVersions(platformVersion, "4.0"), comparison > 0 { return }
+        guard let encoded = c["distributorXML"] as? String, !encoded.isEmpty,
+              let data = Data(base64Encoded: encoded), let profileText = String(data: data, encoding: .utf8),
+              // Identities saved before the profile was read from the v1 endpoint hold a certificate.
+              profileText.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("<") else { return }
+        do {
+            try Paths.ensureDir(Self.certDirectory)
+            let profile = Self.certDirectory.appendingPathComponent("\(t.target.replacingRegex("[^a-z0-9_.-]+", with: "_"))-device-profile.xml")
+            try profileText.write(to: profile, atomically: true, encoding: .utf8)
+            _ = try await ensureTempDirectory(t)
+            try await push(t, profile, "/home/owner/share/tmp/sdk_tools/device-profile.xml")
+            emit("info", "Registered the Samsung developer certificate on the TV (required before installing on Tizen 4.0 and older).")
+        } catch {
+            emit("info", "Could not register the Samsung device profile before the install; continuing. \(errorMessage(error))")
+        }
     }
 
     func markSuccessful(_ t: SamsungTransport, duid: String, _ c: [String: Any], _ metadata: [String: String]) {
@@ -712,7 +724,7 @@ struct Samsung {
         let packagePath = packagePathOption.isEmpty
             ? try await Releases.resolveAsset(config, emit, platform: "tizen", releaseId: LG.str(options["releaseId"]))
             : URL(fileURLWithPath: packagePathOption)
-        let (preparedPath, duid, list) = try await prepare(t, packagePath, options)
+        let (preparedPath, duid, list, platformVersion) = try await prepare(t, packagePath, options)
         var directInstallError: Error?
         var lastInstallPath: URL?
         var activeConfig: [String: Any]?
@@ -720,6 +732,7 @@ struct Samsung {
         for (index, candidate) in list.enumerated() {
             let description = describe(candidate, index, list.count)
             emit("info", "Signing Samsung package with \(description).")
+            await pushDeviceProfile(t, candidate.config, platformVersion)
             let installPath: URL
             do {
                 installPath = try await resign(preparedPath, candidate.config)
