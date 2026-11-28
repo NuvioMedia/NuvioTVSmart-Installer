@@ -1151,11 +1151,11 @@ async function readSamsungPlatformVersion(event, transport) {
 }
 
 async function validateSamsungPlatformVersion(event, transport, requiredVersion) {
+  const actualVersion = await readSamsungPlatformVersion(event, transport);
   if (!requiredVersion) {
-    return "";
+    return actualVersion;
   }
 
-  const actualVersion = await readSamsungPlatformVersion(event, transport);
   if (!actualVersion) {
     emit(event, {
       type: "info",
@@ -1479,7 +1479,7 @@ async function writeSamsungCertificateConfigForDuid(duid, certificateConfig) {
   await writeSamsungCertificateConfigFile(getSamsungCertificateDuidConfigPath(duid), certificateConfig);
 }
 
-async function readSamsungCertificateCandidates(duid, target, invalidCertificatePaths = []) {
+async function readSamsungCertificateCandidates(duid, target, invalidCertificatePaths = [], needsDeviceProfile = false) {
   const certificateDirectory = getSamsungCertificateDirectory();
   let configPaths = [];
   try {
@@ -1487,12 +1487,13 @@ async function readSamsungCertificateCandidates(duid, target, invalidCertificate
       .filter((entry) => entry.toLowerCase().endsWith(".json"))
       .map((entry) => path.join(certificateDirectory, entry));
   } catch {
-    return [];
+    return { candidates: [], unregistered: 0 };
   }
 
   const canonicalPath = getSamsungCertificateDuidConfigPath(duid);
   const targetPath = getSamsungCertificateConfigPath(target);
   const candidates = [];
+  let unregistered = 0;
   for (const configPath of configPaths) {
     const certificateConfig = await readSamsungCertificateConfigFile(configPath);
     if (!isUsableSamsungCertificateConfig(certificateConfig, duid)) {
@@ -1503,6 +1504,13 @@ async function readSamsungCertificateCandidates(duid, target, invalidCertificate
       certificateConfig.password
     )) {
       invalidCertificatePaths.push(configPath);
+      continue;
+    }
+    // Identities from installer builds that stored a certificate as the device profile cannot be registered on a TV that needs one.
+    if (needsDeviceProfile && !certificateConfig.profileName && !isDeviceProfileXml(
+      Buffer.from(String(certificateConfig.distributorXML || ""), "base64").toString("utf8")
+    )) {
+      unregistered += 1;
       continue;
     }
     await fsp.chmod(configPath, 0o600).catch(() => {});
@@ -1516,14 +1524,17 @@ async function readSamsungCertificateCandidates(duid, target, invalidCertificate
 
   candidates.sort((left, right) => left.priority - right.priority || right.createdAt - left.createdAt);
   const seenFingerprints = new Set();
-  return candidates.filter((candidate) => {
-    const fingerprint = getSamsungCertificateFingerprint(candidate.certificateConfig);
-    if (!fingerprint || seenFingerprints.has(fingerprint)) {
-      return false;
-    }
-    seenFingerprints.add(fingerprint);
-    return true;
-  });
+  return {
+    candidates: candidates.filter((candidate) => {
+      const fingerprint = getSamsungCertificateFingerprint(candidate.certificateConfig);
+      if (!fingerprint || seenFingerprints.has(fingerprint)) {
+        return false;
+      }
+      seenFingerprints.add(fingerprint);
+      return true;
+    }),
+    unregistered
+  };
 }
 
 function samsungAccessInfoHtml(status = "waiting") {
@@ -1840,11 +1851,19 @@ async function getSamsungCertificateCandidates(event, transport, options = {}) {
     });
   }
   const invalidCertificatePaths = [];
-  const candidates = await readSamsungCertificateCandidates(duid, transport.target, invalidCertificatePaths);
+  const needsDeviceProfile = options.needsDeviceProfile !== false;
+  const saved = await readSamsungCertificateCandidates(duid, transport.target, invalidCertificatePaths, needsDeviceProfile);
+  const candidates = saved.candidates;
   if (invalidCertificatePaths.length > 0) {
     emit(event, {
       type: "info",
       text: `Ignoring ${invalidCertificatePaths.length} saved Samsung signing identit${invalidCertificatePaths.length === 1 ? "y" : "ies"} with an invalid certificate chain; a new certificate will be created.`
+    });
+  }
+  if (saved.unregistered > 0) {
+    emit(event, {
+      type: "info",
+      text: `This TV (Tizen 4.0 or older) needs its developer certificate registered, which ${saved.unregistered === 1 ? "the saved identity from an older installer" : `${saved.unregistered} saved identities from an older installer`} cannot carry; creating a new certificate.`
     });
   }
   if (candidates.length > 0) {
@@ -2327,7 +2346,10 @@ async function prepareSamsungPackage(event, transport, packagePath, options = {}
   const platformVersion = await validateSamsungPlatformVersion(event, transport, metadata.requiredVersion);
   await validateSamsungEngineFsWebServicePackage(event, packagePath);
   await validateSamsungPluginWebServicePackage(event, packagePath);
-  const certificateSelection = await getSamsungCertificateCandidates(event, transport, options);
+  const certificateSelection = await getSamsungCertificateCandidates(event, transport, {
+    ...options,
+    needsDeviceProfile: needsDeviceProfilePermit(platformVersion)
+  });
   return { packagePath, platformVersion, ...certificateSelection };
 }
 

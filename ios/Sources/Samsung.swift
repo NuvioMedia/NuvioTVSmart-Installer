@@ -172,8 +172,8 @@ struct Samsung {
     }
 
     func validatePlatformVersion(_ t: SamsungTransport, _ required: String) async throws -> String {
-        guard !required.isEmpty else { return "" }
         let actual = await readPlatformVersion(t)
+        if required.isEmpty { return actual }
         if actual.isEmpty {
             emit("info", "Samsung TV did not expose platform_version; the installer will continue without guessing the TV version.")
             return ""
@@ -288,7 +288,7 @@ struct Samsung {
         let platformVersion = try await validatePlatformVersion(t, metadata["requiredVersion"] ?? "")
         let logs = try await core("return await __nuvioCore.validate(entries)", ["entries": coreEntries(entries)]) as? [[String: String]] ?? []
         for log in logs { emit(log["type"] ?? "info", log["text"] ?? "") }
-        let (duid, candidates) = try await certificateCandidates(t, options)
+        let (duid, candidates) = try await certificateCandidates(t, options, needsProfile: Self.needsDeviceProfilePermit(platformVersion))
         return (path, duid, candidates, platformVersion)
     }
 
@@ -326,7 +326,7 @@ struct Samsung {
                          ["a": c["authorCert"] as? String ?? "", "p": c["password"] as? String ?? ""])) as? Bool ?? false
     }
 
-    func readCandidates(duid: String, target: String, invalid: inout [URL]) async -> [Candidate] {
+    func readCandidates(duid: String, target: String, invalid: inout [URL], needsProfile: Bool) async -> [Candidate] {
         guard let names = try? FileManager.default.contentsOfDirectory(atPath: Self.certDirectory.path) else { return [] }
         let canonical = Self.configPath(duid: duid), targetPath = Self.configPath(target: target)
         var list: [Candidate] = []
@@ -334,6 +334,8 @@ struct Samsung {
             let url = Self.certDirectory.appendingPathComponent(name)
             guard let c = Self.readConfig(url), Self.isUsable(c, duid: duid) else { continue }
             if ((c["profileName"] as? String) ?? "").isEmpty, !(await hasValidAuthorChain(c)) { invalid.append(url); continue }
+            // An identity from an older installer stored a certificate as the device profile and cannot be registered.
+            if needsProfile, ((c["profileName"] as? String) ?? "").isEmpty, !Self.deviceProfileText(c).trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("<") { continue }
             list.append(Candidate(config: c, path: url, priority: url == canonical ? 0 : (url == targetPath ? 1 : 2),
                                   createdAt: parseISODate(c["createdAt"] as? String)))
         }
@@ -361,14 +363,14 @@ struct Samsung {
                 "duid": "", "createdAt": isoNow()]
     }
 
-    func certificateCandidates(_ t: SamsungTransport, _ options: [String: Any]) async throws -> (String, [Candidate]) {
+    func certificateCandidates(_ t: SamsungTransport, _ options: [String: Any], needsProfile: Bool) async throws -> (String, [Candidate]) {
         if let manual = try manualCertificate(options) {
             emit("info", "Using the Samsung certificates selected manually.")
             return ("", [Candidate(config: manual, path: nil, priority: 0, createdAt: Date().timeIntervalSince1970 * 1000)])
         }
         let duid = try await getDuid(t)
         var invalid: [URL] = []
-        let list = await readCandidates(duid: duid, target: t.target, invalid: &invalid)
+        let list = await readCandidates(duid: duid, target: t.target, invalid: &invalid, needsProfile: needsProfile)
         if !invalid.isEmpty {
             emit("info", "Ignoring \(invalid.count) saved Samsung signing identit\(invalid.count == 1 ? "y" : "ies") with an invalid certificate chain; a new certificate will be created.")
         }
@@ -498,12 +500,25 @@ struct Samsung {
         return certificateConfig
     }
 
+    /// TVs up to Tizen 4.0 need the profile; an unreadable version is treated like an old set.
+    static func needsDeviceProfilePermit(_ platformVersion: String) -> Bool {
+        guard let comparison = compareTizenVersions(platformVersion, "4.0") else { return true }
+        return comparison <= 0
+    }
+
+    /// The v3 distributor answer is a certificate; only the v1 device profile is XML.
+    static func deviceProfileText(_ c: [String: Any]) -> String {
+        guard let encoded = c["distributorXML"] as? String, !encoded.isEmpty,
+              let data = Data(base64Encoded: encoded) else { return "" }
+        return String(data: data, encoding: .utf8) ?? ""
+    }
+
     /// TVs up to Tizen 4.0 accept an install only after the distributor device profile is pushed
     /// (Tizen Studio's "Permit to install applications"); newer sets carry it inside the package.
     func pushDeviceProfile(_ t: SamsungTransport, _ c: [String: Any], _ platformVersion: String) async {
-        if let comparison = compareTizenVersions(platformVersion, "4.0"), comparison > 0 { return }
-        guard let encoded = c["distributorXML"] as? String, !encoded.isEmpty,
-              let data = Data(base64Encoded: encoded), let profileText = String(data: data, encoding: .utf8),
+        if !Self.needsDeviceProfilePermit(platformVersion) { return }
+        let profileText = Self.deviceProfileText(c)
+        guard !profileText.isEmpty,
               // Identities saved before the profile was read from the v1 endpoint hold a certificate.
               profileText.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("<") else { return }
         do {

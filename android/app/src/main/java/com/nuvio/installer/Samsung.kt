@@ -205,8 +205,8 @@ class Samsung(
     }
 
     private suspend fun validatePlatformVersion(t: SamsungTransport, required: String): String {
-        if (required.isEmpty()) return ""
         val actual = readPlatformVersion(t)
+        if (required.isEmpty()) return actual
         if (actual.isEmpty()) {
             emit("info", "Samsung TV did not expose platform_version; the installer will continue without guessing the TV version.")
             return ""
@@ -290,7 +290,7 @@ class Samsung(
         val platformVersion = validatePlatformVersion(t, metadata["requiredVersion"].orEmpty())
         core("return await __nuvioCore.validate(entries)", mapOf("entries" to coreEntries(entries))).asList().map { it.asMap() }
             .forEach { emit(it["type"].str().ifEmpty { "info" }, it["text"].str()) }
-        val (duid, list) = certificateCandidates(t, options)
+        val (duid, list) = certificateCandidates(t, options, needsDeviceProfilePermit(platformVersion))
         return Prepared(path, duid, list, platformVersion)
     }
 
@@ -302,7 +302,7 @@ class Samsung(
         false
     }
 
-    private suspend fun readCandidates(duid: String, target: String, invalid: MutableList<File>): List<Candidate> {
+    private suspend fun readCandidates(duid: String, target: String, invalid: MutableList<File>, needsProfile: Boolean): List<Candidate> {
         val files = certDirectory.listFiles()?.filter { it.name.lowercase().endsWith(".json") } ?: return emptyList()
         val canonical = configPathForDuid(duid)
         val targetPath = configPath(target)
@@ -312,6 +312,8 @@ class Samsung(
             if (!isUsable(c, duid)) continue
             c!!
             if (c["profileName"].str().isEmpty() && !hasValidAuthorChain(c)) { invalid.add(file); continue }
+            // An identity from an older installer stored a certificate as the device profile and cannot be registered.
+            if (needsProfile && c["profileName"].str().isEmpty() && !isDeviceProfileXml(c)) continue
             list.add(Candidate(c, file, if (file == canonical) 0 else if (file == targetPath) 1 else 2, parseIsoDate(c["createdAt"].str())))
         }
         val seen = HashSet<String>()
@@ -342,14 +344,14 @@ class Samsung(
         )
     }
 
-    private suspend fun certificateCandidates(t: SamsungTransport, options: Map<String, Any?>): Pair<String, List<Candidate>> {
+    private suspend fun certificateCandidates(t: SamsungTransport, options: Map<String, Any?>, needsProfile: Boolean): Pair<String, List<Candidate>> {
         manualCertificate(options)?.let {
             emit("info", "Using the Samsung certificates selected manually.")
             return "" to listOf(Candidate(it, null, 0, System.currentTimeMillis().toDouble()))
         }
         val duid = getDuid(t)
         val invalid = mutableListOf<File>()
-        val list = readCandidates(duid, t.target, invalid)
+        val list = readCandidates(duid, t.target, invalid, needsProfile)
         if (invalid.isNotEmpty()) {
             emit("info", "Ignoring ${invalid.size} saved Samsung signing identit${if (invalid.size == 1) "y" else "ies"} with an invalid certificate chain; a new certificate will be created.")
         }
@@ -460,17 +462,28 @@ class Samsung(
         return certificateConfig
     }
 
+    /** TVs up to Tizen 4.0 need the profile; an unreadable version is treated like an old set. */
+    private fun needsDeviceProfilePermit(platformVersion: String): Boolean {
+        val comparison = compareTizenVersions(platformVersion, "4.0")
+        return comparison == null || comparison <= 0
+    }
+
+    /** The v3 distributor answer is a certificate; only the v1 device profile is XML. */
+    private fun deviceProfileText(c: Map<String, Any?>): String {
+        val encoded = c["distributorXML"].str()
+        if (encoded.isEmpty()) return ""
+        return try { String(Base64.getDecoder().decode(encoded), Charsets.UTF_8) } catch (_: Exception) { "" }
+    }
+
+    private fun isDeviceProfileXml(c: Map<String, Any?>): Boolean = deviceProfileText(c).trimStart().startsWith("<")
+
     /**
      * TVs up to Tizen 4.0 accept an install only after the distributor device profile is pushed
      * (Tizen Studio's "Permit to install applications"); newer sets carry it inside the package.
      */
     private suspend fun pushDeviceProfile(t: SamsungTransport, c: Map<String, Any?>, platformVersion: String) {
-        val comparison = compareTizenVersions(platformVersion, "4.0")
-        if (comparison != null && comparison > 0) return
-        val encoded = c["distributorXML"].str()
-        if (encoded.isEmpty()) return
-        val profile = String(Base64.getDecoder().decode(encoded), Charsets.UTF_8)
-        // Identities saved before the profile was read from the v1 endpoint hold a certificate, not a profile.
+        if (!needsDeviceProfilePermit(platformVersion)) return
+        val profile = deviceProfileText(c)
         if (!profile.trimStart().startsWith("<")) return
         try {
             certDirectory.mkdirs()

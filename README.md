@@ -96,7 +96,7 @@ The installer also verifies that EngineFS listens on port `2710` and PluginServi
 
 EngineFS and PluginService are independent Web Services packaged in the same WGT. The installer accepts the single current Tizen package layout: the external `services/plugin-http.cjs` helper and the inline Samsung `wrt:service` import. Older bundled or external-bridge layouts are rejected so they cannot be installed accidentally.
 
-The installer does not bypass Samsung certificate or platform checks. A Samsung certificate error such as `118012` means that the TV rejected the signed package; the installer can retry identities previously saved for that TV DUID, but it does not replace the certificate with an unrelated identity or use an unsupported wrapper. Identities saved by earlier installer builds carry no TV device profile, so on a set that still refuses the install, delete `samsung-certificates` in the installer data folder and let it create a new certificate.
+The installer does not bypass Samsung certificate or platform checks. A Samsung certificate error such as `118012` means that the TV rejected the signed package; the installer can retry identities previously saved for that TV DUID, but it does not replace the certificate with an unrelated identity or use an unsupported wrapper. Identities saved by earlier installer builds carry no TV device profile, so on a set up to Tizen 4.0 the installer replaces them with a new certificate and registers it before the install.
 
 ### LG webOS
 
