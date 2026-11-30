@@ -1,10 +1,12 @@
 #!/bin/sh
 # Copies the desktop installer UI verbatim (same HTML/CSS/JS/logos/config), the shared phone
-# layout (ios/web/ios.css) and the bundled desktop signing/certificate code into the APK assets.
+# layout (ios/web/ios.css), the bundled signing/certificate code and the fallback Samsung
+# certificate authorities into the APK assets.
 set -e
 cd "$(dirname "$0")"
 ROOT=..
-WEB=app/src/main/assets/web
+ASSETS=app/src/main/assets
+WEB=$ASSETS/web
 rm -rf "$WEB/app" && mkdir -p "$WEB/app/src/renderer" "$WEB/app/logo"
 cp "$ROOT"/src/renderer/index.html "$ROOT"/src/renderer/styles.css "$ROOT"/src/renderer/renderer.js "$WEB/app/src/renderer/"
 cp "$ROOT"/logo/* "$WEB/app/logo/"
@@ -13,3 +15,6 @@ cp "$ROOT"/ios/web/ios.css "$WEB/mobile.css"
 [ -x "$ROOT"/ios/core/node_modules/.bin/esbuild ] || (cd "$ROOT"/ios/core && npm ci --no-audit --no-fund)
 "$ROOT"/ios/core/build.sh
 cp "$ROOT"/ios/web/nuvio-core.js "$WEB/nuvio-core.js"
+rm -rf "$ASSETS/samsung-certificate-authorities"
+mkdir -p "$ASSETS/samsung-certificate-authorities"
+cp "$ROOT"/src/samsung-certificate-authorities/* "$ASSETS/samsung-certificate-authorities/"

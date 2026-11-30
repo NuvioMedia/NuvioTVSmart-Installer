@@ -1,5 +1,6 @@
 package com.nuvio.installer
 
+import android.content.res.AssetManager
 import kotlinx.coroutines.delay
 import java.io.File
 import java.security.SecureRandom
@@ -13,6 +14,7 @@ class Samsung(
     private val config: InstallerConfig,
     private val emit: Emit,
     private val core: CoreCall,
+    private val assets: AssetManager,
     private val auth: suspend () -> Map<String, String>
 ) {
     companion object {
@@ -367,7 +369,35 @@ class Samsung(
     }
 
     // ensureSamsungCertificateAuthorities
-    private fun cachedAuthorities() = CA_FILES.all { File(caDirectory, it).exists() }
+    private fun cachedAuthorities() = CA_FILES.all {
+        try {
+            val content = File(caDirectory, it).readText()
+            content.contains("-----BEGIN CERTIFICATE-----") && content.contains("-----END CERTIFICATE-----")
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun bundledAuthorities(): Map<String, ByteArray>? {
+        val authorities = LinkedHashMap<String, ByteArray>()
+        for (fileName in CA_FILES) {
+            val content = try {
+                assets.open("samsung-certificate-authorities/$fileName").use { it.readBytes() }
+            } catch (_: Exception) {
+                return null
+            }
+            authorities[fileName] = content
+        }
+        return authorities
+    }
+
+    private fun installAuthorities(authorities: Map<String, ByteArray>, repository: String) {
+        caDirectory.mkdirs()
+        caMarker.delete()
+        caDirectory.listFiles()?.filter { it.name.matchesI("""\.(crt|cer)$""") }?.forEach { it.delete() }
+        authorities.forEach { (fileName, content) -> File(caDirectory, fileName).writeBytes(content) }
+        caMarker.writeText(repository)
+    }
 
     private fun extensionRepository(): String {
         val r = Http.get(EXTENSION_INFO_URL, mapOf("User-Agent" to "Nuvio-TV-Installer"), 30_000)
@@ -381,34 +411,44 @@ class Samsung(
     }
 
     private fun ensureAuthorities() {
-        val repository = try { extensionRepository() } catch (error: Exception) {
+        var repository = ""
+        var certificateError: Exception? = null
+        try {
+            repository = extensionRepository()
+        } catch (error: Exception) {
+            certificateError = error
             if (cachedAuthorities()) {
                 emit("info", "Could not check for a newer Samsung certificate extension; using the cached certificate authorities. ${errorMessage(error)}")
                 return
             }
-            throw error
         }
         val marker = try { caMarker.readText().trim() } catch (_: Exception) { "" }
-        if (repository == marker && cachedAuthorities()) return
+        if (repository.isNotEmpty() && repository == marker && cachedAuthorities()) return
 
-        emit("info", "The cached Samsung certificate authorities are out of date; refreshing them before signing.")
-        val archive = File(Paths.temp, "nuvio-samsung-certificate-extension-${System.currentTimeMillis()}.zip")
-        try {
-            Http.downloadFile(emit, repository, archive, "Downloading Samsung certificate authorities")
-            val addon = Zip.read(archive).firstOrNull { it.name.endsWith(".zip") }
-                ?: throw InstallerError("The Samsung certificate extension did not contain an add-on package.")
-            val jar = Zip.read(addon.data).firstOrNull { it.name.endsWith(".jar") }
-                ?: throw InstallerError("The Samsung certificate extension did not contain a certificate manager.")
-            val certs = Zip.read(jar.data).filter { it.name.matchesI("""\.(crt|cer)$""") }
-            if (certs.isEmpty()) throw InstallerError("The Samsung certificate extension did not contain certificate authorities.")
-            caDirectory.mkdirs()
-            caMarker.delete()
-            caDirectory.listFiles()?.filter { it.name.matchesI("""\.(crt|cer)$""") }?.forEach { it.delete() }
-            certs.forEach { File(caDirectory, it.name.substringAfterLast('/')).writeBytes(it.data) }
-            caMarker.writeText(repository)
-        } finally {
-            archive.delete()
+        if (repository.isNotEmpty()) {
+            emit("info", "The cached Samsung certificate authorities are out of date; refreshing them before signing.")
+            val archive = File(Paths.temp, "nuvio-samsung-certificate-extension-${System.currentTimeMillis()}.zip")
+            try {
+                Http.downloadFile(emit, repository, archive, "Downloading Samsung certificate authorities")
+                val addon = Zip.read(archive).firstOrNull { it.name.endsWith(".zip") }
+                    ?: throw InstallerError("The Samsung certificate extension did not contain an add-on package.")
+                val jar = Zip.read(addon.data).firstOrNull { it.name.endsWith(".jar") }
+                    ?: throw InstallerError("The Samsung certificate extension did not contain a certificate manager.")
+                val certs = Zip.read(jar.data).filter { it.name.matchesI("""\.(crt|cer)$""") }
+                if (certs.isEmpty()) throw InstallerError("The Samsung certificate extension did not contain certificate authorities.")
+                installAuthorities(certs.associate { it.name.substringAfterLast('/') to it.data }, repository)
+                return
+            } catch (error: Exception) {
+                certificateError = error
+            } finally {
+                archive.delete()
+            }
         }
+
+        val bundled = bundledAuthorities()
+        if (bundled == null) throw certificateError ?: InstallerError("The bundled Samsung certificate authorities are missing.")
+        emit("warning", "Could not download the Samsung certificate authorities (${certificateError?.let { errorMessage(it) } ?: "unknown error"}); using the copy bundled with the installer instead.")
+        installAuthorities(bundled, repository)
     }
 
     private suspend fun createCertificate(t: SamsungTransport, duid: String): Map<String, Any?> {

@@ -2,6 +2,7 @@
 web/app/
 web/nuvio-core.js
 web/installer.config.json
+web/samsung-certificate-authorities/
 Sources/Info.plist
 Sources/Assets.xcassets/AppIcon.appiconset/icon.png
 NuvioTVInstaller.xcodeproj/
