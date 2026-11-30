@@ -121,6 +121,12 @@ final class InstallerViewController: UIViewController, WKScriptMessageHandlerWit
             let request = args.first as? [String: Any] ?? [:]
             let platform = request["platform"] as? String ?? "", action = request["action"] as? String ?? ""
             let options = request["options"] as? [String: Any] ?? [:]
+            if InstallLock.busy {
+                emit("error", "Another installation is already running (possibly from Shortcuts). Try again when it finishes.")
+                return ["ok": false, "error": "Another installation is already running."]
+            }
+            InstallLock.busy = true
+            defer { InstallLock.busy = false }
             emit("info", "Starting \(action) on \(platform).")
             UIApplication.shared.isIdleTimerDisabled = true
             defer { UIApplication.shared.isIdleTimerDisabled = false }
@@ -129,6 +135,8 @@ final class InstallerViewController: UIViewController, WKScriptMessageHandlerWit
                     try await LG.run(config, emit, action: action, options: options)
                 } else if platform == "samsung" {
                     try await samsung.run(action: action, options: options)
+                    // The TV the Shortcuts actions use when no IP is given.
+                    UserDefaults.standard.set(LG.str(options["ip"]).trimmed, forKey: NuvioTV.ipKey)
                 } else {
                     throw InstallerError("Unsupported platform: \(platform)")
                 }

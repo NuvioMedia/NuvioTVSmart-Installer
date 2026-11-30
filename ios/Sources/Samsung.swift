@@ -318,7 +318,32 @@ struct Samsung {
     static func writeConfig(_ url: URL, _ c: [String: Any]) throws {
         try Paths.ensureDir(url.deletingLastPathComponent())
         let data = try JSONSerialization.data(withJSONObject: c, options: [.prettyPrinted])
-        try data.write(to: url, options: [.atomic, .completeFileProtection])
+        // Readable after the first unlock since boot so a Shortcuts automation can update while the iPhone is locked.
+        try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+
+    /// Imports certificates copied from the desktop installer (samsung-certificates/*.json) into Documents via
+    /// Finder file sharing, so updates keep the author certificate the installed app was signed with.
+    /// Also moves identities saved by older builds to the protection class that is readable while locked.
+    func importCertificates() {
+        let fm = FileManager.default
+        for name in (try? fm.contentsOfDirectory(atPath: Self.certDirectory.path)) ?? [] where name.lowercased().hasSuffix(".json") {
+            try? fm.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+                                  ofItemAtPath: Self.certDirectory.appendingPathComponent(name).path)
+        }
+        let documents = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        for name in (try? fm.contentsOfDirectory(atPath: documents.path)) ?? [] where name.lowercased().hasSuffix(".json") {
+            let url = documents.appendingPathComponent(name)
+            guard let c = Self.readConfig(url), Self.isUsable(c), !((c["duid"] as? String) ?? "").isEmpty else { continue }
+            do {
+                // A new file never replaces an identity already saved here; every file for the DUID is a candidate.
+                try Self.writeConfig(Self.certDirectory.appendingPathComponent("imported-\(Self.fingerprint(c).prefix(16)).json"), c)
+                try fm.removeItem(at: url)
+                emit("info", "Imported the Samsung certificate \(name) from the Files app.")
+            } catch {
+                emit("error", "Could not import the Samsung certificate \(name): \(errorMessage(error))")
+            }
+        }
     }
 
     func hasValidAuthorChain(_ c: [String: Any]) async -> Bool {
@@ -327,6 +352,7 @@ struct Samsung {
     }
 
     func readCandidates(duid: String, target: String, invalid: inout [URL], needsProfile: Bool) async -> [Candidate] {
+        importCertificates()
         guard let names = try? FileManager.default.contentsOfDirectory(atPath: Self.certDirectory.path) else { return [] }
         let canonical = Self.configPath(duid: duid), targetPath = Self.configPath(target: target)
         var list: [Candidate] = []
