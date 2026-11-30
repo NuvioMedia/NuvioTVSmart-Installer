@@ -128,7 +128,7 @@ class MainActivity : ComponentActivity() {
         return deferred.await()
     }
 
-    private val samsung get() = Samsung(config, ::emit, ::core) { samsungLogin() }
+    private val samsung get() = Samsung(config, ::emit, ::core, assets) { samsungLogin() }
 
     inner class Bridge {
         @JavascriptInterface

@@ -3,6 +3,7 @@ app/src/main/assets/web/app/
 app/src/main/assets/web/nuvio-core.js
 app/src/main/assets/web/mobile.css
 app/src/main/assets/web/installer.config.json
+app/src/main/assets/samsung-certificate-authorities/
 .gradle/
 build/
 app/build/
