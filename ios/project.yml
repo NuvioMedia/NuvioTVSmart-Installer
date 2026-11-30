@@ -22,6 +22,9 @@ targets:
     dependencies:
       - package: Citadel
       - package: ZIPFoundation
+    scheme:
+      testTargets:
+        - NuvioTVInstallerTests
     settings:
       base:
         PRODUCT_NAME: "Nuvio TV Installer"
@@ -48,3 +51,16 @@ targets:
           NSAllowsArbitraryLoads: true
           NSAllowsLocalNetworking: true
         UILaunchScreen: {}
+  NuvioTVInstallerTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+    dependencies:
+      - target: NuvioTVInstaller
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Nuvio TV Installer.app/Nuvio TV Installer"
+        BUNDLE_LOADER: "$(TEST_HOST)"

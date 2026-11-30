@@ -317,6 +317,15 @@ globalThis.__nuvioCore = {
     return hasValidSamsungAuthorChain(Buffer.from(String(authorCertBase64 || ""), "base64"), password);
   },
 
+  // Earliest notAfter in both certificate chains, as an ISO date ("" when none is readable).
+  certificateExpiry(authorCertBase64, distributorCertBase64, password) {
+    const dates = [authorCertBase64, distributorCertBase64].flatMap((cert) => {
+      const bags = pkcs12From(cert, password).getBags({ bagType: forge.pki.oids.certBag })[forge.pki.oids.certBag] || [];
+      return bags.map((bag) => bag.cert?.validity.notAfter.getTime()).filter(Boolean);
+    });
+    return dates.length ? new Date(Math.min(...dates)).toISOString() : "";
+  },
+
   // files: [{ name, digest }] in archive order; returns [{ name, xml? }] in output order.
   async sign(files, authorCertBase64, distributorCertBase64, password) {
     const unsignedFiles = files.map((file) => ({
