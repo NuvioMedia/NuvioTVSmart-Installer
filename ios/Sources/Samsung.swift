@@ -415,7 +415,34 @@ struct Samsung {
 
     // ensureSamsungCertificateAuthorities
     func cachedAuthorities() -> Bool {
-        Self.caFiles.allSatisfy { FileManager.default.fileExists(atPath: Self.caDirectory.appendingPathComponent($0).path) }
+        Self.caFiles.allSatisfy {
+            guard let content = try? String(contentsOf: Self.caDirectory.appendingPathComponent($0), encoding: .utf8) else { return false }
+            return content.contains("-----BEGIN CERTIFICATE-----") && content.contains("-----END CERTIFICATE-----")
+        }
+    }
+
+    func bundledAuthorities() -> [String: Data]? {
+        guard let directory = Bundle.main.resourceURL?.appendingPathComponent("web/samsung-certificate-authorities", isDirectory: true) else {
+            return nil
+        }
+        var authorities: [String: Data] = [:]
+        for fileName in Self.caFiles {
+            guard let content = try? Data(contentsOf: directory.appendingPathComponent(fileName)) else { return nil }
+            authorities[fileName] = content
+        }
+        return authorities
+    }
+
+    func installAuthorities(_ authorities: [String: Data], repository: String) throws {
+        try Paths.ensureDir(Self.caDirectory)
+        try? FileManager.default.removeItem(at: Self.caMarker)
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: Self.caDirectory.path)) ?? [] where name.matches(#"\.(crt|cer)$"#) {
+            try? FileManager.default.removeItem(at: Self.caDirectory.appendingPathComponent(name))
+        }
+        for (fileName, content) in authorities {
+            try content.write(to: Self.caDirectory.appendingPathComponent(fileName))
+        }
+        try repository.write(to: Self.caMarker, atomically: true, encoding: .utf8)
     }
 
     func extensionRepository() async throws -> String {
@@ -436,37 +463,51 @@ struct Samsung {
     }
 
     func ensureAuthorities() async throws {
-        let repository: String
-        do { repository = try await extensionRepository() } catch {
+        var repository = ""
+        var certificateError: Error?
+        do {
+            repository = try await extensionRepository()
+        } catch {
+            certificateError = error
             if cachedAuthorities() {
                 emit("info", "Could not check for a newer Samsung certificate extension; using the cached certificate authorities. \(errorMessage(error))")
                 return
             }
-            throw error
         }
         let marker = (try? String(contentsOf: Self.caMarker, encoding: .utf8))?.trimmed ?? ""
-        if repository == marker && cachedAuthorities() { return }
+        if !repository.isEmpty, repository == marker, cachedAuthorities() { return }
 
-        emit("info", "The cached Samsung certificate authorities are out of date; refreshing them before signing.")
-        let archive = Paths.temp.appendingPathComponent("nuvio-samsung-certificate-extension-\(Int(Date().timeIntervalSince1970 * 1000)).zip")
-        defer { try? FileManager.default.removeItem(at: archive) }
-        try await HTTP.downloadFile(emit, repository, to: archive, progressLabel: "Downloading Samsung certificate authorities")
-        let outer = try Zip.read(Data(contentsOf: archive))
-        guard let addon = outer.first(where: { $0.name.hasSuffix(".zip") }) else {
-            throw InstallerError("The Samsung certificate extension did not contain an add-on package.")
+        if !repository.isEmpty {
+            emit("info", "The cached Samsung certificate authorities are out of date; refreshing them before signing.")
+            let archive = Paths.temp.appendingPathComponent("nuvio-samsung-certificate-extension-\(Int(Date().timeIntervalSince1970 * 1000)).zip")
+            defer { try? FileManager.default.removeItem(at: archive) }
+            do {
+                try await HTTP.downloadFile(emit, repository, to: archive, progressLabel: "Downloading Samsung certificate authorities")
+                let outer = try Zip.read(Data(contentsOf: archive))
+                guard let addon = outer.first(where: { $0.name.hasSuffix(".zip") }) else {
+                    throw InstallerError("The Samsung certificate extension did not contain an add-on package.")
+                }
+                guard let jar = try Zip.read(addon.data).first(where: { $0.name.hasSuffix(".jar") }) else {
+                    throw InstallerError("The Samsung certificate extension did not contain a certificate manager.")
+                }
+                let certs = try Zip.read(jar.data).filter { $0.name.matches(#"\.(crt|cer)$"#) }
+                if certs.isEmpty { throw InstallerError("The Samsung certificate extension did not contain certificate authorities.") }
+                var authorities: [String: Data] = [:]
+                for certificate in certs {
+                    authorities[(certificate.name as NSString).lastPathComponent] = certificate.data
+                }
+                try installAuthorities(authorities, repository: repository)
+                return
+            } catch {
+                certificateError = error
+            }
         }
-        guard let jar = try Zip.read(addon.data).first(where: { $0.name.hasSuffix(".jar") }) else {
-            throw InstallerError("The Samsung certificate extension did not contain a certificate manager.")
+
+        guard let bundled = bundledAuthorities() else {
+            throw certificateError ?? InstallerError("The bundled Samsung certificate authorities are missing.")
         }
-        let certs = try Zip.read(jar.data).filter { $0.name.matches(#"\.(crt|cer)$"#) }
-        if certs.isEmpty { throw InstallerError("The Samsung certificate extension did not contain certificate authorities.") }
-        try Paths.ensureDir(Self.caDirectory)
-        try? FileManager.default.removeItem(at: Self.caMarker)
-        for name in (try? FileManager.default.contentsOfDirectory(atPath: Self.caDirectory.path)) ?? [] where name.matches(#"\.(crt|cer)$"#) {
-            try? FileManager.default.removeItem(at: Self.caDirectory.appendingPathComponent(name))
-        }
-        for c in certs { try c.data.write(to: Self.caDirectory.appendingPathComponent((c.name as NSString).lastPathComponent)) }
-        try repository.write(to: Self.caMarker, atomically: true, encoding: .utf8)
+        emit("warning", "Could not download the Samsung certificate authorities (\(certificateError.map { errorMessage($0) } ?? "unknown error")); using the copy bundled with the installer instead.")
+        try installAuthorities(bundled, repository: repository)
     }
 
     func createCertificate(_ t: SamsungTransport, duid: String) async throws -> [String: Any] {

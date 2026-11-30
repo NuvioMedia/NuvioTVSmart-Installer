@@ -30,6 +30,18 @@ test("bundles every certificate authority needed for signing", () => {
   }
 });
 
+test("mobile installers ship and use the bundled authorities", () => {
+  const root = path.join(__dirname, "..");
+  for (const source of ["android/app/src/main/java/com/nuvio/installer/Samsung.kt", "ios/Sources/Samsung.swift"]) {
+    const code = fs.readFileSync(path.join(root, source), "utf8");
+    assert.match(code, /bundledAuthorities/);
+    assert.match(code, /samsung-certificate-authorities/);
+  }
+  for (const script of ["android/sync-web.sh", "ios/sync-web.sh"]) {
+    assert.match(fs.readFileSync(path.join(root, script), "utf8"), /src\/samsung-certificate-authorities/);
+  }
+});
+
 test("falls back to the bundled authorities when the Samsung extension cannot be downloaded", async () => {
   const realFetch = global.fetch;
   global.fetch = async () => {
