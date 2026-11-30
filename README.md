@@ -42,7 +42,7 @@ The iOS app adds three Shortcuts actions that run in the background without open
 - `Check Nuvio Update` — compares the installed version with the latest stable release and installs nothing;
 - `Update Nuvio TV` — installs the latest stable release with the saved certificate only when it is newer, using the same validation, signing and verification as `Install / Update`. Data and settings stay because it updates in place.
 
-Each action takes an optional TV IP. Without one, it uses the TV of the last Samsung action, from the app or from Shortcuts. Before the first automation:
+Each action takes an optional TV IP, saved once the TV answers. Without one, it uses the TV of the last successful Samsung action, from the app or from Shortcuts. Before the first automation:
 
 1. The TV's `Host PC IP` must be the iPhone IP. Give the iPhone a fixed address: turn off rotating Private Wi-Fi Address for the network and reserve the IP in the router.
 2. Run any Samsung action in the app once so iOS asks for Local Network access. Background actions cannot show that prompt.

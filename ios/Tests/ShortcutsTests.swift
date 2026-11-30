@@ -38,6 +38,7 @@ final class ShortcutsTests: XCTestCase {
         let status = await NuvioTV.check(ip: "192.0.2.1", latest: false) // TEST-NET-1, never routed
         XCTAssertFalse(status.reachable)
         XCTAssertEqual(status.tvIP, "192.0.2.1")
+        XCTAssertNil(UserDefaults.standard.string(forKey: NuvioTV.ipKey), "a failed connection must not replace the saved TV")
         XCTAssertFalse(status.message.isEmpty)
         XCTAssertFalse(status.diagnostics.isEmpty)
         XCTAssertLessThan(Date().timeIntervalSince(start), 25, "must fit the 30 s background limit")

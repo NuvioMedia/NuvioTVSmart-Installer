@@ -9,6 +9,8 @@ import os
 final class HeadlessCore {
     static let shared = HeadlessCore()
     private let context = JSContext()!
+    private var busy = false
+    private var waiters: [CheckedContinuation<Void, Never>] = []
 
     private init() {
         let web = Bundle.main.url(forResource: "web", withExtension: nil)!
@@ -18,7 +20,19 @@ final class HeadlessCore {
         context.evaluateScript("var __nuvioRun = (body, args) => Function(...Object.keys(args), 'return (async () => {' + body + '})()')(...Object.values(args));")
     }
 
+    /// One JS execution at a time: a Check can overlap an Update from another automation.
+    private func acquire() async {
+        if !busy { busy = true; return }
+        await withCheckedContinuation { waiters.append($0) }
+    }
+
+    private func release() {
+        if waiters.isEmpty { busy = false } else { waiters.removeFirst().resume() }
+    }
+
     func call(_ body: String, _ args: [String: Any]) async throws -> Any? {
+        await acquire()
+        defer { release() }
         context.exception = nil
         guard let promise = context.objectForKeyedSubscript("__nuvioRun").call(withArguments: [body, args]), context.exception == nil else {
             throw InstallerError("Signing core failed: \(context.exception?.toString() ?? "unknown error")")
@@ -73,12 +87,9 @@ enum NuvioTV {
                 auth: { throw InstallerError("No Samsung certificate is saved for this TV. Copy the desktop installer certificate into the app, or run Install / Update in the app once.") })
     }
 
-    /// The given IP becomes the saved TV; an empty IP uses the saved one.
+    /// An empty IP uses the saved TV; a given one is saved by `inspect` once the TV answers.
     static func resolveIP(_ ip: String?) throws -> String {
-        if let ip = ip?.trimmed, !ip.isEmpty {
-            UserDefaults.standard.set(ip, forKey: ipKey)
-            return ip
-        }
+        if let ip = ip?.trimmed, !ip.isEmpty { return ip }
         guard let saved = UserDefaults.standard.string(forKey: ipKey), !saved.isEmpty else {
             throw InstallerError("No Samsung TV is saved. Enter the TV IP address in the action, or run a Samsung action in the app once.")
         }
@@ -99,6 +110,7 @@ enum NuvioTV {
         status.tvIP = try resolveIP(ip)
         let samsung = samsung(log)
         let t = try await samsung.connectTransport(status.tvIP)
+        UserDefaults.standard.set(status.tvIP, forKey: ipKey) // a typo must not replace the TV later actions use
         defer { t.close() }
         status.reachable = true
         status.duid = try await samsung.getDuid(t)
@@ -106,7 +118,8 @@ enum NuvioTV {
         status.installedVersion = (try await samsung.findInstalled(t, samsung.configuredIds)?["app_version"] ?? "").trimmed
 
         var invalid: [URL] = []
-        let saved = await samsung.readCandidates(duid: status.duid, target: t.target, invalid: &invalid, needsProfile: false).first?.config
+        let saved = await samsung.readCandidates(duid: status.duid, target: t.target, invalid: &invalid,
+                                                  needsProfile: Samsung.isTizenNeedingDeviceProfile(status.tizenVersion)).first?.config
         status.certificateSaved = saved != nil
         if let saved {
             let expiry = try await HeadlessCore.shared.call("return __nuvioCore.certificateExpiry(a, d, p)",
