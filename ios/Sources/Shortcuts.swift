@@ -249,14 +249,21 @@ struct UpdateNuvioTVIntent: ProgressReportingIntent {
         let ip = ip
         let work = { @MainActor in try await NuvioTV.update(ip: ip, log: log) }
         // The standard background limit is 30 s; iOS 27 extends it for an intent that keeps reporting progress.
+        // The release runners still ship Xcode 26, whose SDK lacks the iOS 27 API, so the call is compile-time gated.
+        #if compiler(>=6.4)
         let status = if #available(iOS 27, *) { try await performBackgroundTask(operation: work) } else { try await work() }
+        #else
+        let status = try await work()
+        #endif
         progress.completedUnitCount = 100
         return .result(value: status, dialog: "\(status.message)")
     }
 }
 
+#if compiler(>=6.4)
 @available(iOS 27, *)
 extension UpdateNuvioTVIntent: LongRunningIntent {}
+#endif
 
 struct NuvioShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
