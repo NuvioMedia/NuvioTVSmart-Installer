@@ -203,6 +203,12 @@ class MainActivity : ComponentActivity() {
             emit("error", errorMessage(error))
             mapOf("ok" to false, "error" to errorMessage(error))
         }
+        "startLgLogs" -> try {
+            LG.startLogs(config, ::emit, args.getOrNull(0).str(), args.getOrNull(1).str())
+        } catch (error: Exception) {
+            emit("error", errorMessage(error))
+            mapOf("ok" to false, "error" to errorMessage(error))
+        }
         "saveText" -> saveText(args.getOrNull(0).str(), args.getOrNull(1).str().ifEmpty { "nuvio-log.txt" })
         "copyText" -> withContext(Dispatchers.Main) {
             (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Nuvio TV Installer log", args.firstOrNull().str()))

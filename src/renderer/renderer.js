@@ -391,7 +391,7 @@ function setupInstallerUI() {
   
   // Custom Tizen options
   samsungCertOptions.classList.toggle('hidden', isSimple || !(isSamsung || isMulti));
-  document.getElementById('btn-logs').classList.toggle('hidden', !isSamsung);
+  document.getElementById('btn-logs').classList.toggle('hidden', !(isSamsung || isLg));
   if (isLg || isMulti) refreshLgDevModeStatuses();
 }
 
@@ -612,12 +612,14 @@ btnLogs.addEventListener('click', async () => {
   }
   const ip = document.getElementById('ip').value.trim();
   if (!ip) {
-    appendLog(t("error.ipSamsung"), "error");
+    appendLog(t(state.os === 'lg' ? "error.ipLg" : "error.ipSamsung"), "error");
     return;
   }
   btnLogs.disabled = true;
   appendLog(t("logs.debugStart"), 'info');
-  const res = await window.installer.startSamsungLogs(ip);
+  const res = state.os === 'lg'
+    ? await window.installer.startLgLogs(ip, document.getElementById('deviceName').value.trim())
+    : await window.installer.startSamsungLogs(ip);
   if (!res?.ok) {
     btnLogs.disabled = false;
     appendLog(t("logs.failed", { error: res?.error || 'unknown error' }), 'error');

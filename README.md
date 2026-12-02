@@ -156,6 +156,13 @@ LG Developer Mode sessions last 1000 hours (about 41 days). When a session expir
 
 Developer Mode is still temporary: no supported method makes it permanent without rooting the TV. For permanent installation, the TV must be rooted and apps installed through the Homebrew Channel.
 
+### App logs
+
+The `Logs` button records Nuvio's console messages and JavaScript exceptions from the TV into the installer log, saves them to a `.txt` file, and the log panel can copy everything to the clipboard on desktop and mobile.
+
+- On Samsung, it starts Nuvio in debug mode and attaches to the remote inspector port.
+- On LG, it attaches to the running app through the TV's Web Inspector on port 9998, starting Nuvio first if needed. Developer Mode must be active and the phone or computer must be on the same network as the TV.
+
 ## Command line
 
 The same install logic is available as a headless, script-friendly CLI on Windows, macOS and Linux (including servers without a display). It needs Node.js 18.17 or newer. Every Nuvio TV release ships it as `NuvioTVSmart-Installer-CLI.tgz`:

@@ -157,6 +157,8 @@ final class InstallerViewController: UIViewController, WKScriptMessageHandlerWit
             return await LG.devModeStatus(try requireValue(args.first as? String, "LG device name"), renew: false)
         case "renewLgDevMode":
             return await LG.devModeStatus(try requireValue(args.first as? String, "LG device name"), renew: true)
+        case "startLgLogs":
+            return await LG.startLogs(config, LG.str(args.first), args.count > 1 ? LG.str(args[1]) : "")
         case "deleteLgDevice":
             let name = try requireValue(args.first as? String, "LG device name")
             guard await confirm(title: "Delete LG Device", message: "Delete the saved LG device \"\(name)\"?",

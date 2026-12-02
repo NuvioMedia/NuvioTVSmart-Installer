@@ -13,6 +13,7 @@
     deleteLgDevice: (deviceName) => call("deleteLgDevice", deviceName),
     onLog: (callback) => { logCallback = callback; },
     startSamsungLogs: (ip) => call("startSamsungLogs", ip),
+    startLgLogs: (ip, deviceName) => call("startLgLogs", ip, deviceName),
     saveText: (text, defaultName) => call("saveText", text, defaultName),
     copyText: (text) => call("copyText", text),
     selectFile: () => call("selectFile")

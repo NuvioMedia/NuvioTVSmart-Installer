@@ -338,6 +338,88 @@ enum LG {
         }
     }
 
+    // MARK: Web Inspector logs (the TV exposes the running app's DevTools protocol on port 9998)
+
+    private static let inspectorPort = 9998
+
+    private static func inspectorTargets(_ host: String) async -> [[String: Any]] {
+        for route in ["/json/list", "/pagelist.json"] {
+            guard let url = URL(string: "http://\(host):\(inspectorPort)\(route)") else { continue }
+            var request = URLRequest(url: url)
+            request.timeoutInterval = 3
+            guard let (data, response) = try? await URLSession.shared.data(for: request),
+                  let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
+                  let object = try? JSONSerialization.jsonObject(with: data) else { continue }
+            let targets = (object as? [[String: Any]])
+                ?? ((object as? [String: Any])?["pages"] as? [[String: Any]])
+                ?? []
+            if !targets.isEmpty { return targets }
+        }
+        return []
+    }
+
+    private static func inspectorTarget(_ targets: [[String: Any]], _ appId: String) -> [String: Any]? {
+        targets.first { target in
+            ["url", "title", "description", "id"].contains { key in str(target[key]).contains(appId) }
+        }
+    }
+
+    private static func inspectorWsUrl(_ target: [String: Any], _ host: String) -> String {
+        var wsUrl = str(target["webSocketDebuggerUrl"])
+        if wsUrl.isEmpty {
+            let frontend = str(target["devtoolsFrontendUrl"])
+            if let match = frontend.range(of: "[?&]ws=([^&]+)", options: .regularExpression) {
+                let raw = String(frontend[match])
+                    .replacingOccurrences(of: "?ws=", with: "")
+                    .replacingOccurrences(of: "&ws=", with: "")
+                let decoded = raw.removingPercentEncoding ?? raw
+                if decoded.hasPrefix("/") {
+                    wsUrl = "ws://\(host):\(inspectorPort)\(decoded)"
+                } else if decoded.hasPrefix("ws://") || decoded.hasPrefix("wss://") {
+                    wsUrl = decoded
+                } else if !decoded.isEmpty {
+                    wsUrl = "ws://\(decoded)"
+                }
+            }
+        }
+        guard var components = URLComponents(string: wsUrl) else { return "" }
+        components.host = host
+        components.port = inspectorPort
+        return components.string ?? ""
+    }
+
+    static func startLogs(_ config: InstallerConfig, _ ip: String, _ requestedDeviceName: String) async -> [String: Any] {
+        do {
+            let host = try requireValue(ip, "IP LG TV")
+            let appId = config.webos.appId
+            var target = inspectorTarget(await inspectorTargets(host), appId)
+
+            if target == nil,
+               let profile = findExistingWithKey(requestedDeviceName, host, allowDifferentHostForName: !requestedDeviceName.isEmpty) {
+                try await withSession(profile, tool: "ares-launch", { _, _ in }) { client in
+                    _ = try await luna(client, "luna://com.webos.applicationManager/launch", #"{"id":"\#(appId)"}"#, single: true)
+                }
+                var attempt = 0
+                while target == nil && attempt < 10 {
+                    attempt += 1
+                    try? await Task.sleep(nanoseconds: 1_000_000_000)
+                    target = inspectorTarget(await inspectorTargets(host), appId)
+                }
+            }
+
+            guard let target else {
+                return ["ok": false, "error": "Unable to find Nuvio's console on \(host):\(inspectorPort). Make sure the app is running and Developer Mode is active."]
+            }
+            let wsUrl = inspectorWsUrl(target, host)
+            guard !wsUrl.isEmpty else {
+                return ["ok": false, "error": "The TV did not return a usable web inspector address."]
+            }
+            return ["ok": true, "wsUrl": wsUrl]
+        } catch {
+            return ["ok": false, "error": errorMessage(error)]
+        }
+    }
+
     // MARK: SSH + luna-send (what ares-install / ares-launch do on the TV)
 
     static func toolFailure(_ emit: Emit, _ tool: String, _ detail: String) -> InstallerError {

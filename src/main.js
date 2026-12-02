@@ -621,6 +621,86 @@ async function renewLgDevModeQuietly(event, device) {
   });
 }
 
+// Web Inspector: webOS exposes the running app's DevTools protocol on port 9998.
+const lgInspectorPort = 9998;
+
+async function readLgInspectorTargets(host) {
+  for (const route of ["/json/list", "/pagelist.json"]) {
+    try {
+      const response = await fetch(`http://${host}:${lgInspectorPort}${route}`, { signal: AbortSignal.timeout(3000) });
+      if (!response.ok) continue;
+      const data = await response.json();
+      const targets = Array.isArray(data) ? data : Array.isArray(data?.pages) ? data.pages : [];
+      if (targets.length) return targets;
+    } catch {}
+  }
+  return [];
+}
+
+function findLgInspectorTarget(targets, appId) {
+  return targets.find((target) => [target.url, target.title, target.description, target.id]
+    .filter(Boolean)
+    .some((value) => String(value).includes(appId))) || null;
+}
+
+function lgInspectorWsUrl(target, host) {
+  let wsUrl = String(target.webSocketDebuggerUrl || "");
+  if (!wsUrl && target.devtoolsFrontendUrl) {
+    const match = String(target.devtoolsFrontendUrl).match(/[?&]ws=([^&]+)/);
+    const decoded = match ? decodeURIComponent(match[1]) : "";
+    if (decoded.startsWith("/")) {
+      wsUrl = `ws://${host}:${lgInspectorPort}${decoded}`;
+    } else if (/^wss?:\/\//.test(decoded)) {
+      wsUrl = decoded;
+    } else if (decoded) {
+      wsUrl = `ws://${decoded}`;
+    }
+  }
+  if (!wsUrl) return "";
+  try {
+    const url = new URL(wsUrl);
+    url.hostname = host;
+    url.port = String(lgInspectorPort);
+    return url.toString();
+  } catch {
+    return "";
+  }
+}
+
+async function startLgLogCapture(event, ip, requestedDeviceName) {
+  const host = requireValue(ip, "IP LG TV");
+  const appId = config.webos.appId;
+  let target = findLgInspectorTarget(await readLgInspectorTargets(host), appId);
+
+  if (!target) {
+    let device = "";
+    try {
+      device = await resolveExistingLgDevice(event, requestedDeviceName, host);
+    } catch {}
+    if (device) {
+      const aresLaunch = await resolveCommand("ares-launch");
+      if (!aresLaunch) {
+        throw new Error("ares-launch was not found in the app package.");
+      }
+      emit(event, { type: "info", text: "Starting Nuvio to attach the log recorder." });
+      await runCommand(event, aresLaunch, ["--device", device, appId]);
+      for (let attempt = 0; attempt < 10 && !target; attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        target = findLgInspectorTarget(await readLgInspectorTargets(host), appId);
+      }
+    }
+  }
+
+  if (!target) {
+    throw new Error(`Unable to find Nuvio's console on ${host}:${lgInspectorPort}. Make sure the app is running and Developer Mode is active.`);
+  }
+  const wsUrl = lgInspectorWsUrl(target, host);
+  if (!wsUrl) {
+    throw new Error("The TV did not return a usable web inspector address.");
+  }
+  return { ok: true, wsUrl };
+}
+
 async function runLg(event, action, options) {
   const ip = String(options.ip || "").trim();
   const passphrase = String(options.lgPassphrase || "").trim();
@@ -2927,6 +3007,15 @@ ipcMain.handle("installer:startSamsungLogs", async (event, ip) => {
   }
 });
 
+ipcMain.handle("installer:startLgLogs", async (event, ip, deviceName) => {
+  try {
+    return await startLgLogCapture(event, requireValue(ip, "IP LG TV"), deviceName);
+  } catch (error) {
+    emit(event, { type: "error", text: error.message || String(error) });
+    return { ok: false, error: error.message || String(error) };
+  }
+});
+
 ipcMain.handle("installer:saveText", async (event, text, defaultName) => {
   const { canceled, filePath } = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender), {
     defaultPath: path.join(app.getPath("downloads"), defaultName || "nuvio-log.txt"),
@@ -2942,4 +3031,4 @@ ipcMain.handle("installer:copyText", async (_event, text) => {
   return true;
 });
 
-module.exports = { runSamsung, runLg, getRecentReleases, listRegisteredLgDevices, migrateLegacySamsungCertificateStore, parseAresListFullVersion, parseLgDevModeToken, downloadFile, getBundledSamsungCertificateAuthorities, ensureSamsungCertificateAuthorities };
+module.exports = { runSamsung, runLg, getRecentReleases, listRegisteredLgDevices, migrateLegacySamsungCertificateStore, parseAresListFullVersion, parseLgDevModeToken, findLgInspectorTarget, lgInspectorWsUrl, downloadFile, getBundledSamsungCertificateAuthorities, ensureSamsungCertificateAuthorities };

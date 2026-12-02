@@ -10,6 +10,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.io.File
+import java.net.URLDecoder
 import java.net.URLEncoder
 import java.security.MessageDigest
 
@@ -319,6 +320,79 @@ object LG {
             emit("info", "Developer Mode session refreshed.")
         } else {
             emit("info", "Developer Mode session was not refreshed: ${result["error"].str()}")
+        }
+    }
+
+    // MARK: Web Inspector logs (the TV exposes the running app's DevTools protocol on port 9998)
+
+    private fun inspectorTargets(host: String): List<Map<String, Any?>> {
+        for (route in listOf("/json/list", "/pagelist.json")) {
+            try {
+                val response = Http.get("http://$host:9998$route", timeoutMs = 3_000)
+                if (!response.ok) continue
+                val parsed = parseJson(response.text)
+                val targets = if (parsed is List<*>) {
+                    parsed.map { it.asMap() }
+                } else {
+                    parsed.asMap()["pages"].asList().map { it.asMap() }
+                }
+                if (targets.isNotEmpty()) return targets
+            } catch (_: Exception) {
+            }
+        }
+        return emptyList()
+    }
+
+    private fun inspectorTarget(targets: List<Map<String, Any?>>, appId: String): Map<String, Any?>? =
+        targets.firstOrNull { target ->
+            listOf("url", "title", "description", "id").any { key -> target[key].str().contains(appId) }
+        }
+
+    private fun inspectorWsUrl(target: Map<String, Any?>, host: String): String {
+        var wsUrl = target["webSocketDebuggerUrl"].str()
+        if (wsUrl.isEmpty()) {
+            val match = Regex("[?&]ws=([^&]+)").find(target["devtoolsFrontendUrl"].str())
+            val decoded = match?.groupValues?.getOrNull(1)?.let { URLDecoder.decode(it, "UTF-8") }.orEmpty()
+            wsUrl = when {
+                decoded.startsWith("/") -> "ws://$host:9998$decoded"
+                decoded.startsWith("ws://") || decoded.startsWith("wss://") -> decoded
+                decoded.isNotEmpty() -> "ws://$decoded"
+                else -> ""
+            }
+        }
+        if (wsUrl.isEmpty()) return ""
+        return wsUrl.replaceFirst(Regex("^ws://[^/]+"), "ws://$host:9998")
+    }
+
+    fun startLogs(config: InstallerConfig, emit: Emit, ip: String, requestedDeviceName: String): Map<String, Any?> {
+        return try {
+            val host = requireValue(ip, "IP LG TV")
+            val appId = config.webos.appId
+            var target = inspectorTarget(inspectorTargets(host), appId)
+
+            if (target == null) {
+                val profile = findExistingWithKey(requestedDeviceName, host, requestedDeviceName.isNotEmpty())
+                if (profile != null) {
+                    emit("info", "Starting Nuvio to attach the log recorder.")
+                    withSession(profile, "ares-launch", emit) { s ->
+                        exec(s, "/usr/bin/luna-send-pub -n 1 -f luna://com.webos.applicationManager/launch ${sh("""{"id":"$appId"}""")}")
+                    }
+                    var attempt = 0
+                    while (target == null && attempt < 10) {
+                        attempt += 1
+                        Thread.sleep(1_000)
+                        target = inspectorTarget(inspectorTargets(host), appId)
+                    }
+                }
+            }
+
+            val found = target
+                ?: return mapOf("ok" to false, "error" to "Unable to find Nuvio's console on $host:9998. Make sure the app is running and Developer Mode is active.")
+            val wsUrl = inspectorWsUrl(found, host)
+            if (wsUrl.isEmpty()) mapOf("ok" to false, "error" to "The TV did not return a usable web inspector address.")
+            else mapOf("ok" to true, "wsUrl" to wsUrl)
+        } catch (error: Exception) {
+            mapOf("ok" to false, "error" to errorMessage(error))
         }
     }
 
