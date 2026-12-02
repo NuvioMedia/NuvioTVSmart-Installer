@@ -392,7 +392,7 @@ function setupInstallerUI() {
   // Custom Tizen options
   samsungCertOptions.classList.toggle('hidden', isSimple || !(isSamsung || isMulti));
   document.getElementById('btn-logs').classList.toggle('hidden', !isSamsung);
-  if (!isSamsung) refreshLgDevModeStatuses();
+  if (isLg || isMulti) refreshLgDevModeStatuses();
 }
 
 function renderHostPcIpToggle() {
