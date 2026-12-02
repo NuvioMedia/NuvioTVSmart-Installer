@@ -181,6 +181,10 @@ enum LG {
         }
         let appId = config.webos.appId
 
+        if action == "install" || action == "update" {
+            await renewDevModeSession(profile, device, emit)
+        }
+
         if action == "launch" {
             command(emit, "ares-launch", ["--device", device, appId])
             try await withSession(profile, tool: "ares-launch", emit) { client in
@@ -229,6 +233,111 @@ enum LG {
         }
     }
 
+    // MARK: Developer Mode session (1000 hours, renewed against LG's endpoint)
+
+    private static let devModeTokenFile = "/var/luna/preferences/devmode_enabled"
+    private static let devModeEndpoint = "https://developer.lge.com/secure"
+    private static var tokenCachePath: URL { dataDir.appendingPathComponent("webos-dev-mode-tokens.json") }
+
+    private static func readTokenCache() -> [String: String] {
+        guard let data = try? Data(contentsOf: tokenCachePath),
+              let map = try? JSONSerialization.jsonObject(with: data) as? [String: String] else { return [:] }
+        return map
+    }
+
+    private static func writeTokenCache(_ cache: [String: String]) {
+        try? Paths.ensureDir(dataDir)
+        if let data = try? JSONSerialization.data(withJSONObject: cache, options: [.prettyPrinted, .sortedKeys]) {
+            try? data.write(to: tokenCachePath, options: .atomic)
+        }
+    }
+
+    private static func validToken(_ value: String) -> Bool {
+        value.range(of: "^[0-9A-Za-z]{16,}$", options: .regularExpression) != nil
+    }
+
+    private static func readToken(_ client: SSHClient) async throws -> String {
+        let token = String(buffer: try await client.executeCommand("cat \(devModeTokenFile)")).trimmed
+        guard validToken(token) else { throw InstallerError("The TV did not return a Developer Mode session token.") }
+        return token
+    }
+
+    private static func devModeRequest(_ endpoint: String, _ token: String) async throws -> [String: Any] {
+        guard var components = URLComponents(string: "\(devModeEndpoint)/\(endpoint)") else {
+            throw InstallerError("Invalid Developer Mode endpoint.")
+        }
+        components.queryItems = [URLQueryItem(name: "sessionToken", value: token)]
+        var request = URLRequest(url: components.url!)
+        request.timeoutInterval = 15
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+            throw InstallerError("The LG Developer Mode service is unavailable.")
+        }
+        guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw InstallerError("The LG Developer Mode service returned an invalid response.")
+        }
+        guard str(object["result"]) == "success" else {
+            let message = str(object["errorMsg"])
+            throw InstallerError(message.isEmpty ? "LG rejected the Developer Mode session token." : message)
+        }
+        return object
+    }
+
+    private static func resolveToken(_ profile: ResolvedDevice, _ deviceName: String) async throws -> (token: String, source: String) {
+        let cache = readTokenCache()
+        let fresh = try? await withSession(profile, tool: "ares-novacom", { _, _ in }, quiet: true, connectTimeout: .seconds(5)) { client in
+            try await readToken(client)
+        }
+        if let fresh {
+            if cache[deviceName] != fresh {
+                var updated = cache
+                updated[deviceName] = fresh
+                writeTokenCache(updated)
+            }
+            return (fresh, "tv")
+        }
+        if let cached = cache[deviceName] { return (cached, "cache") }
+        throw InstallerError("The TV is unreachable and no session token is saved yet. Turn the TV on once and try again.")
+    }
+
+    static func devModeStatus(_ deviceName: String, renew: Bool) async -> [String: Any] {
+        guard let profile = findExistingWithKey(deviceName, "", allowDifferentHostForName: true) else {
+            return ["ok": false, "error": "No usable SSH key was found for this LG device."]
+        }
+        let resolved: (token: String, source: String)
+        do {
+            resolved = try await resolveToken(profile, deviceName)
+        } catch {
+            return ["ok": false, "error": errorMessage(error)]
+        }
+        var renewed = false
+        do {
+            if renew {
+                _ = try await devModeRequest("ResetDevModeSession.dev", resolved.token)
+                renewed = true
+            }
+            let check = try await devModeRequest("CheckDevModeSession.dev", resolved.token)
+            return ["ok": true, "remaining": str(check["errorMsg"]), "source": resolved.source]
+        } catch {
+            if renewed { return ["ok": true, "remaining": "", "source": resolved.source] }
+            if resolved.source == "cache" {
+                var cache = readTokenCache()
+                cache.removeValue(forKey: deviceName)
+                writeTokenCache(cache)
+            }
+            return ["ok": false, "error": errorMessage(error)]
+        }
+    }
+
+    private static func renewDevModeSession(_ profile: ResolvedDevice, _ deviceName: String, _ emit: Emit) async {
+        let result = await devModeStatus(deviceName, renew: true)
+        if result["ok"] as? Bool == true {
+            emit("info", "Developer Mode session refreshed.")
+        } else {
+            emit("info", "Developer Mode session was not refreshed: \(str(result["error"]))")
+        }
+    }
+
     // MARK: SSH + luna-send (what ares-install / ares-launch do on the TV)
 
     static func toolFailure(_ emit: Emit, _ tool: String, _ detail: String) -> InstallerError {
@@ -237,7 +346,9 @@ enum LG {
         return InstallerError("\(tool) exited with code 1", code: "1", stderr: stderr)
     }
 
-    static func withSession<T>(_ profile: ResolvedDevice, tool: String, _ emit: Emit, _ body: (SSHClient) async throws -> T) async throws -> T {
+    static func withSession<T>(_ profile: ResolvedDevice, tool: String, _ emit: Emit,
+                               quiet: Bool = false, connectTimeout: TimeAmount = .seconds(20),
+                               _ body: (SSHClient) async throws -> T) async throws -> T {
         let client: SSHClient
         do {
             let pem = try String(contentsOf: profile.keyPath, encoding: .utf8)
@@ -249,13 +360,15 @@ enum LG {
                 reconnect: .never,
                 // webOS dropbear builds use RSA host keys and, on older TVs, DH group14 and AES-CTR.
                 algorithms: .all,
-                connectTimeout: .seconds(20))
+                connectTimeout: connectTimeout)
         } catch {
             let text = errorMessage(error)
             let auth = text.matches("auth|passphrase|permission") || String(describing: error).matches("auth")
-            throw toolFailure(emit, tool, auth
+            let detail = auth
                 ? "[ssh exec failure]: All configured authentication methods failed (\(text))"
-                : "[Tips]: Unable to connect to the target device \(profile.host):9922 (\(text))")
+                : "[Tips]: Unable to connect to the target device \(profile.host):9922 (\(text))"
+            if quiet { throw InstallerError(detail) }
+            throw toolFailure(emit, tool, detail)
         }
         do {
             let result = try await body(client)

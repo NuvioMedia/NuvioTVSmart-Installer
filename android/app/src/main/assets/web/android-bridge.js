@@ -37,6 +37,8 @@
     getConfig: () => call("getConfig"),
     getRecentReleases: (platform) => call("getRecentReleases", platform),
     getLgDevices: () => call("getLgDevices"),
+    getLgDevMode: (deviceName) => call("getLgDevMode", deviceName),
+    renewLgDevMode: (deviceName) => call("renewLgDevMode", deviceName),
     deleteLgDevice: (deviceName) => call("deleteLgDevice", deviceName),
     onLog: (callback) => { logCallback = callback; },
     startSamsungLogs: (ip) => call("startSamsungLogs", ip),

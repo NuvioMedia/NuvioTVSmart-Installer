@@ -14,7 +14,7 @@
 
   <button class="nav-back hidden" id="nav-back">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-    Back
+    <span data-i18n="nav.back">Back</span>
   </button>
 
   
@@ -27,48 +27,48 @@
     
     <!-- VIEW 1: OS Selection -->
     <div class="view active" id="view-os">
-      <h1>Select your TV OS</h1>
-      <p class="subtitle">Choose the operating system of your television to proceed with the Nuvio TV installation.</p>
+      <h1 data-i18n="os.title">Select your TV OS</h1>
+      <p class="subtitle" data-i18n="os.subtitle">Choose the operating system of your television to proceed with the Nuvio TV installation.</p>
       
       <div class="selection-grid">
         <div class="select-card" data-os="samsung">
           <div class="logo-wrapper">
             <img src="../../logo/tizen.svg" alt="Samsung Tizen" />
           </div>
-          <h3>Samsung Tizen</h3>
-          <p>For Samsung Smart TVs running Tizen OS.</p>
+          <h3 data-i18n="os.samsung">Samsung Tizen</h3>
+          <p data-i18n="os.samsungDesc">For Samsung Smart TVs running Tizen OS.</p>
         </div>
         
         <div class="select-card" data-os="lg">
           <div class="logo-wrapper">
             <img src="../../logo/LG_WebOS_New.svg.png" alt="LG WebOS"  />
           </div>
-          <h3>LG WebOS</h3>
-          <p>For LG Smart TVs running WebOS.</p>
+          <h3 data-i18n="os.lg">LG WebOS</h3>
+          <p data-i18n="os.lgDesc">For LG Smart TVs running WebOS.</p>
         </div>
       </div>
       
-      <div class="bottom-link" id="btn-multi-os">
+      <div class="bottom-link" id="btn-multi-os" data-i18n="os.multi">
         I want to use more than one OS
       </div>
     </div>
 
     <!-- VIEW 2: Mode Selection -->
     <div class="view" id="view-mode">
-      <h1>Installation Mode</h1>
-      <p class="subtitle">Choose how you want to install Nuvio TV on your device.</p>
+      <h1 data-i18n="mode.title">Installation Mode</h1>
+      <p class="subtitle" data-i18n="mode.subtitle">Choose how you want to install Nuvio TV on your device.</p>
       
       <div class="selection-grid">
         <div class="select-card" data-mode="simple">
-          <div class="card-badge">RECOMMENDED</div>
-          <h3>Simple Installation</h3>
-          <p>Automatically gets the latest IPK or WGT package directly from GitHub releases.</p>
+          <div class="card-badge" data-i18n="mode.simpleBadge">RECOMMENDED</div>
+          <h3 data-i18n="mode.simple">Simple Installation</h3>
+          <p data-i18n="mode.simpleDesc">Automatically gets the latest IPK or WGT package directly from GitHub releases.</p>
         </div>
         
         <div class="select-card" data-mode="custom">
-          <div class="card-badge advanced">ADVANCED</div>
-          <h3>Custom Installation</h3>
-          <p>Provide your own IPK or WGT package. Includes support for custom certificates and the Sign-in with Samsung account option.</p>
+          <div class="card-badge advanced" data-i18n="mode.customBadge">ADVANCED</div>
+          <h3 data-i18n="mode.custom">Custom Installation</h3>
+          <p data-i18n="mode.customDesc">Provide your own IPK or WGT package. Includes support for custom certificates and the Sign-in with Samsung account option.</p>
         </div>
       </div>
     </div>
@@ -93,49 +93,55 @@
           <form id="install-form" style="display:flex; flex-direction:column; flex:1;">
 
             <div class="form-group hidden" id="release-fields">
-              <label for="releaseVersion">Version</label>
+              <label for="releaseVersion" data-i18n="field.version">Version</label>
               <select id="releaseVersion" disabled>
-                <option value="">Loading GitHub releases...</option>
+                <option value="" data-i18n="field.versionLoading">Loading GitHub releases...</option>
               </select>
-              <p class="field-help" id="release-status">The latest three compatible versions are loaded automatically.</p>
+              <p class="field-help" id="release-status" data-i18n="field.versionHelp">The latest three compatible versions are loaded automatically.</p>
             </div>
             
             <div class="form-group">
-              <label for="ip">TV IP Address</label>
-              <input type="text" id="ip" placeholder="192.168.1.50" autocomplete="off" />
+              <label for="ip" data-i18n="field.ip">TV IP Address</label>
+              <input type="text" id="ip" placeholder="192.168.1.50" data-i18n-placeholder="field.ipPlaceholder" autocomplete="off" />
             </div>
 
             <!-- LG Specific -->
             <div id="lg-fields" class="hidden">
               <div class="form-group" id="lg-device-picker-fields">
-                <label for="lgDevicePicker">Registered LG Device</label>
+                <label for="lgDevicePicker" data-i18n="field.device">Registered LG Device</label>
                 <div class="device-picker-row">
                   <select id="lgDevicePicker">
-                    <option value="">New or manually configured device</option>
+                    <option value="" data-i18n="field.deviceNew">New or manually configured device</option>
                   </select>
-                  <button type="button" class="device-delete-button" id="btn-delete-lg-device" title="Delete selected LG device" aria-label="Delete selected LG device" disabled>
+                  <button type="button" class="device-delete-button" id="btn-delete-lg-device" data-i18n-title="field.deviceDelete" data-i18n-aria-label="field.deviceDelete" title="Delete selected LG device" aria-label="Delete selected LG device" disabled>
                     <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
                   </button>
                 </div>
-                <p class="field-help">Select a saved profile to fill in its name and IP. You can still edit the IP before installing.</p>
+                <div class="devmode-row hidden" id="lg-devmode-row">
+                  <span class="devmode-status" id="lg-devmode-status"></span>
+                  <button type="button" class="devmode-button" id="btn-reset-lg-devmode" data-i18n="devmode.reset">Reset timer</button>
+                </div>
+                <p class="field-help hidden" id="lg-devmode-help" data-i18n="devmode.resetHelp">Resetting works even while the TV is off.</p>
+                <p class="field-help" data-i18n="field.deviceHelp">Select a saved profile to fill in its name and IP. You can still edit the IP before installing.</p>
               </div>
               <div class="form-group">
-                <label for="deviceName">Ares Device Name (Optional)</label>
-                <input type="text" id="deviceName" placeholder="tv-lg-livingroom" autocomplete="off" />
+                <label for="deviceName" data-i18n="field.deviceName">Ares Device Name (Optional)</label>
+                <input type="text" id="deviceName" placeholder="tv-lg-livingroom" data-i18n-placeholder="field.deviceNamePlaceholder" autocomplete="off" />
               </div>
               <div class="form-group">
-                <label for="lgPassphrase">Developer Mode Passphrase</label>
-                <input type="password" id="lgPassphrase" placeholder="Required for first connection" autocomplete="off" />
+                <label for="lgPassphrase" data-i18n="field.passphrase">Developer Mode Passphrase</label>
+                <input type="password" id="lgPassphrase" placeholder="Required for first connection" data-i18n-placeholder="field.passphrasePlaceholder" autocomplete="off" />
+                <p class="field-help" data-i18n="devmode.installHelp">Installing or updating also renews the Developer Mode timer.</p>
               </div>
             </div>
 
             <!-- Custom Mode Specific -->
             <div id="custom-fields" class="hidden">
               <div class="form-group">
-                <label for="packagePath">Package File</label>
+                <label for="packagePath" data-i18n="field.package">Package File</label>
                 <div class="file-selector">
-                  <input type="text" id="packagePath" placeholder="Select .wgt or .ipk" readonly />
-                  <button type="button" id="btn-browse">Browse</button>
+                  <input type="text" id="packagePath" placeholder="Select .wgt or .ipk" data-i18n-placeholder="field.packagePlaceholder" readonly />
+                  <button type="button" id="btn-browse" data-i18n="btn.browse">Browse</button>
                 </div>
               </div>
 
@@ -146,42 +152,42 @@
                     <input type="checkbox" id="autoGenerateCert" checked />
                     <span class="toggle-slider"></span>
                   </label>
-                  <label for="autoGenerateCert" style="margin: 0; cursor: pointer; color: var(--text-primary); font-size: 14px;">Automatically generate certificates (Samsung Account)</label>
+                  <label for="autoGenerateCert" style="margin: 0; cursor: pointer; color: var(--text-primary); font-size: 14px;" data-i18n="field.autoCert">Automatically generate certificates (Samsung Account)</label>
                 </div>
 
                 <div id="manual-cert-fields" class="hidden">
                   <div class="form-group">
-                    <label for="authorCertPath">Author Certificate (.p12)</label>
+                    <label for="authorCertPath" data-i18n="field.authorCert">Author Certificate (.p12)</label>
                     <div class="file-selector">
-                      <input type="text" id="authorCertPath" placeholder="Select author.p12" readonly />
-                      <button type="button" id="btn-browse-author">Browse</button>
+                      <input type="text" id="authorCertPath" placeholder="Select author.p12" data-i18n-placeholder="field.authorCertPlaceholder" readonly />
+                      <button type="button" id="btn-browse-author" data-i18n="btn.browse">Browse</button>
                     </div>
                   </div>
                   <div class="form-group">
-                    <label for="distributorCertPath">Distributor Certificate (.p12)</label>
+                    <label for="distributorCertPath" data-i18n="field.distributorCert">Distributor Certificate (.p12)</label>
                     <div class="file-selector">
-                      <input type="text" id="distributorCertPath" placeholder="Select distributor.p12" readonly />
-                      <button type="button" id="btn-browse-distributor">Browse</button>
+                      <input type="text" id="distributorCertPath" placeholder="Select distributor.p12" data-i18n-placeholder="field.distributorCertPlaceholder" readonly />
+                      <button type="button" id="btn-browse-distributor" data-i18n="btn.browse">Browse</button>
                     </div>
                   </div>
                   <div class="form-group">
-                    <label for="certPassword">Certificate Password</label>
-                    <input type="password" id="certPassword" placeholder="Password for .p12 files" autocomplete="off" />
+                    <label for="certPassword" data-i18n="field.certPassword">Certificate Password</label>
+                    <input type="password" id="certPassword" placeholder="Password for .p12 files" data-i18n-placeholder="field.certPasswordPlaceholder" autocomplete="off" />
                   </div>
                   <div class="form-group">
-                    <label for="certProfileName">Tizen Studio Security Profile Name</label>
-                    <input type="text" id="certProfileName" placeholder="Optional, e.g. SamsungTV" autocomplete="off" />
-                    <p style="margin: 6px 0 0; color: var(--text-secondary); font-size: 12px;">When set, the installer signs with Tizen Studio instead of the built-in signer.</p>
+                    <label for="certProfileName" data-i18n="field.certProfile">Tizen Studio Security Profile Name</label>
+                    <input type="text" id="certProfileName" placeholder="Optional, e.g. SamsungTV" data-i18n-placeholder="field.certProfilePlaceholder" autocomplete="off" />
+                    <p style="margin: 6px 0 0; color: var(--text-secondary); font-size: 12px;" data-i18n="field.certProfileHelp">When set, the installer signs with Tizen Studio instead of the built-in signer.</p>
                   </div>
                 </div>
               </div>
             </div>
 
             <div class="btn-group">
-              <button type="button" class="primary" id="btn-install">Install</button>
-              <button type="button" class="secondary" id="btn-launch">Launch</button>
-              <button type="button" class="secondary hidden" id="btn-logs" title="Launch Nuvio in debug mode and record its console to a .txt file">Logs</button>
-              <button type="button" class="danger" id="btn-uninstall" title="Uninstall">
+              <button type="button" class="primary" id="btn-install" data-i18n="btn.install">Install</button>
+              <button type="button" class="secondary" id="btn-launch" data-i18n="btn.launch">Launch</button>
+              <button type="button" class="secondary hidden" id="btn-logs" data-i18n="btn.logs" data-i18n-title="btn.logsTitle" title="Launch Nuvio in debug mode and record its console to a .txt file">Logs</button>
+              <button type="button" class="danger" id="btn-uninstall" data-i18n-title="btn.uninstall" title="Uninstall">
                 <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
               </button>
             </div>
@@ -190,17 +196,17 @@
 
         <div class="log-panel">
           <div class="log-header">
-            <h3>Installation Log</h3>
+            <h3 data-i18n="logs.title">Installation Log</h3>
             <div class="log-actions">
-              <button type="button" id="btn-copy-log" aria-label="Copy installation log" title="Copy log">
+              <button type="button" id="btn-copy-log" data-i18n-aria-label="btn.copyLog" data-i18n-title="btn.copyLogShort" aria-label="Copy installation log" title="Copy log">
                 <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
               </button>
-              <button type="button" id="btn-clear-log">Clear</button>
+              <button type="button" id="btn-clear-log" data-i18n="btn.clear">Clear</button>
             </div>
           </div>
           <div class="log-content" id="log-output">
-            <div class="log-line log-info">Welcome to Nuvio TV Installer.</div>
-            <div class="log-line log-info">Ready.</div>
+            <div class="log-line log-info" data-i18n="logs.welcome">Welcome to Nuvio TV Installer.</div>
+            <div class="log-line log-info" data-i18n="logs.ready">Ready.</div>
           </div>
         </div>
 
@@ -209,6 +215,8 @@
     
   </div>
 
+  <script src="i18n-data.js"></script>
+  <script src="i18n.js"></script>
   <script src="renderer.js"></script>
 </body>
 </html>

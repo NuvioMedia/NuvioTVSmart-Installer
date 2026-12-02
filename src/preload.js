@@ -5,6 +5,8 @@ contextBridge.exposeInMainWorld("installer", {
   getConfig: () => ipcRenderer.invoke("installer:getConfig"),
   getRecentReleases: (platform) => ipcRenderer.invoke("installer:getRecentReleases", platform),
   getLgDevices: () => ipcRenderer.invoke("installer:getLgDevices"),
+  getLgDevMode: (deviceName) => ipcRenderer.invoke("installer:getLgDevMode", deviceName),
+  renewLgDevMode: (deviceName) => ipcRenderer.invoke("installer:renewLgDevMode", deviceName),
   deleteLgDevice: (deviceName) => ipcRenderer.invoke("installer:deleteLgDevice", deviceName),
   onLog: (callback) => ipcRenderer.on("installer:log", (event, payload) => callback(payload)),
   startSamsungLogs: (ip) => ipcRenderer.invoke("installer:startSamsungLogs", ip),

@@ -345,6 +345,38 @@ p.subtitle {
   cursor: not-allowed;
   opacity: 0.35;
 }
+.devmode-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 2px;
+}
+.devmode-status {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.devmode-button {
+  flex: 0 0 auto;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.devmode-button:hover:not(:disabled) {
+  border-color: var(--border-active);
+  color: var(--text-primary);
+}
+.devmode-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
 .form-group input:focus,
 .form-group select:focus {
   border-color: var(--border-active);

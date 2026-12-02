@@ -4,6 +4,9 @@ const state = {
   view: 'os' // 'os' | 'mode' | 'installer'
 };
 
+const t = (key, params) => window.NuvioI18n ? window.NuvioI18n.t(key, params) : key;
+window.NuvioI18n?.localizeDocument();
+
 // Elements
 const views = {
   os: document.getElementById('view-os'),
@@ -26,6 +29,10 @@ const releaseStatus = document.getElementById('release-status');
 const lgFields = document.getElementById('lg-fields');
 const lgDevicePicker = document.getElementById('lgDevicePicker');
 const btnDeleteLgDevice = document.getElementById('btn-delete-lg-device');
+const lgDevModeRow = document.getElementById('lg-devmode-row');
+const lgDevModeStatus = document.getElementById('lg-devmode-status');
+const lgDevModeHelp = document.getElementById('lg-devmode-help');
+const btnResetLgDevMode = document.getElementById('btn-reset-lg-devmode');
 const customFields = document.getElementById('custom-fields');
 const samsungCertOptions = document.getElementById('samsung-cert-options');
 const autoGenerateCert = document.getElementById('autoGenerateCert');
@@ -50,6 +57,9 @@ let actionInProgress = false;
 let lgDevices = [];
 let releaseRequestId = 0;
 let lgDeviceDeleteInProgress = false;
+let lgDevModeInProgress = false;
+let lgDevModeRequestId = 0;
+let lastLgDevModeRefresh = 0;
 
 async function loadInstallerData() {
   const config = await window.installer?.getConfig?.();
@@ -60,45 +70,138 @@ async function loadInstallerData() {
 
 loadInstallerData();
 
+function formatDevModeRemaining(value) {
+  const text = String(value || "").trim();
+  const match = text.match(/^(\d+):(\d{2})(?::(\d{2}))?$/);
+  if (!match) return text;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (hours >= 48) return `${Math.floor(hours / 24)}d ${hours % 24}h`;
+  if (hours >= 1) return `${hours}h ${String(minutes).padStart(2, "0")}m`;
+  return `${minutes}m`;
+}
+
+function lgDeviceLabel(device) {
+  const base = device.host ? `${device.name} (${device.host})` : device.name;
+  const remaining = device.devMode?.ok ? formatDevModeRemaining(device.devMode.remaining) : "";
+  const suffix = device.keyReady ? "" : ` — ${t("field.passphrasePlaceholder")}`;
+  return `${base}${remaining ? ` — ${t("devmode.left", { value: remaining })}` : ""}${suffix}`;
+}
+
+function getSelectedLgDevice() {
+  return lgDevices.find((device) => device.name === lgDevicePicker.value);
+}
+
 function renderLgDevices(selectedName = lgDevicePicker.value) {
-  lgDevicePicker.innerHTML = '<option value="">New or manually configured device</option>';
+  lgDevicePicker.innerHTML = `<option value="">${t("field.deviceNew")}</option>`;
   lgDevices.forEach((device) => {
     const option = document.createElement('option');
     option.value = device.name;
-    const deviceLabel = device.host ? `${device.name} (${device.host})` : device.name;
-    option.textContent = `${deviceLabel}${device.keyReady ? '' : ' — passphrase required'}`;
+    option.textContent = lgDeviceLabel(device);
     lgDevicePicker.appendChild(option);
   });
   lgDevicePicker.value = lgDevices.some((device) => device.name === selectedName) ? selectedName : '';
   updateLgDeleteButton();
+  updateLgDevModeRow();
 }
 
 function updateLgDeleteButton() {
-  const selectedDevice = lgDevices.find((device) => device.name === lgDevicePicker.value);
+  const selectedDevice = getSelectedLgDevice();
   btnDeleteLgDevice.disabled = lgDeviceDeleteInProgress || !selectedDevice?.removable;
+}
+
+function updateLgDeviceOption(device) {
+  const option = Array.from(lgDevicePicker.options).find((item) => item.value === device.name);
+  if (option) option.textContent = lgDeviceLabel(device);
+}
+
+function updateLgDevModeRow() {
+  const device = getSelectedLgDevice();
+  const visible = Boolean(device?.keyReady) && state.os !== 'samsung';
+  lgDevModeRow.classList.toggle('hidden', !visible);
+  lgDevModeHelp.classList.toggle('hidden', !visible);
+  btnResetLgDevMode.disabled = !visible || lgDevModeInProgress;
+  if (!visible) return;
+
+  const status = device.devMode;
+  if (lgDevModeInProgress && !status) {
+    lgDevModeStatus.textContent = t("devmode.status", { value: t("devmode.resetting") });
+    return;
+  }
+  if (!status) {
+    lgDevModeStatus.textContent = t("devmode.status", { value: t("devmode.checking") });
+    lgDevModeStatus.title = "";
+    return;
+  }
+  if (status.ok) {
+    const remaining = formatDevModeRemaining(status.remaining);
+    lgDevModeStatus.textContent = t("devmode.status", {
+      value: remaining ? t("devmode.left", { value: remaining }) : t("devmode.active")
+    });
+    lgDevModeStatus.title = "";
+  } else {
+    lgDevModeStatus.textContent = t("devmode.status", { value: t("devmode.unavailable") });
+    lgDevModeStatus.title = status.error || "";
+  }
+}
+
+async function refreshLgDevModeStatus(device) {
+  if (!device?.keyReady) return;
+  let result = null;
+  try {
+    result = await window.installer?.getLgDevMode?.(device.name);
+  } catch {}
+  device.devMode = result || { ok: false, error: t("devmode.unavailable") };
+  updateLgDeviceOption(device);
+  if (device.name === lgDevicePicker.value) updateLgDevModeRow();
+}
+
+async function refreshLgDevModeStatuses({ force = false } = {}) {
+  if (state.os === 'samsung' || !lgDevices.length) return;
+  if (!force && Date.now() - lastLgDevModeRefresh < 30000) return;
+  lastLgDevModeRefresh = Date.now();
+  const generation = ++lgDevModeRequestId;
+  await Promise.all(lgDevices.map(async (device) => {
+    if (!device.keyReady) {
+      device.devMode = { ok: false, error: t("devmode.unavailable") };
+      updateLgDeviceOption(device);
+      return;
+    }
+    let result = null;
+    try {
+      result = await window.installer?.getLgDevMode?.(device.name);
+    } catch {}
+    if (generation !== lgDevModeRequestId) return;
+    device.devMode = result || { ok: false, error: t("devmode.unavailable") };
+    updateLgDeviceOption(device);
+    if (device.name === lgDevicePicker.value) updateLgDevModeRow();
+  }));
 }
 
 async function refreshLgDevices(selectedName) {
   try {
     lgDevices = await window.installer?.getLgDevices?.() || [];
     renderLgDevices(selectedName);
+    if (state.view === 'installer') await refreshLgDevModeStatuses({ force: true });
   } catch (error) {
     lgDevices = [];
     renderLgDevices();
-    appendLog(`Unable to load saved LG devices: ${error.message || error}`, 'error');
+    appendLog(t("logs.loadDevicesError", { error: error.message || error }), 'error');
   }
 }
 
 lgDevicePicker.addEventListener('change', () => {
-  const device = lgDevices.find((item) => item.name === lgDevicePicker.value);
+  const device = getSelectedLgDevice();
   document.getElementById('deviceName').value = device?.name || '';
   document.getElementById('ip').value = device?.host || '';
   document.getElementById('lgPassphrase').value = '';
   updateLgDeleteButton();
+  updateLgDevModeRow();
+  if (device && !device.devMode) refreshLgDevModeStatus(device);
 });
 
 btnDeleteLgDevice.addEventListener('click', async () => {
-  const device = lgDevices.find((item) => item.name === lgDevicePicker.value);
+  const device = getSelectedLgDevice();
   if (!device?.removable || lgDeviceDeleteInProgress) return;
 
   lgDeviceDeleteInProgress = true;
@@ -112,18 +215,52 @@ btnDeleteLgDevice.addEventListener('click', async () => {
     document.getElementById('lgPassphrase').value = '';
     await refreshLgDevices();
   } catch (error) {
-    appendLog(`Unable to delete LG device: ${error.message || error}`, 'error');
+    appendLog(t("logs.deleteDeviceError", { error: error.message || error }), 'error');
   } finally {
     lgDeviceDeleteInProgress = false;
     updateLgDeleteButton();
   }
 });
 
+btnResetLgDevMode.addEventListener('click', async () => {
+  const device = getSelectedLgDevice();
+  if (!device?.keyReady || lgDevModeInProgress) return;
+
+  lgDevModeInProgress = true;
+  updateLgDevModeRow();
+  lgDevModeStatus.textContent = t("devmode.status", { value: t("devmode.resetting") });
+  try {
+    const result = await window.installer?.renewLgDevMode?.(device.name);
+    device.devMode = result || { ok: false, error: t("devmode.unavailable") };
+    const remaining = result?.ok ? formatDevModeRemaining(result.remaining) : "";
+    if (result?.ok) {
+      appendLog(remaining ? t("devmode.resetDone", { value: remaining }) : t("devmode.refreshed"), 'success');
+    } else {
+      appendLog(t("devmode.resetFailed", { error: result?.error || t("devmode.unavailable") }), 'error');
+    }
+  } catch (error) {
+    appendLog(t("devmode.resetFailed", { error: error.message || error }), 'error');
+  } finally {
+    lgDevModeInProgress = false;
+    updateLgDeviceOption(device);
+    updateLgDevModeRow();
+  }
+});
+
+// Refresh the remaining Dev Mode time when the app comes back to the foreground.
+function refreshDevModeOnResume() {
+  if (document.visibilityState === 'visible' && state.view === 'installer' && state.os !== 'samsung') {
+    refreshLgDevModeStatuses();
+  }
+}
+document.addEventListener('visibilitychange', refreshDevModeOnResume);
+window.addEventListener('focus', refreshDevModeOnResume);
+
 async function loadRecentReleases(platform) {
   const requestId = ++releaseRequestId;
   releaseVersionInput.disabled = true;
-  releaseVersionInput.innerHTML = '<option value="">Loading GitHub releases...</option>';
-  releaseStatus.textContent = 'Fetching compatible versions from GitHub...';
+  releaseVersionInput.innerHTML = `<option value="">${t("field.versionLoading")}</option>`;
+  releaseStatus.textContent = t("logs.loadReleases");
 
   try {
     const releases = await window.installer?.getRecentReleases?.(platform) || [];
@@ -136,19 +273,19 @@ async function loadRecentReleases(platform) {
       const label = release.name && release.name !== release.tagName
         ? `${release.tagName} — ${release.name}`
         : release.tagName;
-      option.textContent = `${index === 0 ? 'Latest: ' : ''}${label}${release.prerelease ? ' (pre-release)' : ''}`;
+      option.textContent = `${index === 0 ? t("logs.latest") : ''}${label}${release.prerelease ? t("logs.prerelease") : ''}`;
       releaseVersionInput.appendChild(option);
     });
 
     releaseVersionInput.disabled = releases.length === 0;
     releaseStatus.textContent = releases.length
-      ? `Choose one of the latest ${releases.length} compatible GitHub ${releases.length === 1 ? 'release' : 'releases'}.`
-      : `No compatible ${platform === 'tizen' ? 'WGT' : 'IPK'} release was found.`;
+      ? t("logs.chooseRelease")
+      : t("logs.noRelease", { kind: platform === 'tizen' ? 'WGT' : 'IPK' });
   } catch (error) {
     if (requestId !== releaseRequestId) return;
-    releaseVersionInput.innerHTML = '<option value="">GitHub releases unavailable</option>';
+    releaseVersionInput.innerHTML = `<option value="">${t("logs.releasesUnavailable")}</option>`;
     releaseStatus.textContent = error.message || String(error);
-    appendLog(`Unable to load GitHub releases: ${error.message || error}`, 'error');
+    appendLog(t("logs.loadReleasesError", { error: error.message || error }), 'error');
   }
 }
 
@@ -214,37 +351,37 @@ function setupInstallerUI() {
   
   // Title / Subtitle
   if (isMulti) {
-    instTitle.innerText = "Multi-OS Installation";
-    instBadge.innerText = "CUSTOM";
+    instTitle.innerText = t("title.multiOs");
+    instBadge.innerText = t("badge.custom");
   } else {
-    instTitle.innerText = isSamsung ? "Samsung Tizen" : "LG WebOS";
-    instBadge.innerText = isSimple ? "GITHUB" : "LOCAL";
+    instTitle.innerText = isSamsung ? t("os.samsung") : t("os.lg");
+    instBadge.innerText = isSimple ? t("badge.github") : t("badge.local");
   }
   
   instSubtitle.innerText = isSimple 
-    ? "Choose and install one of the latest GitHub releases."
-    : "Using custom local package.";
+    ? t("subtitle.simple")
+    : t("subtitle.custom");
 
   // Notice
   osNotice.style.display = 'block';
   
   const requiresSamsungSignIn = isSimple || autoGenerateCert.checked;
-  const samsungDevModeNote = `For Tizen devices, ensure Developer Mode is enabled on your TV. While enabling Developer Mode, enter this computer's IP address as the Host PC IP.${renderHostPcIpToggle()}`;
+  const samsungDevModeNote = t("notice.samsung") + renderHostPcIpToggle();
   
   if (isMulti) {
     if (requiresSamsungSignIn) {
-      osNoticeText.innerHTML = `<strong>Note:</strong> Provide the TV IP Address and the installer will attempt the chosen action. ${samsungDevModeNote} Samsung requires a Samsung account sign-in. LG requires a Developer Mode passphrase.`;
+      osNoticeText.innerHTML = `<strong>${t("notice.label")}</strong> ${t("notice.multiSamsung")} ${samsungDevModeNote}`;
     } else {
-      osNoticeText.innerHTML = `<strong>Note:</strong> Provide the TV IP Address and the installer will attempt the chosen action. ${samsungDevModeNote} LG requires a Developer Mode passphrase.`;
+      osNoticeText.innerHTML = `<strong>${t("notice.label")}</strong> ${t("notice.multiLg")} ${samsungDevModeNote}`;
     }
   } else if (isSamsung) {
     if (requiresSamsungSignIn) {
-      osNoticeText.innerHTML = `<strong>Note:</strong> ${samsungDevModeNote} You will also be prompted to sign in with your Samsung account during installation to automatically generate required developer certificates.`;
+      osNoticeText.innerHTML = `<strong>${t("notice.label")}</strong> ${samsungDevModeNote} ${t("notice.requiresAccount")}`;
     } else {
-      osNoticeText.innerHTML = `<strong>Note:</strong> ${samsungDevModeNote}`;
+      osNoticeText.innerHTML = `<strong>${t("notice.label")}</strong> ${samsungDevModeNote}`;
     }
   } else {
-    osNoticeText.innerHTML = "<strong>Note:</strong> For WebOS devices, ensure Developer Mode is enabled and you have the Developer Mode Passphrase from the TV.";
+    osNoticeText.innerHTML = `<strong>${t("notice.label")}</strong> ${t("notice.lg")}`;
   }
 
   // Fields
@@ -255,14 +392,15 @@ function setupInstallerUI() {
   // Custom Tizen options
   samsungCertOptions.classList.toggle('hidden', isSimple || !(isSamsung || isMulti));
   document.getElementById('btn-logs').classList.toggle('hidden', !isSamsung);
+  if (!isSamsung) refreshLgDevModeStatuses();
 }
 
 function renderHostPcIpToggle() {
-  const visibleIp = localIps.length ? localIps.join(' or ') : 'Unable to detect';
-  const hiddenIp = localIps.length ? '*****' : 'Unable to detect';
+  const visibleIp = localIps.length ? localIps.join(' or ') : t("notice.ipUnknown");
+  const hiddenIp = localIps.length ? '*****' : t("notice.ipUnknown");
   const eyeIcon = '<svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
 
-  return `<span class="host-ip-card"><span class="host-ip-label">Host PC IP:</span><span class="host-ip-value"><code>${showHostPcIp ? visibleIp : hiddenIp}</code><button type="button" class="ip-eye-button" id="btn-host-ip-eye" aria-label="${showHostPcIp ? 'Hide' : 'Show'} computer IP" aria-pressed="${showHostPcIp}">${eyeIcon}</button></span></span>`;
+  return `<span class="host-ip-card"><span class="host-ip-label">${t("notice.hostPcIp")}</span><span class="host-ip-value"><code>${showHostPcIp ? visibleIp : hiddenIp}</code><button type="button" class="ip-eye-button" id="btn-host-ip-eye" aria-label="${showHostPcIp ? t("notice.hideIp") : t("notice.showIp")}" aria-pressed="${showHostPcIp}">${eyeIcon}</button></span></span>`;
 }
 
 osNotice.addEventListener('click', (event) => {
@@ -302,10 +440,10 @@ function setActionInProgress(inProgress, action = 'install') {
   document.getElementById('btn-uninstall').disabled = inProgress;
   btnInstall.classList.toggle('is-loading', inProgress);
   btnInstall.setAttribute('aria-busy', String(inProgress));
-  const loadingLabel = action === 'uninstall' ? 'Uninstalling...' : action === 'launch' ? 'Launching...' : 'Installing...';
+  const loadingKey = action === 'uninstall' ? 'btn.uninstalling' : action === 'launch' ? 'btn.launching' : 'btn.installing';
   btnInstall.innerHTML = inProgress
-    ? `<span class="button-spinner" aria-hidden="true"></span><span>${loadingLabel}</span>`
-    : 'Install';
+    ? `<span class="button-spinner" aria-hidden="true"></span><span>${t(loadingKey)}</span>`
+    : t("btn.install");
 }
 
 window.installer?.onLog((payload) => {
@@ -322,30 +460,30 @@ btnCopyLog.addEventListener('click', async () => {
     .join('\n');
   if (!logText.trim()) return;
 
-  const originalLabel = btnCopyLog.getAttribute('aria-label');
+  const originalLabel = t("btn.copyLog");
   try {
     const copied = await window.installer?.copyText?.(logText);
     if (!copied) {
       throw new Error('Clipboard verification failed.');
     }
     btnCopyLog.classList.add('copied');
-    btnCopyLog.setAttribute('aria-label', 'Log copied');
-    btnCopyLog.setAttribute('title', 'Copied');
+    btnCopyLog.setAttribute('aria-label', t("btn.copyLogDone"));
+    btnCopyLog.setAttribute('title', t("btn.copyLogDone"));
   } catch (error) {
-    btnCopyLog.setAttribute('aria-label', 'Copy failed');
-    btnCopyLog.setAttribute('title', 'Copy failed');
-    appendLog(`Unable to copy log: ${error.message || error}`, 'error');
+    btnCopyLog.setAttribute('aria-label', t("btn.copyFailed"));
+    btnCopyLog.setAttribute('title', t("btn.copyFailed"));
+    appendLog(t("logs.copyError", { error: error.message || error }), 'error');
   } finally {
     setTimeout(() => {
       btnCopyLog.classList.remove('copied');
-      btnCopyLog.setAttribute('aria-label', originalLabel || 'Copy installation log');
-      btnCopyLog.setAttribute('title', 'Copy log');
+      btnCopyLog.setAttribute('aria-label', originalLabel || t("btn.copyLog"));
+      btnCopyLog.setAttribute('title', t("btn.copyLogShort"));
     }, 1400);
   }
 });
 
 btnClearLog.addEventListener('click', () => {
-  logOutput.innerHTML = '<div class="log-line log-info">Log cleared.</div>';
+  logOutput.innerHTML = `<div class="log-line log-info">${t("logs.cleared")}</div>`;
 });
 
 // API interactions
@@ -378,22 +516,22 @@ async function runAction(action) {
   }
 
   if (targetOs === 'samsung' && !ip) {
-    appendLog("Error: TV IP Address is required for Samsung.", "error");
+    appendLog(t("error.ipSamsung"), "error");
     return;
   }
 
   if (targetOs === 'lg' && lgPassphrase && !ip) {
-    appendLog("Error: TV IP Address is required to configure a new LG webOS device.", "error");
+    appendLog(t("error.ipLg"), "error");
     return;
   }
 
   if (state.mode === 'custom' && action === 'install' && !packagePath) {
-    appendLog("Error: Package file is required in Custom mode.", "error");
+    appendLog(t("error.package"), "error");
     return;
   }
 
   if (state.mode === 'simple' && action === 'install' && !releaseId) {
-    appendLog("Error: Select a GitHub version before installing.", "error");
+    appendLog(t("error.release"), "error");
     return;
   }
 
@@ -414,12 +552,14 @@ async function runAction(action) {
   };
 
   if (window.installer?.run) {
-    appendLog(`Starting ${action} on ${targetOs}...`, 'info');
+    const actionLabel = t(`action.${action}`) || t("action.install");
+    const platformLabel = t(`platform.${targetOs === 'samsung' ? 'samsung' : targetOs === 'lg' ? 'lg' : 'multi'}`);
+    appendLog(t("logs.starting", { action: actionLabel, platform: platformLabel }), 'info');
     setActionInProgress(true, action);
     try {
       const res = await window.installer.run(targetOs, action, options);
       if (!res.ok) {
-        appendLog(`Failed: ${res.error}`, 'error');
+        appendLog(t("logs.failed", { error: res.error }), 'error');
       } else if (targetOs === 'lg' && action === 'install') {
         await refreshLgDevices(deviceName);
       }
@@ -427,7 +567,9 @@ async function runAction(action) {
       setActionInProgress(false);
     }
   } else {
-    appendLog(`[MOCK] Running ${action} on ${targetOs} with ${ip || 'saved/default device'}`, 'command');
+    const actionLabel = t(`action.${action}`) || t("action.install");
+    const platformLabel = t(`platform.${targetOs === 'samsung' ? 'samsung' : targetOs === 'lg' ? 'lg' : 'multi'}`);
+    appendLog(t("logs.mock", { action: actionLabel, platform: platformLabel, target: ip || t("field.deviceNew") }), 'command');
   }
 }
 
@@ -452,7 +594,7 @@ function captureLine(text, type = 'info') {
 }
 
 async function finishLogCapture() {
-  btnLogs.innerText = 'Logs';
+  btnLogs.innerText = t("btn.logs");
   btnLogs.disabled = false;
   logSocket = null;
   if (!capturedLines.length) return;
@@ -460,7 +602,7 @@ async function finishLogCapture() {
   capturedLines = [];
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   const saved = await window.installer.saveText(text, `nuvio-samsung-log-${stamp}.txt`);
-  appendLog(saved ? `App log saved to ${saved}` : 'App log not saved.', saved ? 'success' : 'info');
+  appendLog(saved ? t("logs.debugSaved", { path: saved }) : t("logs.debugNotSaved"), saved ? 'success' : 'info');
 }
 
 btnLogs.addEventListener('click', async () => {
@@ -470,15 +612,15 @@ btnLogs.addEventListener('click', async () => {
   }
   const ip = document.getElementById('ip').value.trim();
   if (!ip) {
-    appendLog("Error: TV IP Address is required for Samsung.", "error");
+    appendLog(t("error.ipSamsung"), "error");
     return;
   }
   btnLogs.disabled = true;
-  appendLog('Starting Nuvio in debug mode to record app logs...', 'info');
+  appendLog(t("logs.debugStart"), 'info');
   const res = await window.installer.startSamsungLogs(ip);
   if (!res?.ok) {
     btnLogs.disabled = false;
-    appendLog(`Failed: ${res?.error || 'unknown error'}`, 'error');
+    appendLog(t("logs.failed", { error: res?.error || 'unknown error' }), 'error');
     return;
   }
 
@@ -488,9 +630,9 @@ btnLogs.addEventListener('click', async () => {
   socket.onopen = () => {
     ['Runtime.enable', 'Log.enable', 'Runtime.runIfWaitingForDebugger']
       .forEach((method) => socket.send(JSON.stringify({ id: ++id, method })));
-    btnLogs.innerText = 'Stop & save';
+    btnLogs.innerText = t("logs.stopSave");
     btnLogs.disabled = false;
-    captureLine('[installer] Recording started. Use the app on the TV, then press "Stop & save".', 'success');
+    captureLine(t("logs.recordingStarted"), 'success');
   };
   socket.onmessage = (message) => {
     let data;
@@ -506,9 +648,9 @@ btnLogs.addEventListener('click', async () => {
       captureLine(`[${e.source}.${e.level}] ${e.text}${e.url ? ` (${e.url})` : ''}`, e.level === 'error' ? 'error' : 'info');
     }
   };
-  socket.onerror = () => captureLine('[installer] Inspector connection error.', 'error');
+  socket.onerror = () => captureLine(t("logs.inspectorError"), 'error');
   socket.onclose = () => {
-    captureLine('[installer] Recording stopped.', 'info');
+    captureLine(t("logs.recordingStopped"), 'info');
     finishLogCapture();
   };
 });

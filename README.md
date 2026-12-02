@@ -71,6 +71,10 @@ The installer reads the release configuration from `installer.config.json`, down
 
 The Nuvio TV package uses the bundled local companion service where the TV platform supports it. No external torrent or streaming server is configured or required. The installer never permits a Samsung installation or update when the WGT does not contain the required local service.
 
+## Languages
+
+The interface follows the device language automatically on Windows, macOS, Linux, Android, iOS and iPadOS. The same 38 locales as Nuvio TV are included: English, Arabic, Bulgarian, Bengali, Bosnian, Czech, Danish, German, Greek, Spanish, Latin American Spanish, French, Hebrew, Hindi, Croatian, Hungarian, Indonesian, Italian, Japanese, Lithuanian, Dutch, Norwegian, Polish, Brazilian Portuguese, European Portuguese, Romanian, Russian, Slovak, Slovenian, Latin Serbian, Albanian, Swedish, Tamil, Turkish, Ukrainian, Vietnamese, Simplified Chinese and Traditional Chinese. Translators can edit `src/renderer/locales/*.json` and run `npm run build:locales`; `npm test` fails if a locale is missing a key or a placeholder.
+
 ## Use it
 
 ### Samsung Tizen
@@ -147,6 +151,10 @@ ares-launch
 ```
 
 If a usable profile already exists, the installer can reuse it. Entering a new IP for an existing device name updates that profile before installation.
+
+LG Developer Mode sessions last 1000 hours (about 41 days). When a session expires, the TV removes the apps installed through Developer Mode. The installer therefore refreshes the session whenever it installs or updates Nuvio TV, without opening the Developer Mode app: it reads the session token from the TV and resets the timer on LG's session endpoint. Saved LG devices show the remaining time next to the device name, and each one has a `Reset timer` button. The reset also works while the TV is off, because it uses the saved token and LG's server instead of connecting to the TV. The token is stored next to the webOS device profiles; keep it private and keep the TV connected to the network so it can sync its Developer Mode state.
+
+Developer Mode is still temporary: no supported method makes it permanent without rooting the TV. For permanent installation, the TV must be rooted and apps installed through the Homebrew Channel.
 
 ## Command line
 

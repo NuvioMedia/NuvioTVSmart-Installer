@@ -6,7 +6,7 @@ set -e
 cd "$(dirname "$0")"
 ROOT=..
 rm -rf web/app && mkdir -p web/app/src/renderer web/app/logo
-cp "$ROOT"/src/renderer/index.html "$ROOT"/src/renderer/styles.css "$ROOT"/src/renderer/renderer.js web/app/src/renderer/
+cp "$ROOT"/src/renderer/index.html "$ROOT"/src/renderer/styles.css "$ROOT"/src/renderer/renderer.js "$ROOT"/src/renderer/i18n.js "$ROOT"/src/renderer/i18n-data.js web/app/src/renderer/
 cp "$ROOT"/logo/* web/app/logo/
 cp "$ROOT"/installer.config.json web/
 rm -rf web/samsung-certificate-authorities && mkdir -p web/samsung-certificate-authorities

@@ -185,6 +185,8 @@ class MainActivity : ComponentActivity() {
             "platform" to "android", "localIps" to localIPv4Addresses())
         "getRecentReleases" -> Releases.recent(config, args.firstOrNull().str())
         "getLgDevices" -> LG.listRegistered()
+        "getLgDevMode" -> LG.devModeStatus(requireValue(args.firstOrNull().str(), "LG device name"), renew = false)
+        "renewLgDevMode" -> LG.devModeStatus(requireValue(args.firstOrNull().str(), "LG device name"), renew = true)
         "deleteLgDevice" -> {
             val name = requireValue(args.firstOrNull().str(), "LG device name")
             if (!confirm("Delete LG Device", "Delete the saved LG device \"$name\"?",

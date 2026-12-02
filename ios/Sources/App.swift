@@ -153,6 +153,10 @@ final class InstallerViewController: UIViewController, WKScriptMessageHandlerWit
             return try await Releases.recent(config, platform: args.first as? String ?? "")
         case "getLgDevices":
             return LG.listRegistered()
+        case "getLgDevMode":
+            return await LG.devModeStatus(try requireValue(args.first as? String, "LG device name"), renew: false)
+        case "renewLgDevMode":
+            return await LG.devModeStatus(try requireValue(args.first as? String, "LG device name"), renew: true)
         case "deleteLgDevice":
             let name = try requireValue(args.first as? String, "LG device name")
             guard await confirm(title: "Delete LG Device", message: "Delete the saved LG device \"\(name)\"?",

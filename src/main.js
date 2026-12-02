@@ -222,7 +222,9 @@ function runCommand(event, command, args, options = {}) {
 
 function captureCommand(event, command, args, options = {}) {
   const spawnSpec = resolveSpawnSpec(command, args);
-  emit(event, { type: "command", text: `$ ${spawnSpec.displayCommand} ${formatCommandArgs(spawnSpec.args)}` });
+  if (!options.quiet) {
+    emit(event, { type: "command", text: `$ ${spawnSpec.displayCommand} ${formatCommandArgs(spawnSpec.args)}` });
+  }
 
   return new Promise((resolve, reject) => {
     const child = spawn(spawnSpec.command, spawnSpec.args, {
@@ -495,6 +497,130 @@ function requireValue(value, label) {
   return normalized;
 }
 
+// Developer Mode sessions last 1000 hours. The TV stores the session token in a file and
+// LG's session endpoint renews it, so the installer can refresh it without opening the app.
+const lgDevModeTokenFile = "/var/luna/preferences/devmode_enabled";
+const lgDevModeEndpoint = "https://developer.lge.com/secure";
+
+function lgDevModeTokenCachePath() {
+  return path.join(getWebOsCliDataDirectory(), "webos-dev-mode-tokens.json");
+}
+
+async function readLgDevModeTokenCache() {
+  try {
+    const data = JSON.parse(await fsp.readFile(lgDevModeTokenCachePath(), "utf8"));
+    return data && typeof data === "object" ? data : {};
+  } catch {
+    return {};
+  }
+}
+
+async function writeLgDevModeTokenCache(cache) {
+  const file = lgDevModeTokenCachePath();
+  await fsp.mkdir(path.dirname(file), { recursive: true });
+  await fsp.writeFile(file, JSON.stringify(cache, null, 2));
+  try {
+    await fsp.chmod(file, 0o600);
+  } catch {}
+}
+
+function parseLgDevModeToken(output) {
+  // ares-novacom prints its target-device banner on stdout; keep only the token line.
+  return String(output || "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => /^[0-9a-zA-Z]{16,}$/.test(line))
+    .pop() || "";
+}
+
+async function readLgDevModeToken(event, device) {
+  const aresNovacom = await resolveCommand("ares-novacom");
+  if (!aresNovacom) {
+    throw new Error("ares-novacom was not found in the app package.");
+  }
+  const { stdout } = await captureCommand(
+    event,
+    aresNovacom,
+    ["--device", device, "--run", `cat ${lgDevModeTokenFile}`],
+    { logOutput: false, quiet: true, timeoutMs: 8000 }
+  );
+  const token = parseLgDevModeToken(stdout);
+  if (!token) {
+    throw new Error("The TV did not return a Developer Mode session token.");
+  }
+  return token;
+}
+
+async function lgDevModeRequest(endpoint, token) {
+  const url = new URL(`${lgDevModeEndpoint}/${endpoint}`);
+  url.searchParams.set("sessionToken", token);
+  const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
+  if (!response.ok) {
+    throw new Error(`The LG Developer Mode service returned HTTP ${response.status}.`);
+  }
+  const body = await response.json();
+  if (body?.result !== "success") {
+    throw new Error(body?.errorMsg || "LG rejected the Developer Mode session token.");
+  }
+  return body;
+}
+
+async function resolveLgDevModeToken(event, device) {
+  const cache = await readLgDevModeTokenCache();
+  try {
+    const token = await readLgDevModeToken(event, device);
+    if (cache[device] !== token) {
+      cache[device] = token;
+      await writeLgDevModeTokenCache(cache);
+    }
+    return { token, source: "tv" };
+  } catch (error) {
+    if (cache[device]) {
+      return { token: cache[device], source: "cache" };
+    }
+    throw new Error("The TV is unreachable and no session token is saved yet. Turn the TV on once and try again.");
+  }
+}
+
+async function getLgDevModeStatus(event, device, options = {}) {
+  let resolved;
+  try {
+    resolved = await resolveLgDevModeToken(event, device);
+  } catch (error) {
+    return { ok: false, error: error.message || String(error) };
+  }
+
+  let renewed = false;
+  try {
+    if (options.renew) {
+      await lgDevModeRequest("ResetDevModeSession.dev", resolved.token);
+      renewed = true;
+    }
+    const check = await lgDevModeRequest("CheckDevModeSession.dev", resolved.token);
+    return { ok: true, remaining: String(check.errorMsg || ""), source: resolved.source };
+  } catch (error) {
+    if (renewed) {
+      return { ok: true, remaining: "", source: resolved.source };
+    }
+    if (resolved.source === "cache") {
+      const cache = await readLgDevModeTokenCache();
+      delete cache[device];
+      await writeLgDevModeTokenCache(cache);
+    }
+    return { ok: false, error: error.message || String(error) };
+  }
+}
+
+async function renewLgDevModeQuietly(event, device) {
+  const result = await getLgDevModeStatus(event, device, { renew: true });
+  emit(event, {
+    type: "info",
+    text: result.ok
+      ? "Developer Mode session refreshed."
+      : `Developer Mode session was not refreshed: ${result.error}`
+  });
+}
+
 async function runLg(event, action, options) {
   const ip = String(options.ip || "").trim();
   const passphrase = String(options.lgPassphrase || "").trim();
@@ -507,6 +633,10 @@ async function runLg(event, action, options) {
   const aresInstall = await resolveCommand("ares-install");
   if (!aresInstall) {
     throw new Error("ares-install was not found in the app package.");
+  }
+
+  if (action === "install" || action === "update") {
+    await renewLgDevModeQuietly(event, device);
   }
 
   if (action === "launch") {
@@ -2759,6 +2889,14 @@ ipcMain.handle("installer:getRecentReleases", async (_event, platform) => getRec
 
 ipcMain.handle("installer:getLgDevices", async () => listRegisteredLgDevices());
 
+ipcMain.handle("installer:getLgDevMode", async (event, deviceName) => {
+  return getLgDevModeStatus(event, requireValue(deviceName, "LG device name"));
+});
+
+ipcMain.handle("installer:renewLgDevMode", async (event, deviceName) => {
+  return getLgDevModeStatus(event, requireValue(deviceName, "LG device name"), { renew: true });
+});
+
 ipcMain.handle("installer:deleteLgDevice", async (event, deviceName) => {
   const normalizedName = requireValue(deviceName, "LG device name");
   const ownerWindow = BrowserWindow.fromWebContents(event.sender);
@@ -2804,4 +2942,4 @@ ipcMain.handle("installer:copyText", async (_event, text) => {
   return true;
 });
 
-module.exports = { runSamsung, runLg, getRecentReleases, listRegisteredLgDevices, migrateLegacySamsungCertificateStore, parseAresListFullVersion, downloadFile, getBundledSamsungCertificateAuthorities, ensureSamsungCertificateAuthorities };
+module.exports = { runSamsung, runLg, getRecentReleases, listRegisteredLgDevices, migrateLegacySamsungCertificateStore, parseAresListFullVersion, parseLgDevModeToken, downloadFile, getBundledSamsungCertificateAuthorities, ensureSamsungCertificateAuthorities };

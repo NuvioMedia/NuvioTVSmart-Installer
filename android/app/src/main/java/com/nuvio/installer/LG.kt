@@ -10,6 +10,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.io.File
+import java.net.URLEncoder
 import java.security.MessageDigest
 
 /**
@@ -191,6 +192,8 @@ object LG {
         val profile = findExistingWithKey(device, "", true) ?: throw InstallerError(NO_KEY)
         val appId = config.webos.appId
 
+        if (action == "install" || action == "update") renewDevModeSession(device, emit)
+
         when (action) {
             "launch" -> {
                 command(emit, "ares-launch", listOf("--device", device, appId))
@@ -233,6 +236,92 @@ object LG {
         }
     }
 
+    // MARK: Developer Mode session (1000 hours, renewed against LG's endpoint)
+
+    private const val DEV_MODE_TOKEN_FILE = "/var/luna/preferences/devmode_enabled"
+    private const val DEV_MODE_ENDPOINT = "https://developer.lge.com/secure"
+    private val tokenCacheFile get() = File(dataDir, "webos-dev-mode-tokens.json")
+
+    private fun readTokenCache(): MutableMap<String, String> = try {
+        parseJson(tokenCacheFile.readText()).asMap().mapValues { it.value.str() }.toMutableMap()
+    } catch (_: Exception) {
+        mutableMapOf()
+    }
+
+    private fun writeTokenCache(cache: Map<String, String>) {
+        dataDir.mkdirs()
+        tokenCacheFile.writeText(JSONObject(cache).toString(2))
+    }
+
+    private fun devModeRequest(endpoint: String, token: String): Map<String, Any?> {
+        val url = "$DEV_MODE_ENDPOINT/$endpoint?sessionToken=${URLEncoder.encode(token, "UTF-8")}"
+        val response = Http.get(url, timeoutMs = 15_000)
+        if (!response.ok) throw InstallerError("The LG Developer Mode service is unavailable.")
+        val body = parseJson(response.text).asMap()
+        if (body["result"].str() != "success") {
+            throw InstallerError(body["errorMsg"].str().ifEmpty { "LG rejected the Developer Mode session token." })
+        }
+        return body
+    }
+
+    private fun resolveToken(profile: ResolvedDevice, deviceName: String): Pair<String, String> {
+        val cache = readTokenCache()
+        val fresh = try {
+            withSession(profile, "ares-novacom", { _, _ -> }, quiet = true, connectTimeoutMs = 5_000) { s ->
+                val token = exec(s, "cat $DEV_MODE_TOKEN_FILE").trim()
+                if (!Regex("^[0-9A-Za-z]{16,}$").matches(token)) throw InstallerError("The TV did not return a Developer Mode session token.")
+                token
+            }
+        } catch (_: Exception) {
+            null
+        }
+        if (fresh != null) {
+            if (cache[deviceName] != fresh) {
+                cache[deviceName] = fresh
+                writeTokenCache(cache)
+            }
+            return fresh to "tv"
+        }
+        cache[deviceName]?.let { return it to "cache" }
+        throw InstallerError("The TV is unreachable and no session token is saved yet. Turn the TV on once and try again.")
+    }
+
+    fun devModeStatus(deviceName: String, renew: Boolean): Map<String, Any?> {
+        val profile = findExistingWithKey(deviceName, "", true)
+            ?: return mapOf("ok" to false, "error" to "No usable SSH key was found for this LG device.")
+        val (token, source) = try {
+            resolveToken(profile, deviceName)
+        } catch (error: Exception) {
+            return mapOf("ok" to false, "error" to errorMessage(error))
+        }
+        var renewed = false
+        return try {
+            if (renew) {
+                devModeRequest("ResetDevModeSession.dev", token)
+                renewed = true
+            }
+            val check = devModeRequest("CheckDevModeSession.dev", token)
+            mapOf("ok" to true, "remaining" to check["errorMsg"].str(), "source" to source)
+        } catch (error: Exception) {
+            if (renewed) return mapOf("ok" to true, "remaining" to "", "source" to source)
+            if (source == "cache") {
+                val cache = readTokenCache()
+                cache.remove(deviceName)
+                writeTokenCache(cache)
+            }
+            mapOf("ok" to false, "error" to errorMessage(error))
+        }
+    }
+
+    private fun renewDevModeSession(deviceName: String, emit: Emit) {
+        val result = devModeStatus(deviceName, renew = true)
+        if (result["ok"] == true) {
+            emit("info", "Developer Mode session refreshed.")
+        } else {
+            emit("info", "Developer Mode session was not refreshed: ${result["error"].str()}")
+        }
+    }
+
     // MARK: SSH + luna-send (what ares-install / ares-launch do on the TV)
 
     private fun toolFailure(emit: Emit, tool: String, detail: String): InstallerError {
@@ -241,7 +330,7 @@ object LG {
         return InstallerError("$tool exited with code 1", code = "1", stderr = stderr)
     }
 
-    private fun <T> withSession(profile: ResolvedDevice, tool: String, emit: Emit, body: (Session) -> T): T {
+    private fun <T> withSession(profile: ResolvedDevice, tool: String, emit: Emit, quiet: Boolean = false, connectTimeoutMs: Int = 20_000, body: (Session) -> T): T {
         val session: Session
         try {
             val jsch = JSch()
@@ -252,12 +341,14 @@ object LG {
             // webOS TVs run old and new dropbear builds: accept both SHA-1 and SHA-2 RSA signatures.
             session.setConfig("server_host_key", "${session.getConfig("server_host_key")},ssh-rsa")
             session.setConfig("PubkeyAcceptedAlgorithms", "rsa-sha2-512,rsa-sha2-256,ssh-rsa")
-            session.connect(20_000)
+            session.connect(connectTimeoutMs)
         } catch (error: Exception) {
             val text = errorMessage(error)
             val auth = error is JSchException && text.matchesI("auth|passphrase|invalid privatekey")
-            throw toolFailure(emit, tool, if (auth) "[ssh exec failure]: All configured authentication methods failed ($text)"
-            else "[Tips]: Unable to connect to the target device ${profile.host}:9922 ($text)")
+            val detail = if (auth) "[ssh exec failure]: All configured authentication methods failed ($text)"
+            else "[Tips]: Unable to connect to the target device ${profile.host}:9922 ($text)"
+            if (quiet) throw InstallerError(detail)
+            throw toolFailure(emit, tool, detail)
         }
         try {
             return body(session)
