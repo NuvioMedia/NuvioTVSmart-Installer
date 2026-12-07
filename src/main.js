@@ -2725,8 +2725,27 @@ function parseSamsungDebugPort(output) {
   return match ? Number(match[1]) : 0;
 }
 
+// The TV starts `debug` only for its Host PC IP and never answers anyone else, so check it before waiting for a timeout.
+// Some firmwares report the address byte-reversed (TizenBrew accepts both forms).
+async function assertSamsungDeveloperHost(ip) {
+  let developerIP = "";
+  try {
+    const response = await fetch(`http://${ip}:8001/api/v2/`, { signal: AbortSignal.timeout(3000) });
+    developerIP = String((await response.json())?.device?.developerIP || "").trim();
+  } catch {
+    return;
+  }
+  const localIps = getLocalIPv4Addresses();
+  const reversed = developerIP.split(".").reverse().join(".");
+  if (!developerIP || !localIps.length || localIps.includes(developerIP) || localIps.includes(reversed)) {
+    return;
+  }
+  throw new Error(`Host PC IP on the TV is ${developerIP}, but this device is ${localIps.join(", ")}. Samsung only starts debug mode for the Host PC IP: set it to this device's IP in Developer Mode, then restart the TV by holding Power until the Samsung logo appears.`);
+}
+
 // Same approach as TizenBrew/app2samsung: launch in debug mode, then attach to the web inspector over CDP.
 async function startSamsungLogCapture(event, ip) {
+  await assertSamsungDeveloperHost(ip);
   const configuredIds = tizenIdentifierCandidates(config.tizen.appId, config.tizen.packageId, config.tizen.appIds);
   const transport = await connectSamsungTransport(event, ip);
   try {
