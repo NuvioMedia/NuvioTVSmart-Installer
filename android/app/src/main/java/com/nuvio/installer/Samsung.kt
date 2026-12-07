@@ -684,8 +684,20 @@ class Samsung(
         throwIfFailed(t.shell(emit, listOf("0", "was_execute", launchId)), "Samsung app launch failed")
     }
 
+    /** assertSamsungDeveloperHost: the TV starts `debug` only for its Host PC IP (sometimes reported byte-reversed). */
+    private fun assertDeveloperHost(ip: String) {
+        val developerIP = try {
+            parseJson(Http.get("http://$ip:8001/api/v2/", timeoutMs = 3000).text).asMap()["device"].asMap()["developerIP"].str().trim()
+        } catch (_: Exception) { return }
+        val localIps = localIPv4Addresses()
+        val reversed = developerIP.split(".").reversed().joinToString(".")
+        if (developerIP.isEmpty() || localIps.isEmpty() || developerIP in localIps || reversed in localIps) return
+        throw InstallerError("Host PC IP on the TV is $developerIP, but this device is ${localIps.joinToString(", ")}. Samsung only starts debug mode for the Host PC IP: set it to this device's IP in Developer Mode, then restart the TV by holding Power until the Samsung logo appears.")
+    }
+
     /** startSamsungLogCapture: debug launch, then the CDP target on the TV. */
     suspend fun startLogs(ip: String): Map<String, Any?> {
+        assertDeveloperHost(ip)
         val t = connectTransport(ip)
         try {
             val app = findInstalled(t, configuredIds)

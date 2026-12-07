@@ -764,8 +764,21 @@ struct Samsung {
             "Remove it from the TV instead: Apps, Settings, Nuvio, Delete.")
     }
 
+    /// assertSamsungDeveloperHost: the TV starts `debug` only for its Host PC IP (sometimes reported byte-reversed).
+    private func assertDeveloperHost(_ ip: String) async throws {
+        guard let (data, _) = try? await HTTP.get("http://\(ip):8001/api/v2/", timeout: 3),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let device = json["device"] as? [String: Any] else { return }
+        let developerIP = (device["developerIP"] as? String ?? "").trimmed
+        let localIps = localIPv4Addresses()
+        let reversed = developerIP.split(separator: ".").reversed().joined(separator: ".")
+        if developerIP.isEmpty || localIps.isEmpty || localIps.contains(developerIP) || localIps.contains(reversed) { return }
+        throw InstallerError("Host PC IP on the TV is \(developerIP), but this device is \(localIps.joined(separator: ", ")). Samsung only starts debug mode for the Host PC IP: set it to this device's IP in Developer Mode, then restart the TV by holding Power until the Samsung logo appears.")
+    }
+
     /// startSamsungLogCapture: debug launch, then the CDP target on the TV.
     func startLogs(_ ip: String) async throws -> [String: Any] {
+        try await assertDeveloperHost(ip)
         let t = try await connectTransport(ip)
         defer { t.close() }
         let app = try await findInstalled(t, configuredIds)
