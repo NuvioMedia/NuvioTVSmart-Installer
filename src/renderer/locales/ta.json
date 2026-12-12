@@ -118,5 +118,10 @@
   "devmode.refreshed": "Developer Mode அமர்வு புதுப்பிக்கப்பட்டது.",
   "devmode.notRefreshed": "Developer Mode அமர்வு புதுப்பிக்கப்படவில்லை: {{error}}",
   "devmode.resetDone": "Developer Mode அமர்வு மீட்டமைக்கப்பட்டது: {{value}} மீதம்.",
-  "devmode.resetFailed": "Developer Mode மீட்டமைப்பு தோல்வி: {{error}}"
+  "devmode.resetFailed": "Developer Mode மீட்டமைப்பு தோல்வி: {{error}}",
+  "discover.button": "நெட்வொர்க்கில் டிவிகளைத் தேடு",
+  "discover.searching": "உங்கள் நெட்வொர்க்கில் தேடுகிறது…",
+  "discover.empty": "டிவி எதுவும் கிடைக்கவில்லை. டிவி இயக்கத்தில் உள்ளதா மற்றும் அதே நெட்வொர்க்கில் உள்ளதா என்பதை உறுதிசெய்யவும்.",
+  "discover.ready": "டெவலப்பர் பயன்முறை தயார்",
+  "discover.off": "டெவலப்பர் பயன்முறை அணைக்கப்பட்டுள்ளது"
 }

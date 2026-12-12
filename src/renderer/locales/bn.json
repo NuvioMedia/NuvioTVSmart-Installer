@@ -118,5 +118,10 @@
   "devmode.refreshed": "Developer Mode সেশন রিফ্রেশ হয়েছে।",
   "devmode.notRefreshed": "Developer Mode সেশন রিফ্রেশ হয়নি: {{error}}",
   "devmode.resetDone": "Developer Mode সেশন রিসেট: {{value}} বাকি।",
-  "devmode.resetFailed": "Developer Mode রিসেট ব্যর্থ: {{error}}"
+  "devmode.resetFailed": "Developer Mode রিসেট ব্যর্থ: {{error}}",
+  "discover.button": "নেটওয়ার্কে টিভি খুঁজুন",
+  "discover.searching": "আপনার নেটওয়ার্কে খোঁজা হচ্ছে…",
+  "discover.empty": "কোনো টিভি পাওয়া যায়নি। টিভিটি চালু আছে এবং একই নেটওয়ার্কে আছে কিনা দেখুন।",
+  "discover.ready": "ডেভেলপার মোড প্রস্তুত",
+  "discover.off": "ডেভেলপার মোড বন্ধ"
 }

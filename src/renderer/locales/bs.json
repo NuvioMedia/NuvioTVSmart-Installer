@@ -118,5 +118,10 @@
   "devmode.refreshed": "Sesija razvojnog načina osvježena.",
   "devmode.notRefreshed": "Sesija razvojnog načina nije osvježena: {{error}}",
   "devmode.resetDone": "Sesija razvojnog načina ponovo postavljena: preostalo {{value}}.",
-  "devmode.resetFailed": "Ponovno postavljanje razvojnog načina nije uspjelo: {{error}}"
+  "devmode.resetFailed": "Ponovno postavljanje razvojnog načina nije uspjelo: {{error}}",
+  "discover.button": "Traži televizore na mreži",
+  "discover.searching": "Pretraživanje mreže…",
+  "discover.empty": "Televizor nije pronađen. Provjerite je li uključen i na istoj mreži.",
+  "discover.ready": "Developer Mode je spreman",
+  "discover.off": "Developer Mode je isključen"
 }

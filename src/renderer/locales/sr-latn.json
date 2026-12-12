@@ -118,5 +118,10 @@
   "devmode.refreshed": "Sesija režima programera je osvežena.",
   "devmode.notRefreshed": "Sesija režima programera nije osvežena: {{error}}",
   "devmode.resetDone": "Sesija režima programera je resetovana: preostalo {{value}}.",
-  "devmode.resetFailed": "Resetovanje režima programera nije uspelo: {{error}}"
+  "devmode.resetFailed": "Resetovanje režima programera nije uspelo: {{error}}",
+  "discover.button": "Traži televizore na mreži",
+  "discover.searching": "Pretraživanje mreže…",
+  "discover.empty": "Televizor nije pronađen. Proverite da li je uključen i na istoj mreži.",
+  "discover.ready": "Developer Mode je spreman",
+  "discover.off": "Developer Mode je isključen"
 }

@@ -118,5 +118,10 @@
   "devmode.refreshed": "Developer Mode 会话已刷新。",
   "devmode.notRefreshed": "Developer Mode 会话未刷新: {{error}}",
   "devmode.resetDone": "Developer Mode 会话已重置: 剩余 {{value}}。",
-  "devmode.resetFailed": "Developer Mode 重置失败: {{error}}"
+  "devmode.resetFailed": "Developer Mode 重置失败: {{error}}",
+  "discover.button": "在网络上搜索电视",
+  "discover.searching": "正在搜索您的网络…",
+  "discover.empty": "未找到电视。请确认电视已开启并连接到同一网络。",
+  "discover.ready": "开发者模式已就绪",
+  "discover.off": "开发者模式未开启"
 }

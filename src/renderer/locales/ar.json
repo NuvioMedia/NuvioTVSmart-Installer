@@ -118,5 +118,10 @@
   "devmode.refreshed": "تم تجديد جلسة وضع المطور.",
   "devmode.notRefreshed": "لم يتم تجديد جلسة وضع المطور: {{error}}",
   "devmode.resetDone": "تمت إعادة ضبط جلسة وضع المطور: متبقي {{value}}.",
-  "devmode.resetFailed": "فشلت إعادة ضبط وضع المطور: {{error}}"
+  "devmode.resetFailed": "فشلت إعادة ضبط وضع المطور: {{error}}",
+  "discover.button": "ابحث عن أجهزة التلفاز على الشبكة",
+  "discover.searching": "جارٍ البحث في شبكتك…",
+  "discover.empty": "لم يتم العثور على تلفاز. تأكد من تشغيل التلفاز وأنه على نفس الشبكة.",
+  "discover.ready": "وضع المطور جاهز",
+  "discover.off": "وضع المطور غير مفعّل"
 }

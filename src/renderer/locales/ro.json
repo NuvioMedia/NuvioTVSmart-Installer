@@ -118,5 +118,10 @@
   "devmode.refreshed": "Sesiunea modului dezvoltator a fost reînnoită.",
   "devmode.notRefreshed": "Sesiunea modului dezvoltator nu a fost reînnoită: {{error}}",
   "devmode.resetDone": "Sesiunea modului dezvoltator a fost resetată: {{value}} rămas.",
-  "devmode.resetFailed": "Resetarea modului dezvoltator a eșuat: {{error}}"
+  "devmode.resetFailed": "Resetarea modului dezvoltator a eșuat: {{error}}",
+  "discover.button": "Caută televizoare în rețea",
+  "discover.searching": "Se caută în rețea…",
+  "discover.empty": "Nu a fost găsit niciun televizor. Verificați că este pornit și în aceeași rețea.",
+  "discover.ready": "Modul dezvoltator este pregătit",
+  "discover.off": "Modul dezvoltator este oprit"
 }

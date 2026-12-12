@@ -118,5 +118,10 @@
   "devmode.refreshed": "Sessão do modo de programador renovada.",
   "devmode.notRefreshed": "A sessão do modo de programador não foi renovada: {{error}}",
   "devmode.resetDone": "Sessão do modo de programador reiniciada: faltam {{value}}.",
-  "devmode.resetFailed": "Falha ao reiniciar o modo de programador: {{error}}"
+  "devmode.resetFailed": "Falha ao reiniciar o modo de programador: {{error}}",
+  "discover.button": "Procurar TVs na rede",
+  "discover.searching": "A procurar na sua rede…",
+  "discover.empty": "Nenhuma TV encontrada. Verifique se está ligada e na mesma rede.",
+  "discover.ready": "Modo de programador pronto",
+  "discover.off": "Modo de programador desativado"
 }

@@ -118,5 +118,10 @@
   "devmode.refreshed": "Sesi Developer Mode diperbarui.",
   "devmode.notRefreshed": "Sesi Developer Mode tidak diperbarui: {{error}}",
   "devmode.resetDone": "Sesi Developer Mode direset: tersisa {{value}}.",
-  "devmode.resetFailed": "Reset Developer Mode gagal: {{error}}"
+  "devmode.resetFailed": "Reset Developer Mode gagal: {{error}}",
+  "discover.button": "Cari TV di jaringan",
+  "discover.searching": "Menelusuri jaringan Anda…",
+  "discover.empty": "TV tidak ditemukan. Pastikan TV menyala dan berada di jaringan yang sama.",
+  "discover.ready": "Mode Pengembang siap",
+  "discover.off": "Mode Pengembang nonaktif"
 }

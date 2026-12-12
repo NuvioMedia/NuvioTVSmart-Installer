@@ -118,5 +118,10 @@
   "devmode.refreshed": "Utvecklarlägets session har förnyats.",
   "devmode.notRefreshed": "Utvecklarlägets session förnyades inte: {{error}}",
   "devmode.resetDone": "Utvecklarlägets session har återställts: {{value}} kvar.",
-  "devmode.resetFailed": "Det gick inte att återställa utvecklarläget: {{error}}"
+  "devmode.resetFailed": "Det gick inte att återställa utvecklarläget: {{error}}",
+  "discover.button": "Sök efter tv-apparater i nätverket",
+  "discover.searching": "Söker i ditt nätverk…",
+  "discover.empty": "Ingen tv hittades. Kontrollera att den är på och i samma nätverk.",
+  "discover.ready": "Utvecklarläget är klart",
+  "discover.off": "Utvecklarläget är av"
 }

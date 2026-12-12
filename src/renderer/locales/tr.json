@@ -118,5 +118,10 @@
   "devmode.refreshed": "Geliştirici Modu oturumu yenilendi.",
   "devmode.notRefreshed": "Geliştirici Modu oturumu yenilenmedi: {{error}}",
   "devmode.resetDone": "Geliştirici Modu oturumu sıfırlandı: {{value}} kaldı.",
-  "devmode.resetFailed": "Geliştirici Modu sıfırlanamadı: {{error}}"
+  "devmode.resetFailed": "Geliştirici Modu sıfırlanamadı: {{error}}",
+  "discover.button": "Ağdaki TV'leri ara",
+  "discover.searching": "Ağınız taranıyor…",
+  "discover.empty": "TV bulunamadı. TV'nin açık ve aynı ağda olduğundan emin olun.",
+  "discover.ready": "Geliştirici Modu hazır",
+  "discover.off": "Geliştirici Modu kapalı"
 }

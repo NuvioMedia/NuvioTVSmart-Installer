@@ -118,5 +118,10 @@
   "devmode.refreshed": "Session du mode développeur actualisée.",
   "devmode.notRefreshed": "La session du mode développeur n'a pas été actualisée : {{error}}",
   "devmode.resetDone": "Session du mode développeur réinitialisée : {{value}} restantes.",
-  "devmode.resetFailed": "Échec de la réinitialisation du mode développeur : {{error}}"
+  "devmode.resetFailed": "Échec de la réinitialisation du mode développeur : {{error}}",
+  "discover.button": "Rechercher des téléviseurs sur le réseau",
+  "discover.searching": "Recherche sur votre réseau…",
+  "discover.empty": "Aucun téléviseur trouvé. Vérifiez qu'il est allumé et sur le même réseau.",
+  "discover.ready": "Mode développeur prêt",
+  "discover.off": "Mode développeur désactivé"
 }

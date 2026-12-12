@@ -118,5 +118,10 @@
   "devmode.refreshed": "Sessione della modalità sviluppatore rinnovata.",
   "devmode.notRefreshed": "Sessione della modalità sviluppatore non rinnovata: {{error}}",
   "devmode.resetDone": "Sessione della modalità sviluppatore reimpostata: {{value}} rimanenti.",
-  "devmode.resetFailed": "Reset della modalità sviluppatore non riuscito: {{error}}"
+  "devmode.resetFailed": "Reset della modalità sviluppatore non riuscito: {{error}}",
+  "discover.button": "Cerca TV sulla rete",
+  "discover.searching": "Ricerca nella rete…",
+  "discover.empty": "Nessuna TV trovata. Assicurati che sia accesa e sulla stessa rete.",
+  "discover.ready": "Modalità sviluppatore pronta",
+  "discover.off": "Modalità sviluppatore disattivata"
 }

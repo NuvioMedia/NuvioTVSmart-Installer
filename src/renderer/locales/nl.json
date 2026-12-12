@@ -118,5 +118,10 @@
   "devmode.refreshed": "Sessie van de ontwikkelaarsmodus vernieuwd.",
   "devmode.notRefreshed": "Sessie van de ontwikkelaarsmodus is niet vernieuwd: {{error}}",
   "devmode.resetDone": "Sessie van de ontwikkelaarsmodus gereset: nog {{value}}.",
-  "devmode.resetFailed": "Resetten van de ontwikkelaarsmodus mislukt: {{error}}"
+  "devmode.resetFailed": "Resetten van de ontwikkelaarsmodus mislukt: {{error}}",
+  "discover.button": "Zoek tv's op het netwerk",
+  "discover.searching": "Je netwerk wordt doorzocht…",
+  "discover.empty": "Geen tv gevonden. Controleer of de tv aanstaat en op hetzelfde netwerk zit.",
+  "discover.ready": "Ontwikkelaarsmodus gereed",
+  "discover.off": "Ontwikkelaarsmodus uit"
 }

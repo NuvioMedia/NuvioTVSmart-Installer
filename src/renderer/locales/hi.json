@@ -118,5 +118,10 @@
   "devmode.refreshed": "Developer Mode सत्र रीफ़्रेश हो गया।",
   "devmode.notRefreshed": "Developer Mode सत्र रीफ़्रेश नहीं हुआ: {{error}}",
   "devmode.resetDone": "Developer Mode सत्र रीसेट: {{value}} शेष।",
-  "devmode.resetFailed": "Developer Mode रीसेट विफल: {{error}}"
+  "devmode.resetFailed": "Developer Mode रीसेट विफल: {{error}}",
+  "discover.button": "नेटवर्क पर टीवी खोजें",
+  "discover.searching": "आपके नेटवर्क पर खोज रहे हैं…",
+  "discover.empty": "कोई टीवी नहीं मिला। जाँचें कि टीवी चालू है और उसी नेटवर्क पर है।",
+  "discover.ready": "डेवलपर मोड तैयार",
+  "discover.off": "डेवलपर मोड बंद"
 }

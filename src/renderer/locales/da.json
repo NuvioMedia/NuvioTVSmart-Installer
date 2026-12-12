@@ -118,5 +118,10 @@
   "devmode.refreshed": "Udviklertilstandens session er fornyet.",
   "devmode.notRefreshed": "Udviklertilstandens session blev ikke fornyet: {{error}}",
   "devmode.resetDone": "Udviklertilstandens session er nulstillet: {{value}} tilbage.",
-  "devmode.resetFailed": "Nulstilling af udviklertilstand mislykkedes: {{error}}"
+  "devmode.resetFailed": "Nulstilling af udviklertilstand mislykkedes: {{error}}",
+  "discover.button": "Søg efter TV på netværket",
+  "discover.searching": "Søger på dit netværk…",
+  "discover.empty": "Ingen TV fundet. Kontroller, at TV'et er tændt og på samme netværk.",
+  "discover.ready": "Udviklertilstand er klar",
+  "discover.off": "Udviklertilstand er slået fra"
 }

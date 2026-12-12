@@ -118,5 +118,10 @@
   "devmode.refreshed": "Developer Modeセッションを更新しました。",
   "devmode.notRefreshed": "Developer Modeセッションを更新できませんでした: {{error}}",
   "devmode.resetDone": "Developer Modeセッションをリセットしました: 残り{{value}}。",
-  "devmode.resetFailed": "Developer Modeのリセットに失敗しました: {{error}}"
+  "devmode.resetFailed": "Developer Modeのリセットに失敗しました: {{error}}",
+  "discover.button": "ネットワーク上のテレビを検索",
+  "discover.searching": "ネットワークを検索しています…",
+  "discover.empty": "テレビが見つかりません。電源が入っていて同じネットワークに接続されているか確認してください。",
+  "discover.ready": "開発者モード準備完了",
+  "discover.off": "開発者モードがオフです"
 }

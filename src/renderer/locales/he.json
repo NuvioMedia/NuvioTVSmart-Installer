@@ -118,5 +118,10 @@
   "devmode.refreshed": "הפעלת מצב המפתחים חודשה.",
   "devmode.notRefreshed": "הפעלת מצב המפתחים לא חודשה: {{error}}",
   "devmode.resetDone": "הפעלת מצב המפתחים אופסה: נותרו {{value}}.",
-  "devmode.resetFailed": "איפוס מצב המפתחים נכשל: {{error}}"
+  "devmode.resetFailed": "איפוס מצב המפתחים נכשל: {{error}}",
+  "discover.button": "חיפוש טלוויזיות ברשת",
+  "discover.searching": "מחפש ברשת שלך…",
+  "discover.empty": "לא נמצאה טלוויזיה. ודא שהיא דולקת ונמצאת באותה רשת.",
+  "discover.ready": "מצב מפתח מוכן",
+  "discover.off": "מצב מפתח כבוי"
 }

@@ -4,6 +4,7 @@ contextBridge.exposeInMainWorld("installer", {
   run: (platform, action, options) => ipcRenderer.invoke("installer:run", { platform, action, options }),
   getConfig: () => ipcRenderer.invoke("installer:getConfig"),
   getRecentReleases: (platform) => ipcRenderer.invoke("installer:getRecentReleases", platform),
+  discoverDevices: () => ipcRenderer.invoke("installer:discoverDevices"),
   getLgDevices: () => ipcRenderer.invoke("installer:getLgDevices"),
   getLgDevMode: (deviceName) => ipcRenderer.invoke("installer:getLgDevMode", deviceName),
   renewLgDevMode: (deviceName) => ipcRenderer.invoke("installer:renewLgDevMode", deviceName),

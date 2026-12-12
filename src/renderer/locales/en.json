@@ -118,5 +118,10 @@
   "devmode.refreshed": "Developer Mode session refreshed.",
   "devmode.notRefreshed": "Developer Mode session was not refreshed: {{error}}",
   "devmode.resetDone": "Developer Mode session reset: {{value}} left.",
-  "devmode.resetFailed": "Developer Mode reset failed: {{error}}"
+  "devmode.resetFailed": "Developer Mode reset failed: {{error}}",
+  "discover.button": "Search for TVs on the network",
+  "discover.searching": "Searching your network…",
+  "discover.empty": "No TV found. Make sure the TV is on and on the same network.",
+  "discover.ready": "Developer Mode ready",
+  "discover.off": "Developer Mode off"
 }

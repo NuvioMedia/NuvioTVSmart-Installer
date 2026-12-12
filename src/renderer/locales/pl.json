@@ -118,5 +118,10 @@
   "devmode.refreshed": "Sesja trybu programisty odświeżona.",
   "devmode.notRefreshed": "Sesja trybu programisty nie została odświeżona: {{error}}",
   "devmode.resetDone": "Sesja trybu programisty zresetowana: pozostało {{value}}.",
-  "devmode.resetFailed": "Resetowanie trybu programisty nie powiodło się: {{error}}"
+  "devmode.resetFailed": "Resetowanie trybu programisty nie powiodło się: {{error}}",
+  "discover.button": "Szukaj telewizorów w sieci",
+  "discover.searching": "Wyszukiwanie w sieci…",
+  "discover.empty": "Nie znaleziono telewizora. Upewnij się, że jest włączony i w tej samej sieci.",
+  "discover.ready": "Tryb programisty gotowy",
+  "discover.off": "Tryb programisty wyłączony"
 }

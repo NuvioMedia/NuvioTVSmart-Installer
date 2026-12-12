@@ -102,7 +102,14 @@
             
             <div class="form-group">
               <label for="ip" data-i18n="field.ip">TV IP Address</label>
-              <input type="text" id="ip" placeholder="192.168.1.50" data-i18n-placeholder="field.ipPlaceholder" autocomplete="off" />
+              <div class="device-picker-row">
+                <input type="text" id="ip" placeholder="192.168.1.50" data-i18n-placeholder="field.ipPlaceholder" autocomplete="off" />
+                <button type="button" class="device-discover-button" id="btn-discover" data-i18n-title="discover.button" data-i18n-aria-label="discover.button" title="Search for TVs on the network" aria-label="Search for TVs on the network" aria-haspopup="listbox">
+                  <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+                </button>
+              </div>
+              <p class="field-help hidden" id="discover-status" role="status"></p>
+              <div class="discover-results hidden" id="discover-results" role="listbox"></div>
             </div>
 
             <!-- LG Specific -->

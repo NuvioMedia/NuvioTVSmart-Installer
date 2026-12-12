@@ -118,5 +118,10 @@
   "devmode.refreshed": "Relace režimu vývojáře obnovena.",
   "devmode.notRefreshed": "Relace režimu vývojáře nebyla obnovena: {{error}}",
   "devmode.resetDone": "Relace režimu vývojáře resetována: zbývá {{value}}.",
-  "devmode.resetFailed": "Resetování režimu vývojáře se nezdařilo: {{error}}"
+  "devmode.resetFailed": "Resetování režimu vývojáře se nezdařilo: {{error}}",
+  "discover.button": "Hledat televizory v síti",
+  "discover.searching": "Prohledávání sítě…",
+  "discover.empty": "Televize nebyla nalezena. Zkontrolujte, že je zapnutá a ve stejné síti.",
+  "discover.ready": "Vývojářský režim je připraven",
+  "discover.off": "Vývojářský režim je vypnutý"
 }

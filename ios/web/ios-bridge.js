@@ -7,6 +7,7 @@
     run: (platform, action, options) => call("run", { platform, action, options }),
     getConfig: () => call("getConfig"),
     getRecentReleases: (platform) => call("getRecentReleases", platform),
+    discoverDevices: () => call("discoverDevices"),
     getLgDevices: () => call("getLgDevices"),
     getLgDevMode: (deviceName) => call("getLgDevMode", deviceName),
     renewLgDevMode: (deviceName) => call("renewLgDevMode", deviceName),

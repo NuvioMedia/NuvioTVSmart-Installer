@@ -77,6 +77,14 @@ The interface follows the device language automatically on Windows, macOS, Linux
 
 ## Use it
 
+### Find the TV on the network
+
+The magnifier next to `TV IP Address` searches the local network and lists the Samsung Tizen and LG webOS TVs it finds. Pick one to fill the IP, then continue as usual.
+
+- Windows, macOS and Android apps use SSDP and show each TV's name and model. A Samsung row also shows the TV's `Host PC IP`, so a mismatch with this device is visible before starting an install.
+- The iOS app cannot send SSDP without Apple's multicast entitlement, which sideloaded builds do not carry, so it scans the phone's `/24` over TCP instead. The scan takes a few seconds, needs Local Network access (allow it when iOS asks), and can only list TVs in the same address block as the phone.
+- The TV must be on and on the same network. Routers or access points that block multicast or isolate Wi-Fi clients can hide a TV; typing its IP manually always works.
+
 ### Samsung Tizen
 
 Before using the installer:

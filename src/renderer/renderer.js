@@ -40,6 +40,9 @@ const manualCertFields = document.getElementById('manual-cert-fields');
 const osNotice = document.getElementById('os-notice');
 const osNoticeText = document.getElementById('os-notice-text');
 const btnBrowse = document.getElementById('btn-browse');
+const btnDiscover = document.getElementById('btn-discover');
+const discoverStatus = document.getElementById('discover-status');
+const discoverResults = document.getElementById('discover-results');
 const btnBrowseAuthor = document.getElementById('btn-browse-author');
 const btnBrowseDistributor = document.getElementById('btn-browse-distributor');
 const btnInstall = document.getElementById('btn-install');
@@ -655,4 +658,103 @@ btnLogs.addEventListener('click', async () => {
     captureLine(t("logs.recordingStopped"), 'info');
     finishLogCapture();
   };
+});
+
+// TV discovery: fills the IP field from a TV found on the local network.
+let discoverInProgress = false;
+
+function ipSortValue(ip) {
+  return String(ip).split('.').reduce((value, part) => value * 256 + (Number(part) || 0), 0);
+}
+
+function isHostPcMatch(developerIp) {
+  if (!developerIp) return false;
+  const reversed = developerIp.split('.').reverse().join('.');
+  return localIps.includes(developerIp) || localIps.includes(reversed);
+}
+
+function clearDiscoverResults() {
+  discoverResults.replaceChildren();
+  discoverResults.classList.add('hidden');
+  discoverStatus.classList.add('hidden');
+  discoverStatus.textContent = '';
+  btnDiscover.setAttribute('aria-expanded', 'false');
+}
+
+function discoverDeviceRow(device) {
+  const name = device.name || (device.brand === 'samsung' ? 'Samsung TV' : 'LG TV');
+  const ready = device.brand === 'lg' ? device.devMode === true : isHostPcMatch(device.developerIp);
+  const row = document.createElement('button');
+  row.type = 'button';
+  row.className = 'discover-result';
+  row.setAttribute('role', 'option');
+
+  const top = document.createElement('span');
+  top.className = 'discover-result-top';
+  const nameElement = document.createElement('span');
+  nameElement.className = 'discover-result-name';
+  nameElement.textContent = name;
+  const badge = document.createElement('span');
+  badge.className = `discover-badge ${ready ? 'ready' : 'off'}`;
+  badge.textContent = t(ready ? 'discover.ready' : 'discover.off');
+  top.append(nameElement, badge);
+
+  const meta = document.createElement('span');
+  meta.className = 'discover-result-meta';
+  meta.textContent = [device.brand === 'samsung' ? 'Samsung' : 'LG', device.model, device.ip].filter(Boolean).join(' · ');
+
+  row.append(top, meta);
+  if (device.brand === 'samsung' && device.developerIp && !ready) {
+    const warning = document.createElement('span');
+    warning.className = 'discover-warning';
+    warning.textContent = `Host PC IP: ${device.developerIp}`;
+    row.append(warning);
+  }
+
+  row.addEventListener('click', () => {
+    document.getElementById('ip').value = device.ip;
+    clearDiscoverResults();
+  });
+  return row;
+}
+
+async function discoverTvDevices() {
+  if (discoverInProgress || !window.installer?.discoverDevices) return;
+  discoverInProgress = true;
+  btnDiscover.disabled = true;
+  discoverResults.replaceChildren();
+  discoverResults.classList.add('hidden');
+  discoverStatus.textContent = t('discover.searching');
+  discoverStatus.classList.remove('hidden');
+  try {
+    const devices = (await window.installer.discoverDevices() || [])
+      .filter((device) => device?.ip && (state.os === 'multi' || !state.os || device.brand === state.os))
+      .sort((a, b) => ipSortValue(a.ip) - ipSortValue(b.ip));
+    discoverStatus.classList.add('hidden');
+    if (!devices.length) {
+      discoverStatus.textContent = t('discover.empty');
+      discoverStatus.classList.remove('hidden');
+      return;
+    }
+    devices.forEach((device) => discoverResults.append(discoverDeviceRow(device)));
+    discoverResults.classList.remove('hidden');
+    btnDiscover.setAttribute('aria-expanded', 'true');
+  } catch (error) {
+    discoverStatus.textContent = t('logs.failed', { error: error.message || error });
+    discoverStatus.classList.remove('hidden');
+  } finally {
+    discoverInProgress = false;
+    btnDiscover.disabled = false;
+  }
+}
+
+btnDiscover.addEventListener('click', discoverTvDevices);
+btnDiscover.classList.toggle('hidden', !window.installer?.discoverDevices);
+document.addEventListener('click', (event) => {
+  if (!discoverResults.classList.contains('hidden') && !event.target.closest('#discover-results, #btn-discover')) {
+    clearDiscoverResults();
+  }
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') clearDiscoverResults();
 });

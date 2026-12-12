@@ -118,5 +118,10 @@
   "devmode.refreshed": "Entwicklermodus-Sitzung erneuert.",
   "devmode.notRefreshed": "Entwicklermodus-Sitzung wurde nicht erneuert: {{error}}",
   "devmode.resetDone": "Entwicklermodus-Sitzung zurückgesetzt: Noch {{value}}.",
-  "devmode.resetFailed": "Zurücksetzen des Entwicklermodus fehlgeschlagen: {{error}}"
+  "devmode.resetFailed": "Zurücksetzen des Entwicklermodus fehlgeschlagen: {{error}}",
+  "discover.button": "TVs im Netzwerk suchen",
+  "discover.searching": "Netzwerk wird durchsucht…",
+  "discover.empty": "Kein TV gefunden. Prüfe, ob der TV eingeschaltet und im selben Netzwerk ist.",
+  "discover.ready": "Entwicklermodus bereit",
+  "discover.off": "Entwicklermodus aus"
 }

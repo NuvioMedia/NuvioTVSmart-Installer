@@ -118,5 +118,10 @@
   "devmode.refreshed": "A fejlesztői mód munkamenete megújítva.",
   "devmode.notRefreshed": "A fejlesztői mód munkamenete nem újult meg: {{error}}",
   "devmode.resetDone": "A fejlesztői mód munkamenete visszaállítva: {{value}} van hátra.",
-  "devmode.resetFailed": "A fejlesztői mód visszaállítása sikertelen: {{error}}"
+  "devmode.resetFailed": "A fejlesztői mód visszaállítása sikertelen: {{error}}",
+  "discover.button": "TV-k keresése a hálózaton",
+  "discover.searching": "Hálózat keresése…",
+  "discover.empty": "Nem található TV. Ellenőrizze, hogy be van kapcsolva és ugyanazon a hálózaton van.",
+  "discover.ready": "Fejlesztői mód készen áll",
+  "discover.off": "Fejlesztői mód kikapcsolva"
 }

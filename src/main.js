@@ -22,6 +22,7 @@ const { parseSamsungDuid } = require("./samsung-duid");
 const { quoteShellArgument } = require("./shell-command");
 const { compareTizenVersions } = require("./tizen-version");
 const { needsDeviceProfilePermit, isTizenNeedingDeviceProfile, isDeviceProfileXml } = require("./samsung-device-profile");
+const { discoverDevices } = require("./device-discovery");
 
 const configPath = path.join(__dirname, "..", "installer.config.json");
 const config = JSON.parse(fs.readFileSync(configPath, "utf8"));
@@ -2985,6 +2986,8 @@ ipcMain.handle("installer:getConfig", async () => ({
 }));
 
 ipcMain.handle("installer:getRecentReleases", async (_event, platform) => getRecentReleases(platform));
+
+ipcMain.handle("installer:discoverDevices", async () => discoverDevices());
 
 ipcMain.handle("installer:getLgDevices", async () => listRegisteredLgDevices());
 

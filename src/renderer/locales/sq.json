@@ -118,5 +118,10 @@
   "devmode.refreshed": "Sesioni i mënyrës së zhvilluesit u rinovua.",
   "devmode.notRefreshed": "Sesioni i mënyrës së zhvilluesit nuk u rinovua: {{error}}",
   "devmode.resetDone": "Sesioni i mënyrës së zhvilluesit u rikthye: {{value}} të mbetura.",
-  "devmode.resetFailed": "Rikthimi i mënyrës së zhvilluesit dështoi: {{error}}"
+  "devmode.resetFailed": "Rikthimi i mënyrës së zhvilluesit dështoi: {{error}}",
+  "discover.button": "Kërko televizorë në rrjet",
+  "discover.searching": "Po kërkohet në rrjetin tuaj…",
+  "discover.empty": "Nuk u gjet asnjë televizor. Sigurohuni që është ndezur dhe në të njëjtin rrjet.",
+  "discover.ready": "Modaliteti i zhvilluesit është gati",
+  "discover.off": "Modaliteti i zhvilluesit është i fikur"
 }

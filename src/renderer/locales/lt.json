@@ -118,5 +118,10 @@
   "devmode.refreshed": "Kūrėjo režimo sesija atnaujinta.",
   "devmode.notRefreshed": "Kūrėjo režimo sesija neatnaujinta: {{error}}",
   "devmode.resetDone": "Kūrėjo režimo sesija atstatyta: liko {{value}}.",
-  "devmode.resetFailed": "Nepavyko atstatyti kūrėjo režimo: {{error}}"
+  "devmode.resetFailed": "Nepavyko atstatyti kūrėjo režimo: {{error}}",
+  "discover.button": "Ieškoti televizorių tinkle",
+  "discover.searching": "Ieškoma jūsų tinkle…",
+  "discover.empty": "Televizorius nerastas. Patikrinkite, ar jis įjungtas ir prijungtas prie to paties tinklo.",
+  "discover.ready": "Kūrėjo režimas paruoštas",
+  "discover.off": "Kūrėjo režimas išjungtas"
 }

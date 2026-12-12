@@ -184,6 +184,7 @@ class MainActivity : ComponentActivity() {
         "getConfig" -> mapOf("repo" to config.githubRepo, "webosAppId" to config.webos.appId, "tizenAppId" to config.tizen.appId,
             "platform" to "android", "localIps" to localIPv4Addresses())
         "getRecentReleases" -> Releases.recent(config, args.firstOrNull().str())
+        "discoverDevices" -> Discovery.discover(applicationContext)
         "getLgDevices" -> LG.listRegistered()
         "getLgDevMode" -> LG.devModeStatus(requireValue(args.firstOrNull().str(), "LG device name"), renew = false)
         "renewLgDevMode" -> LG.devModeStatus(requireValue(args.firstOrNull().str(), "LG device name"), renew = true)

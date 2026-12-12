@@ -151,6 +151,8 @@ final class InstallerViewController: UIViewController, WKScriptMessageHandlerWit
                     "platform": "ios", "localIps": localIPv4Addresses()]
         case "getRecentReleases":
             return try await Releases.recent(config, platform: args.first as? String ?? "")
+        case "discoverDevices":
+            return await Discovery.discover()
         case "getLgDevices":
             return LG.listRegistered()
         case "getLgDevMode":

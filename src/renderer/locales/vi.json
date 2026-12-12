@@ -118,5 +118,10 @@
   "devmode.refreshed": "Đã làm mới phiên Developer Mode.",
   "devmode.notRefreshed": "Phiên Developer Mode không được làm mới: {{error}}",
   "devmode.resetDone": "Đã đặt lại phiên Developer Mode: còn {{value}}.",
-  "devmode.resetFailed": "Đặt lại Developer Mode thất bại: {{error}}"
+  "devmode.resetFailed": "Đặt lại Developer Mode thất bại: {{error}}",
+  "discover.button": "Tìm TV trên mạng",
+  "discover.searching": "Đang tìm trong mạng của bạn…",
+  "discover.empty": "Không tìm thấy TV. Hãy chắc chắn TV đang bật và ở cùng mạng.",
+  "discover.ready": "Chế độ nhà phát triển đã sẵn sàng",
+  "discover.off": "Chế độ nhà phát triển đang tắt"
 }
