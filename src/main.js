@@ -21,6 +21,7 @@ const { hasValidSamsungAuthorChain } = require("./samsung-certificate-chain");
 const { parseSamsungDuid } = require("./samsung-duid");
 const { quoteShellArgument } = require("./shell-command");
 const { compareTizenVersions } = require("./tizen-version");
+const { assessSamsungInstall } = require("./install-guidance");
 const { needsDeviceProfilePermit, isTizenNeedingDeviceProfile, isDeviceProfileXml } = require("./samsung-device-profile");
 const { discoverDevices } = require("./device-discovery");
 
@@ -2116,11 +2117,20 @@ async function parseTizenPackageMetadata(packagePath) {
     if (!application) {
       throw new Error("config.xml does not contain tizen:application.");
     }
+    let selfUpdateMinShell = 0;
+    const updateFile = zip.files["update.json"];
+    if (updateFile && !updateFile.dir) {
+      try {
+        const parsed = JSON.parse(await updateFile.async("string"));
+        selfUpdateMinShell = Number(parsed?.minShell) || 0;
+      } catch {}
+    }
     return {
       packageId: application.getAttribute("package") || "",
       appId: application.getAttribute("id") || "",
       version: doc.documentElement.getAttribute("version") || "",
       requiredVersion: application.getAttribute("required_version") || "",
+      selfUpdateMinShell,
       extension: "wgt"
     };
   }
@@ -2154,6 +2164,15 @@ function elementsByTagName(doc, tagName, namespaceUri, localName) {
   return Array.from(new Set(elements));
 }
 
+async function samsungServiceSource(zip, servicePath) {
+  const entry = zip.files[servicePath];
+  if (!entry || entry.dir) return "";
+  const source = await entry.async("string");
+  if (!/require\(["']\.\/loader\.cjs["']\)/.test(source)) return source;
+  const bundled = zip.files[servicePath.replace(/\.js$/, ".cjs")];
+  return bundled && !bundled.dir ? await bundled.async("string") : source;
+}
+
 async function validateSamsungEngineFsWebServicePackage(event, packagePath) {
   const zip = await JSZip.loadAsync(fs.readFileSync(packagePath));
   const configFile = zip.files["config.xml"];
@@ -2174,10 +2193,7 @@ async function validateSamsungEngineFsWebServicePackage(event, packagePath) {
     }
   });
 
-  const engineFsServiceEntry = zip.files[tizenEngineFsServicePath];
-  const engineFsServiceSource = engineFsServiceEntry && !engineFsServiceEntry.dir
-    ? await engineFsServiceEntry.async("string")
-    : "";
+  const engineFsServiceSource = await samsungServiceSource(zip, tizenEngineFsServicePath);
   if (!new RegExp(
     `process\\.env\\.PORT\\s*=\\s*process\\.env\\.PORT\\s*\\|\\|\\s*["']${tizenEngineFsServicePort}["']`
   ).test(engineFsServiceSource)) {
@@ -2242,9 +2258,7 @@ async function validateSamsungPluginWebServicePackage(event, packagePath) {
     missing.push(tizenPluginServicePath);
   }
 
-  const pluginServiceSource = pluginServiceEntry && !pluginServiceEntry.dir
-    ? await pluginServiceEntry.async("string")
-    : "";
+  const pluginServiceSource = await samsungServiceSource(zip, tizenPluginServicePath);
   if (!pluginHttpEntry || pluginHttpEntry.dir) {
     missing.push(tizenPluginServiceSourcePath);
   }
@@ -2804,15 +2818,31 @@ async function runSamsung(event, action, options) {
       return;
     }
 
+    const installedApp = await findSamsungInstalledApp(event, transport, configuredIds).catch(() => null);
+    const installedVersion = String(installedApp?.app_version || "").trim();
     if (action === "update") {
-      const installedApp = await findSamsungInstalledApp(event, transport, configuredIds);
-      if (await isAlreadyUpToDate(event, String(installedApp?.app_version || "").trim(), options.releaseId)) {
+      if (await isAlreadyUpToDate(event, installedVersion, options.releaseId)) {
         return;
       }
     }
 
     const packagePath = options.packagePath || await resolveReleaseAsset(event, "tizen", options.releaseId);
     const preparedPackage = await prepareSamsungPackage(event, transport, packagePath, options);
+    const targetMetadata = await parseTizenPackageMetadata(preparedPackage.packagePath);
+    const guidance = assessSamsungInstall({
+      installedVersion,
+      metadata: targetMetadata,
+      downgradeAcknowledged: options.downgradeAcknowledged === true
+    });
+    if (guidance.error) {
+      throw new Error(guidance.error);
+    }
+    if (guidance.warning) {
+      emit(event, { type: "warning", text: guidance.warning });
+    }
+    if (guidance.info) {
+      emit(event, { type: "info", text: guidance.info });
+    }
     let installPackagePath = "";
     let activeCertificateConfig = null;
     let installedMetadata = null;

@@ -123,5 +123,8 @@
   "discover.searching": "Se caută în rețea…",
   "discover.empty": "Nu a fost găsit niciun televizor. Verificați că este pornit și în aceeași rețea.",
   "discover.ready": "Modul dezvoltator este pregătit",
-  "discover.off": "Modul dezvoltator este oprit"
+  "discover.off": "Modul dezvoltator este oprit",
+  "field.downgradeAck": "Am dezactivat actualizările automate în Nuvio TV (necesar înainte de a instala o versiune mai veche).",
+  "notice.tizenSelfUpdate": "Dacă televizorul are încă versiunea actuală, această actualizare manuală cu Nuvio TV Installer este necesară o dată pentru a activa actualizările automate. Actualizările obișnuite viitoare se vor instala direct pe televizor; instalatorul va fi necesar din nou doar pentru actualizări structurale sau reveniri la o versiune anterioară.",
+  "notice.tizenDowngrade": "Instalați o versiune mai veche? Dezactivați mai întâi actualizările automate în Nuvio TV (Setări → Despre → Instalează actualizările automat) și confirmați în instalator."
 }

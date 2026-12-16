@@ -27,7 +27,7 @@ class Samsung(
 
         /** Only the text files the validators read cross into the WebView. */
         val INSPECTED_FILES = setOf("config.xml", "tizen-manifest.xml", "main.js", "index.html",
-            "services/tizen/enginefs-service.js", "services/tizen/plugin-service.js")
+            "update.json", "services/tizen/enginefs-service.js", "services/tizen/plugin-service.js")
 
         val DUID_PATTERN = Regex("""^[A-Za-z0-9]{10,64}$""")
 
@@ -730,6 +730,26 @@ class Samsung(
         }
     }
 
+    private fun applyInstallGuidance(installed: String, packageMetadata: Map<String, String>, options: Map<String, Any?>) {
+        val target = packageMetadata["version"].orEmpty().trim()
+        val minShell = packageMetadata["selfUpdateMinShell"].orEmpty().toIntOrNull() ?: 0
+        val installedTrim = installed.trim()
+        if (installedTrim.isEmpty()) {
+            if (minShell >= 2) emit("info", "Nuvio TV $target includes automatic TV updates.")
+            return
+        }
+        val comparison = compareTizenVersions(installedTrim, target) ?: return
+        if (comparison > 0) {
+            if (options["downgradeAcknowledged"] != true) {
+                throw InstallerError("Installing Nuvio TV $target over the installed $installedTrim is a downgrade. Turn off automatic updates in Nuvio TV (Settings > About > Install updates automatically), tick the downgrade confirmation in the installer, then retry.")
+            }
+            val pauses = if (minShell >= 2) " Nuvio TV pauses automatic updates on the first start after an older package is installed." else ""
+            emit("warning", "Downgrade confirmed: Nuvio TV $target will replace $installedTrim. Automatic updates must remain off.$pauses")
+        } else if (comparison < 0 && minShell >= 2) {
+            emit("info", "Nuvio TV $target includes automatic TV updates: this manual installer update is required once, and future ordinary updates will install directly on the TV.")
+        }
+    }
+
     suspend fun run(action: String, options: Map<String, Any?>) {
         val ip = requireValue(options["ip"].str(), "IP Samsung TV")
         val t = connectTransport(ip)
@@ -737,15 +757,20 @@ class Samsung(
             when (action) {
                 "uninstall" -> { uninstall(t); return }
                 "launch" -> { launch(t); return }
-                "update" -> {
-                    val app = findInstalled(t, configuredIds)
-                    if (Releases.isAlreadyUpToDate(config, emit, app?.get("app_version").orEmpty().trim(), options["releaseId"].str())) return
-                }
+            }
+
+            val installedApp = if (action == "install" || action == "update") {
+                try { findInstalled(t, configuredIds) } catch (_: Exception) { null }
+            } else null
+            if (action == "update") {
+                if (Releases.isAlreadyUpToDate(config, emit, installedApp?.get("app_version").orEmpty().trim(), options["releaseId"].str())) return
             }
 
             val packagePathOption = options["packagePath"].str()
             val packageFile = if (packagePathOption.isEmpty()) Releases.resolveAsset(config, emit, "tizen", options["releaseId"].str()) else File(packagePathOption)
             val prepared = prepare(t, packageFile, options)
+            val packageMetadata = metadata(prepared.path)
+            applyInstallGuidance(installedApp?.get("app_version").orEmpty().trim(), packageMetadata, options)
             val duid = prepared.duid
             val list = prepared.candidates
             var directInstallError: Exception? = null

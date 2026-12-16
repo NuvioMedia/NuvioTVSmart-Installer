@@ -252,7 +252,7 @@ struct Samsung {
 
     /// Only the text files the validators read cross into the WebView.
     static let inspectedFiles: Set<String> = ["config.xml", "tizen-manifest.xml", "main.js", "index.html",
-        "services/tizen/enginefs-service.js", "services/tizen/plugin-service.js"]
+        "update.json", "services/tizen/enginefs-service.js", "services/tizen/plugin-service.js"]
 
     func coreEntries(_ entries: [ZipEntryData]) -> [String: Any] {
         var out: [String: Any] = [:]
@@ -809,6 +809,25 @@ struct Samsung {
         throw InstallerError("Unable to reach the app inspector on \(ip):\(port): \(lastError.map(errorMessage) ?? "")")
     }
 
+    func applyInstallGuidance(installed: String, metadata: [String: String], options: [String: Any]) throws {
+        let target = (metadata["version"] ?? "").trimmed
+        let minShell = Int(metadata["selfUpdateMinShell"] ?? "") ?? 0
+        if installed.isEmpty {
+            if minShell >= 2 { emit("info", "Nuvio TV \(target) includes automatic TV updates.") }
+            return
+        }
+        guard let comparison = compareTizenVersions(installed, target) else { return }
+        if comparison > 0 {
+            if (options["downgradeAcknowledged"] as? Bool) != true {
+                throw InstallerError("Installing Nuvio TV \(target) over the installed \(installed) is a downgrade. Turn off automatic updates in Nuvio TV (Settings > About > Install updates automatically), tick the downgrade confirmation in the installer, then retry.")
+            }
+            let pauses = minShell >= 2 ? " Nuvio TV pauses automatic updates on the first start after an older package is installed." : ""
+            emit("warning", "Downgrade confirmed: Nuvio TV \(target) will replace \(installed). Automatic updates must remain off.\(pauses)")
+        } else if comparison < 0 && minShell >= 2 {
+            emit("info", "Nuvio TV \(target) includes automatic TV updates: this manual installer update is required once, and future ordinary updates will install directly on the TV.")
+        }
+    }
+
     func run(action: String, options: [String: Any]) async throws {
         let ip = try requireValue(LG.str(options["ip"]), "IP Samsung TV")
         let t = try await connectTransport(ip)
@@ -816,9 +835,12 @@ struct Samsung {
 
         if action == "uninstall" { try await uninstall(t); return }
         if action == "launch" { try await launch(t); return }
+        var installedApp: [String: String]?
+        if action == "install" || action == "update" {
+            installedApp = try? await findInstalled(t, configuredIds)
+        }
         if action == "update" {
-            let app = try await findInstalled(t, configuredIds)
-            if try await Releases.isAlreadyUpToDate(config, emit, installed: (app?["app_version"] ?? "").trimmed, releaseId: LG.str(options["releaseId"])) { return }
+            if try await Releases.isAlreadyUpToDate(config, emit, installed: (installedApp?["app_version"] ?? "").trimmed, releaseId: LG.str(options["releaseId"])) { return }
         }
 
         let packagePathOption = LG.str(options["packagePath"])
@@ -826,6 +848,8 @@ struct Samsung {
             ? try await Releases.resolveAsset(config, emit, platform: "tizen", releaseId: LG.str(options["releaseId"]))
             : URL(fileURLWithPath: packagePathOption)
         let (preparedPath, duid, list, platformVersion) = try await prepare(t, packagePath, options)
+        let packageMetadata = try await metadata(preparedPath)
+        try applyInstallGuidance(installed: (installedApp?["app_version"] ?? "").trimmed, metadata: packageMetadata, options: options)
         var directInstallError: Error?
         var lastInstallPath: URL?
         var activeConfig: [String: Any]?

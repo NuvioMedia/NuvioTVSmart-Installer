@@ -123,5 +123,8 @@
   "discover.searching": "Searching your network…",
   "discover.empty": "No TV found. Make sure the TV is on and on the same network.",
   "discover.ready": "Developer Mode ready",
-  "discover.off": "Developer Mode off"
+  "discover.off": "Developer Mode off",
+  "field.downgradeAck": "I turned off automatic updates in Nuvio TV (required before installing an older version).",
+  "notice.tizenSelfUpdate": "If the TV still has the current version, this manual update with Nuvio TV Installer is required once to enable automatic updates. Future ordinary updates will install directly on the TV; the installer is needed again only for structural updates or downgrades.",
+  "notice.tizenDowngrade": "Installing an older version? Turn off automatic updates in Nuvio TV first (Settings → About → Install updates automatically) and confirm it in the installer."
 }

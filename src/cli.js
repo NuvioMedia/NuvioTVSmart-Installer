@@ -19,6 +19,7 @@ Options:
   --author-cert <path>       Samsung: author certificate (.p12)
   --distributor-cert <path>  Samsung: distributor certificate (.p12)
   --cert-password <pass>     Samsung: certificate password (or NUVIO_CERT_PASSWORD)
+  --downgrade-acknowledged   Confirm automatic updates are off before installing an older version
   --json                     Print one JSON object per log line
   -h, --help                 Show this help
 
@@ -45,6 +46,7 @@ function parse(argv) {
       "author-cert": { type: "string" },
       "distributor-cert": { type: "string" },
       "cert-password": { type: "string" },
+      "downgrade-acknowledged": { type: "boolean" },
       json: { type: "boolean" },
       help: { type: "boolean", short: "h" }
     }
@@ -110,6 +112,7 @@ async function main(argv) {
     lgPassphrase: values.passphrase || "",
     packagePath: values.file ? path.resolve(values.file) : "",
     releaseId: await resolveReleaseId(installer, platform, values.release),
+    downgradeAcknowledged: Boolean(values["downgrade-acknowledged"]),
     samsungCert: {
       auto: !manualCert,
       authorPath: values["author-cert"] ? path.resolve(values["author-cert"]) : "",

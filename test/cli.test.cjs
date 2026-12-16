@@ -10,6 +10,11 @@ test("parses platform, action and options", () => {
   assert.equal(values.json, true);
 });
 
+test("parses the downgrade acknowledgement flag", () => {
+  const { values } = parse(["samsung", "install", "--ip", "192.168.0.15", "--file", "/tmp/old.wgt", "--downgrade-acknowledged"]);
+  assert.equal(values["downgrade-acknowledged"], true);
+});
+
 test("rejects unknown options", () => {
   assert.throws(() => parse(["lg", "install", "--nope"]));
 });

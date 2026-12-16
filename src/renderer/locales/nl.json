@@ -123,5 +123,8 @@
   "discover.searching": "Je netwerk wordt doorzocht…",
   "discover.empty": "Geen tv gevonden. Controleer of de tv aanstaat en op hetzelfde netwerk zit.",
   "discover.ready": "Ontwikkelaarsmodus gereed",
-  "discover.off": "Ontwikkelaarsmodus uit"
+  "discover.off": "Ontwikkelaarsmodus uit",
+  "field.downgradeAck": "Ik heb automatische updates in Nuvio TV uitgeschakeld (nodig voordat je een oudere versie installeert).",
+  "notice.tizenSelfUpdate": "Als de tv nog de huidige versie heeft, is deze handmatige update met Nuvio TV Installer één keer nodig om automatische updates in te schakelen. Toekomstige gewone updates worden rechtstreeks op de tv geïnstalleerd; de installer is alleen weer nodig voor structurele updates of downgrades.",
+  "notice.tizenDowngrade": "Installeer je een oudere versie? Schakel eerst automatische updates uit in Nuvio TV (Instellingen → Over → Updates automatisch installeren) en bevestig dit in de installer."
 }

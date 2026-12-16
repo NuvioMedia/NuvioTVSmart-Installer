@@ -123,5 +123,8 @@
   "discover.searching": "Pretraživanje mreže…",
   "discover.empty": "Televizor nije pronađen. Proverite da li je uključen i na istoj mreži.",
   "discover.ready": "Developer Mode je spreman",
-  "discover.off": "Developer Mode je isključen"
+  "discover.off": "Developer Mode je isključen",
+  "field.downgradeAck": "Isključio/la sam automatska ažuriranja u Nuvio TV-u (potrebno pre instalacije starije verzije).",
+  "notice.tizenSelfUpdate": "Ako TV još uvek ima trenutnu verziju, ovo ručno ažuriranje preko Nuvio TV Installer-a potrebno je jednom da bi se omogućila automatska ažuriranja. Buduća redovna ažuriranja instaliraće se direktno na TV; instalater će ponovo biti potreban samo za strukturna ažuriranja ili vraćanje na stariju verziju.",
+  "notice.tizenDowngrade": "Instalirate stariju verziju? Prvo isključite automatska ažuriranja u Nuvio TV-u (Podešavanja → O aplikaciji → Instaliraj ažuriranja automatski) i potvrdite to u instalateru."
 }

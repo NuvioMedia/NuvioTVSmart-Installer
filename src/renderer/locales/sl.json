@@ -123,5 +123,8 @@
   "discover.searching": "Iskanje v vašem omrežju…",
   "discover.empty": "Televizorja ni bilo mogoče najti. Preverite, ali je vklopljen in v istem omrežju.",
   "discover.ready": "Razvijalski način je pripravljen",
-  "discover.off": "Razvijalski način je izklopljen"
+  "discover.off": "Razvijalski način je izklopljen",
+  "field.downgradeAck": "Izklopil/a sem samodejne posodobitve v Nuvio TV (potrebno pred namestitvijo starejše različice).",
+  "notice.tizenSelfUpdate": "Če ima televizor še vedno trenutno različico, je ta ročna posodobitev z Nuvio TV Installer potrebna enkrat za vklop samodejnih posodobitev. Prihodnje običajne posodobitve se bodo namestile neposredno na televizorju; nameščevalec bo znova potreben le za strukturne posodobitve ali vrnitev na starejšo različico.",
+  "notice.tizenDowngrade": "Nameščate starejšo različico? Najprej izklopite samodejne posodobitve v Nuvio TV (Nastavitve → O aplikaciji → Samodejno namesti posodobitve) in to potrdite v nameščevalcu."
 }

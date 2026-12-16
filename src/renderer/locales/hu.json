@@ -123,5 +123,8 @@
   "discover.searching": "Hálózat keresése…",
   "discover.empty": "Nem található TV. Ellenőrizze, hogy be van kapcsolva és ugyanazon a hálózaton van.",
   "discover.ready": "Fejlesztői mód készen áll",
-  "discover.off": "Fejlesztői mód kikapcsolva"
+  "discover.off": "Fejlesztői mód kikapcsolva",
+  "field.downgradeAck": "Kikapcsoltam az automatikus frissítéseket a Nuvio TV-ben (régebbi verzió telepítése előtt szükséges).",
+  "notice.tizenSelfUpdate": "Ha a TV még a jelenlegi verziót futtatja, ez a Nuvio TV Installerrel végzett kézi frissítés egyszer szükséges az automatikus frissítések engedélyezéséhez. A későbbi normál frissítések közvetlenül a TV-n települnek; a telepítőre újra csak szerkezeti frissítésekhez vagy visszalépéshez lesz szükség.",
+  "notice.tizenDowngrade": "Régebbi verziót telepít? Először kapcsolja ki az automatikus frissítéseket a Nuvio TV-ben (Beállítások → Névjegy → Frissítések automatikus telepítése), és erősítse meg a telepítőben."
 }

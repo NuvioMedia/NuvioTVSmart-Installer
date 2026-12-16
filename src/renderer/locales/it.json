@@ -123,5 +123,8 @@
   "discover.searching": "Ricerca nella rete…",
   "discover.empty": "Nessuna TV trovata. Assicurati che sia accesa e sulla stessa rete.",
   "discover.ready": "Modalità sviluppatore pronta",
-  "discover.off": "Modalità sviluppatore disattivata"
+  "discover.off": "Modalità sviluppatore disattivata",
+  "field.downgradeAck": "Ho disattivato l'aggiornamento automatico in Nuvio TV (necessario prima di installare una versione precedente).",
+  "notice.tizenSelfUpdate": "Se sulla TV è ancora installata la versione attuale, questo aggiornamento manuale con Nuvio TV Installer serve una volta per attivare gli aggiornamenti automatici. Le prossime versioni ordinarie si aggiorneranno direttamente sulla TV; l'installer servirà ancora solo per aggiornamenti strutturali o downgrade.",
+  "notice.tizenDowngrade": "Stai installando una versione precedente? Disattiva prima l'aggiornamento automatico in Nuvio TV (Impostazioni → Informazioni → Installa automaticamente gli aggiornamenti) e confermalo nell'installer."
 }

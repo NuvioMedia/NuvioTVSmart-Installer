@@ -54,11 +54,20 @@ async function parseTizenPackageMetadata(zip) {
     if (!application) {
       throw new Error("config.xml does not contain tizen:application.");
     }
+    let selfUpdateMinShell = 0;
+    const updateFile = zip.files["update.json"];
+    if (updateFile && !updateFile.dir) {
+      try {
+        const parsed = JSON.parse(await updateFile.async("string"));
+        selfUpdateMinShell = Number(parsed && parsed.minShell) || 0;
+      } catch {}
+    }
     return {
       packageId: application.getAttribute("package") || "",
       appId: application.getAttribute("id") || "",
       version: doc.documentElement.getAttribute("version") || "",
       requiredVersion: application.getAttribute("required_version") || "",
+      selfUpdateMinShell: String(selfUpdateMinShell),
       extension: "wgt"
     };
   }

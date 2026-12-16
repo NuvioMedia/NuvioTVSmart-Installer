@@ -123,5 +123,8 @@
   "discover.searching": "正在搜索您的网络…",
   "discover.empty": "未找到电视。请确认电视已开启并连接到同一网络。",
   "discover.ready": "开发者模式已就绪",
-  "discover.off": "开发者模式未开启"
+  "discover.off": "开发者模式未开启",
+  "field.downgradeAck": "我已在 Nuvio TV 中关闭自动更新（安装旧版本前必须执行）。",
+  "notice.tizenSelfUpdate": "如果电视仍在使用当前版本，则需要通过 Nuvio TV Installer 进行一次手动更新以启用自动更新。之后的普通更新将直接在电视上安装；只有在结构性更新或降级时才需要再次使用安装器。",
+  "notice.tizenDowngrade": "正在安装旧版本？请先在 Nuvio TV 中关闭自动更新（设置 → 关于 → 自动安装更新），并在安装器中确认。"
 }

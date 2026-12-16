@@ -36,6 +36,8 @@ const btnResetLgDevMode = document.getElementById('btn-reset-lg-devmode');
 const customFields = document.getElementById('custom-fields');
 const samsungCertOptions = document.getElementById('samsung-cert-options');
 const autoGenerateCert = document.getElementById('autoGenerateCert');
+const downgradeFields = document.getElementById('downgrade-fields');
+const downgradeAck = document.getElementById('downgradeAck');
 const manualCertFields = document.getElementById('manual-cert-fields');
 const osNotice = document.getElementById('os-notice');
 const osNoticeText = document.getElementById('os-notice-text');
@@ -371,17 +373,18 @@ function setupInstallerUI() {
   const requiresSamsungSignIn = isSimple || autoGenerateCert.checked;
   const samsungDevModeNote = t("notice.samsung") + renderHostPcIpToggle();
   
+  const tizenUpdateNotice = `<br><br>${t("notice.tizenSelfUpdate")}<br><br><strong>${t("notice.label")}</strong> ${t("notice.tizenDowngrade")}`;
   if (isMulti) {
     if (requiresSamsungSignIn) {
-      osNoticeText.innerHTML = `<strong>${t("notice.label")}</strong> ${t("notice.multiSamsung")} ${samsungDevModeNote}`;
+      osNoticeText.innerHTML = `<strong>${t("notice.label")}</strong> ${t("notice.multiSamsung")} ${samsungDevModeNote}${tizenUpdateNotice}`;
     } else {
-      osNoticeText.innerHTML = `<strong>${t("notice.label")}</strong> ${t("notice.multiLg")} ${samsungDevModeNote}`;
+      osNoticeText.innerHTML = `<strong>${t("notice.label")}</strong> ${t("notice.multiLg")} ${samsungDevModeNote}${tizenUpdateNotice}`;
     }
   } else if (isSamsung) {
     if (requiresSamsungSignIn) {
-      osNoticeText.innerHTML = `<strong>${t("notice.label")}</strong> ${samsungDevModeNote} ${t("notice.requiresAccount")}`;
+      osNoticeText.innerHTML = `<strong>${t("notice.label")}</strong> ${samsungDevModeNote} ${t("notice.requiresAccount")}${tizenUpdateNotice}`;
     } else {
-      osNoticeText.innerHTML = `<strong>${t("notice.label")}</strong> ${samsungDevModeNote}`;
+      osNoticeText.innerHTML = `<strong>${t("notice.label")}</strong> ${samsungDevModeNote}${tizenUpdateNotice}`;
     }
   } else {
     osNoticeText.innerHTML = `<strong>${t("notice.label")}</strong> ${t("notice.lg")}`;
@@ -393,6 +396,7 @@ function setupInstallerUI() {
   customFields.classList.toggle('hidden', isSimple);
   
   // Custom Tizen options
+  downgradeFields.style.display = (isSamsung || isMulti) ? 'flex' : 'none';
   samsungCertOptions.classList.toggle('hidden', isSimple || !(isSamsung || isMulti));
   document.getElementById('btn-logs').classList.toggle('hidden', !(isSamsung || isLg));
   if (isLg || isMulti) refreshLgDevModeStatuses();
@@ -454,6 +458,7 @@ window.installer?.onLog((payload) => {
   if (payload.type === 'error' || payload.type === 'stderr') type = 'error';
   if (payload.type === 'success') type = 'success';
   if (payload.type === 'command') type = 'command';
+  if (payload.type === 'warning') type = 'warning';
   appendLog(payload.text, type);
 });
 
@@ -545,6 +550,7 @@ async function runAction(action) {
     lgPassphrase,
     packagePath,
     releaseId,
+    downgradeAcknowledged: Boolean(downgradeAck?.checked),
     samsungCert: {
       auto: autoGenerateCert.checked,
       authorPath: authorCertPathInput.value,

@@ -123,5 +123,8 @@
   "discover.searching": "Søker på nettverket ditt…",
   "discover.empty": "Ingen TV funnet. Kontroller at TV-en er på og på samme nettverk.",
   "discover.ready": "Utviklermodus er klar",
-  "discover.off": "Utviklermodus er av"
+  "discover.off": "Utviklermodus er av",
+  "field.downgradeAck": "Jeg har slått av automatiske oppdateringer i Nuvio TV (kreves før installasjon av en eldre versjon).",
+  "notice.tizenSelfUpdate": "Hvis TV-en fortsatt har gjeldende versjon, er denne manuelle oppdateringen med Nuvio TV Installer nødvendig én gang for å aktivere automatiske oppdateringer. Fremtidige vanlige oppdateringer installeres direkte på TV-en; installeren trengs igjen bare for strukturelle oppdateringer eller nedgraderinger.",
+  "notice.tizenDowngrade": "Installerer du en eldre versjon? Slå først av automatiske oppdateringer i Nuvio TV (Innstillinger → Om → Installer oppdateringer automatisk) og bekreft det i installeren."
 }

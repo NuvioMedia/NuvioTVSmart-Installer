@@ -123,5 +123,8 @@
   "discover.searching": "Prohledávání sítě…",
   "discover.empty": "Televize nebyla nalezena. Zkontrolujte, že je zapnutá a ve stejné síti.",
   "discover.ready": "Vývojářský režim je připraven",
-  "discover.off": "Vývojářský režim je vypnutý"
+  "discover.off": "Vývojářský režim je vypnutý",
+  "field.downgradeAck": "Vypnul/a jsem automatické aktualizace v Nuvio TV (nutné před instalací starší verze).",
+  "notice.tizenSelfUpdate": "Pokud má televize stále aktuální verzi, je tato ruční aktualizace přes Nuvio TV Installer potřeba jednou pro zapnutí automatických aktualizací. Další běžné aktualizace se nainstalují přímo v televizi; instalátor bude znovu potřeba jen pro strukturální aktualizace nebo downgrade.",
+  "notice.tizenDowngrade": "Instalujete starší verzi? Nejprve vypněte automatické aktualizace v Nuvio TV (Nastavení → O aplikaci → Instalovat aktualizace automaticky) a potvrďte to v instalátoru."
 }

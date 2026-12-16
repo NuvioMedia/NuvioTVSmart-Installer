@@ -123,5 +123,8 @@
   "discover.searching": "Đang tìm trong mạng của bạn…",
   "discover.empty": "Không tìm thấy TV. Hãy chắc chắn TV đang bật và ở cùng mạng.",
   "discover.ready": "Chế độ nhà phát triển đã sẵn sàng",
-  "discover.off": "Chế độ nhà phát triển đang tắt"
+  "discover.off": "Chế độ nhà phát triển đang tắt",
+  "field.downgradeAck": "Tôi đã tắt cập nhật tự động trong Nuvio TV (bắt buộc trước khi cài phiên bản cũ hơn).",
+  "notice.tizenSelfUpdate": "Nếu TV vẫn đang dùng phiên bản hiện tại, lần cập nhật thủ công này bằng Nuvio TV Installer là cần thiết một lần để bật cập nhật tự động. Các bản cập nhật thông thường sau này sẽ được cài trực tiếp trên TV; trình cài đặt sẽ chỉ cần lại cho các cập nhật cấu trúc hoặc hạ cấp.",
+  "notice.tizenDowngrade": "Đang cài phiên bản cũ hơn? Hãy tắt cập nhật tự động trong Nuvio TV trước (Cài đặt → Giới thiệu → Tự động cài đặt cập nhật) và xác nhận trong trình cài đặt."
 }
