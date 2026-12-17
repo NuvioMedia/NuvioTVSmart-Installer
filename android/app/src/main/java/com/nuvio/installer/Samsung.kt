@@ -27,7 +27,9 @@ class Samsung(
 
         /** Only the text files the validators read cross into the WebView. */
         val INSPECTED_FILES = setOf("config.xml", "tizen-manifest.xml", "main.js", "index.html",
-            "update.json", "services/tizen/enginefs-service.js", "services/tizen/plugin-service.js")
+            "update.json", "services/tizen/enginefs-service.js", "services/tizen/plugin-service.js",
+            // Since 1.6.2 the .js files only load these bundles, which hold the code the core checks.
+            "services/tizen/enginefs-service.cjs", "services/tizen/plugin-service.cjs")
 
         val DUID_PATTERN = Regex("""^[A-Za-z0-9]{10,64}$""")
 
