@@ -126,5 +126,10 @@
   "discover.off": "Vývojářský režim je vypnutý",
   "field.downgradeAck": "Vypnul/a jsem automatické aktualizace v Nuvio TV (nutné před instalací starší verze).",
   "notice.tizenSelfUpdate": "Pokud má televize stále aktuální verzi, je tato ruční aktualizace přes Nuvio TV Installer potřeba jednou pro zapnutí automatických aktualizací. Další běžné aktualizace se nainstalují přímo v televizi; instalátor bude znovu potřeba jen pro strukturální aktualizace nebo downgrade.",
-  "notice.tizenDowngrade": "Instalujete starší verzi? Nejprve vypněte automatické aktualizace v Nuvio TV (Nastavení → O aplikaci → Instalovat aktualizace automaticky) a potvrďte to v instalátoru."
+  "notice.tizenDowngrade": "Instalujete starší verzi? Nejprve vypněte automatické aktualizace v Nuvio TV (Nastavení → O aplikaci → Instalovat aktualizace automaticky) a potvrďte to v instalátoru.",
+  "update.available": "Je k dispozici Nuvio TV Installer {{version}}.",
+  "update.action": "Aktualizovat",
+  "update.downloading": "Stahování aktualizace…",
+  "update.permission": "Povolte této aplikaci instalovat aplikace a znovu klepněte na Aktualizovat.",
+  "update.failed": "Aktualizace se nezdařila. Stáhněte ji ze stránky vydání."
 }

@@ -126,5 +126,10 @@
   "discover.off": "開発者モードがオフです",
   "field.downgradeAck": "Nuvio TV の自動更新をオフにしました（古いバージョンをインストールする前に必要です）。",
   "notice.tizenSelfUpdate": "テレビに現在のバージョンが残っている場合、自動更新を有効にするために Nuvio TV Installer での手動更新が一度必要です。今後の通常の更新はテレビに直接インストールされます。インストーラーが再び必要になるのは、構造的な更新やダウングレードのときだけです。",
-  "notice.tizenDowngrade": "古いバージョンをインストールしますか？先に Nuvio TV で自動更新をオフにし（設定 → 情報 → 更新を自動インストール）、インストーラーで確認してください。"
+  "notice.tizenDowngrade": "古いバージョンをインストールしますか？先に Nuvio TV で自動更新をオフにし（設定 → 情報 → 更新を自動インストール）、インストーラーで確認してください。",
+  "update.available": "Nuvio TV Installer {{version}} が利用可能です。",
+  "update.action": "アップデート",
+  "update.downloading": "アップデートをダウンロード中…",
+  "update.permission": "このアプリにアプリのインストールを許可してから、もう一度アップデートをタップしてください。",
+  "update.failed": "アップデートに失敗しました。リリースページからダウンロードしてください。"
 }

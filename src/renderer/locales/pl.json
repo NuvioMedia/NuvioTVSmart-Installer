@@ -126,5 +126,10 @@
   "discover.off": "Tryb programisty wyłączony",
   "field.downgradeAck": "Wyłączyłem/wyłączyłam automatyczne aktualizacje w Nuvio TV (wymagane przed instalacją starszej wersji).",
   "notice.tizenSelfUpdate": "Jeśli telewizor nadal ma bieżącą wersję, ta ręczna aktualizacja przez Nuvio TV Installer jest potrzebna raz, aby włączyć automatyczne aktualizacje. Kolejne zwykłe aktualizacje zainstalują się bezpośrednio na telewizorze; instalator będzie znów potrzebny tylko do aktualizacji strukturalnych lub obniżenia wersji.",
-  "notice.tizenDowngrade": "Instalujesz starszą wersję? Najpierw wyłącz automatyczne aktualizacje w Nuvio TV (Ustawienia → Informacje → Instaluj aktualizacje automatycznie) i potwierdź to w instalatorze."
+  "notice.tizenDowngrade": "Instalujesz starszą wersję? Najpierw wyłącz automatyczne aktualizacje w Nuvio TV (Ustawienia → Informacje → Instaluj aktualizacje automatycznie) i potwierdź to w instalatorze.",
+  "update.available": "Dostępny jest Nuvio TV Installer {{version}}.",
+  "update.action": "Aktualizuj",
+  "update.downloading": "Pobieranie aktualizacji…",
+  "update.permission": "Zezwól tej aplikacji na instalowanie aplikacji, a następnie ponownie stuknij Aktualizuj.",
+  "update.failed": "Aktualizacja nie powiodła się. Pobierz ją ze strony wydania."
 }

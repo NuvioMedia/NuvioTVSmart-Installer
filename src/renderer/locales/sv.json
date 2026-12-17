@@ -126,5 +126,10 @@
   "discover.off": "Utvecklarläget är av",
   "field.downgradeAck": "Jag har stängt av automatiska uppdateringar i Nuvio TV (krävs innan en äldre version installeras).",
   "notice.tizenSelfUpdate": "Om TV:n fortfarande har den nuvarande versionen krävs den här manuella uppdateringen med Nuvio TV Installer en gång för att aktivera automatiska uppdateringar. Framtida vanliga uppdateringar installeras direkt på TV:n; installationsprogrammet behövs igen bara för strukturella uppdateringar eller nedgraderingar.",
-  "notice.tizenDowngrade": "Installerar du en äldre version? Stäng först av automatiska uppdateringar i Nuvio TV (Inställningar → Om → Installera uppdateringar automatiskt) och bekräfta det i installationsprogrammet."
+  "notice.tizenDowngrade": "Installerar du en äldre version? Stäng först av automatiska uppdateringar i Nuvio TV (Inställningar → Om → Installera uppdateringar automatiskt) och bekräfta det i installationsprogrammet.",
+  "update.available": "Nuvio TV Installer {{version}} finns tillgänglig.",
+  "update.action": "Uppdatera",
+  "update.downloading": "Hämtar uppdateringen…",
+  "update.permission": "Tillåt den här appen att installera appar och tryck sedan på Uppdatera igen.",
+  "update.failed": "Uppdateringen misslyckades. Hämta den från versionssidan."
 }

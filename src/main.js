@@ -81,9 +81,23 @@ function createWindow() {
   win.loadFile(path.join(__dirname, "renderer", "index.html"));
 }
 
+// electron-updater installs only the Windows NSIS build and the Linux AppImage; the unsigned
+// macOS build cannot be replaced in place, so there the renderer opens the release page.
+let autoUpdater = null;
+let selfUpdateReady = false;
+
+function startSelfUpdate() {
+  if (!app.isPackaged || !(isWindows || (process.platform === "linux" && process.env.APPIMAGE))) return;
+  ({ autoUpdater } = require("electron-updater"));
+  autoUpdater.on("update-downloaded", () => { selfUpdateReady = true; });
+  autoUpdater.on("error", () => {});
+  autoUpdater.checkForUpdatesAndNotify().catch(() => {});
+}
+
 app.whenReady().then(async () => {
   await migrateLegacySamsungCertificateStore();
   createWindow();
+  startSelfUpdate();
 });
 
 app.on("window-all-closed", () => {
@@ -3012,8 +3026,20 @@ ipcMain.handle("installer:getConfig", async () => ({
   webosAppId: config.webos.appId,
   tizenAppId: config.tizen.appId,
   platform: os.platform(),
-  localIps: getLocalIPv4Addresses()
+  localIps: getLocalIPv4Addresses(),
+  appVersion: app.getVersion(),
+  installerRepo: config.installerRepo
 }));
+
+ipcMain.handle("installer:updateSelf", async () => {
+  if (selfUpdateReady) {
+    setImmediate(() => autoUpdater.quitAndInstall());
+    return { ok: true, restarting: true };
+  }
+  if (autoUpdater) return { ok: true, downloading: true };
+  await shell.openExternal(`https://github.com/${config.installerRepo}/releases/latest`);
+  return { ok: true, opened: true };
+});
 
 ipcMain.handle("installer:getRecentReleases", async (_event, platform) => getRecentReleases(platform));
 

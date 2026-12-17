@@ -14,5 +14,6 @@ contextBridge.exposeInMainWorld("installer", {
   startLgLogs: (ip, deviceName) => ipcRenderer.invoke("installer:startLgLogs", ip, deviceName),
   saveText: (text, defaultName) => ipcRenderer.invoke("installer:saveText", text, defaultName),
   copyText: (text) => ipcRenderer.invoke("installer:copyText", text),
-  selectFile: () => ipcRenderer.invoke("installer:selectFile")
+  selectFile: () => ipcRenderer.invoke("installer:selectFile"),
+  updateSelf: (release) => ipcRenderer.invoke("installer:updateSelf", release)
 });

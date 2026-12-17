@@ -126,5 +126,10 @@
   "discover.off": "Mode Pengembang nonaktif",
   "field.downgradeAck": "Saya sudah menonaktifkan pembaruan otomatis di Nuvio TV (diperlukan sebelum memasang versi lama).",
   "notice.tizenSelfUpdate": "Jika TV masih memakai versi saat ini, pembaruan manual dengan Nuvio TV Installer ini diperlukan sekali untuk mengaktifkan pembaruan otomatis. Pembaruan biasa berikutnya akan dipasang langsung di TV; installer hanya diperlukan lagi untuk pembaruan struktural atau downgrade.",
-  "notice.tizenDowngrade": "Memasang versi lama? Nonaktifkan dulu pembaruan otomatis di Nuvio TV (Pengaturan → Tentang → Pasang pembaruan secara otomatis) dan konfirmasi di installer."
+  "notice.tizenDowngrade": "Memasang versi lama? Nonaktifkan dulu pembaruan otomatis di Nuvio TV (Pengaturan → Tentang → Pasang pembaruan secara otomatis) dan konfirmasi di installer.",
+  "update.available": "Nuvio TV Installer {{version}} tersedia.",
+  "update.action": "Perbarui",
+  "update.downloading": "Mengunduh pembaruan…",
+  "update.permission": "Izinkan aplikasi ini menginstal aplikasi, lalu ketuk Perbarui lagi.",
+  "update.failed": "Pembaruan gagal. Unduh dari halaman rilis."
 }

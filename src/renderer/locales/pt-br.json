@@ -126,5 +126,10 @@
   "discover.off": "Modo desenvolvedor desativado",
   "field.downgradeAck": "Desativei as atualizações automáticas no Nuvio TV (necessário antes de instalar uma versão anterior).",
   "notice.tizenSelfUpdate": "Se a TV ainda estiver na versão atual, esta atualização manual com o Nuvio TV Installer é necessária uma vez para ativar as atualizações automáticas. As próximas atualizações comuns serão instaladas diretamente na TV; o instalador só será necessário novamente para atualizações estruturais ou downgrades.",
-  "notice.tizenDowngrade": "Instalando uma versão anterior? Desative primeiro as atualizações automáticas no Nuvio TV (Configurações → Sobre → Instalar atualizações automaticamente) e confirme no instalador."
+  "notice.tizenDowngrade": "Instalando uma versão anterior? Desative primeiro as atualizações automáticas no Nuvio TV (Configurações → Sobre → Instalar atualizações automaticamente) e confirme no instalador.",
+  "update.available": "Nuvio TV Installer {{version}} está disponível.",
+  "update.action": "Atualizar",
+  "update.downloading": "Baixando a atualização…",
+  "update.permission": "Permita que este app instale apps e toque em Atualizar novamente.",
+  "update.failed": "A atualização falhou. Baixe-a na página da versão."
 }

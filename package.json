@@ -1,6 +1,6 @@
 {
   "name": "nuvio-tv-installer",
-  "version": "0.1.0",
+  "version": "2.0.0",
   "private": true,
   "description": "Desktop installer for Nuvio TV webOS and Samsung Tizen builds.",
   "author": "NuvioMedia",
@@ -29,6 +29,7 @@
     "@webos-tools/cli": "^3.2.4",
     "@xmldom/xmldom": "^0.8.10",
     "adbhost": "^0.0.2",
+    "electron-updater": "^6.8.11",
     "jszip": "^3.10.1",
     "node-forge": "^1.3.1",
     "tizen": "https://github.com/reisxd/tizen.js/tarball/main"
@@ -57,15 +58,12 @@
       "icon": "icon.ico",
       "target": [
         {
-          "target": "portable",
+          "target": "nsis",
           "arch": [
             "x64"
           ]
         }
       ]
-    },
-    "portable": {
-      "artifactName": "NuvioTVSmart-Installer-${version}-Windows.${ext}"
     },
     "mac": {
       "icon": "icon.icns",
@@ -91,7 +89,17 @@
       ]
     },
     "appImage": {
-      "artifactName": "NuvioTVSmart-Installer-${version}-Linux.${ext}"
+      "artifactName": "NuvioTVSmart-Installer-Linux-${version}.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "NuvioMedia",
+        "repo": "NuvioTVSmart-Installer"
+      }
+    ],
+    "nsis": {
+      "artifactName": "NuvioTVSmart-Installer-Windows-${version}.${ext}"
     }
   }
 }

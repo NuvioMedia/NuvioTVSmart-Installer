@@ -2,3 +2,4 @@ node_modules/
 dist/
 .home/
 .electron-gyp/
+__pycache__/
