@@ -126,5 +126,10 @@
   "discover.off": "Geliştirici Modu kapalı",
   "field.downgradeAck": "Nuvio TV'de otomatik güncellemeleri kapattım (daha eski bir sürümü yüklemeden önce gerekir).",
   "notice.tizenSelfUpdate": "TV'de hâlâ mevcut sürüm varsa, otomatik güncellemeleri etkinleştirmek için Nuvio TV Installer ile bu manuel güncelleme bir kez gereklidir. Sonraki normal güncellemeler doğrudan TV'ye yüklenecek; yükleyici yalnızca yapısal güncellemeler veya sürüm düşürme için yeniden gerekli olacak.",
-  "notice.tizenDowngrade": "Daha eski bir sürüm mü yüklüyorsunuz? Önce Nuvio TV'de otomatik güncellemeleri kapatın (Ayarlar → Hakkında → Güncellemeleri otomatik yükle) ve yükleyicide onaylayın."
+  "notice.tizenDowngrade": "Daha eski bir sürüm mü yüklüyorsunuz? Önce Nuvio TV'de otomatik güncellemeleri kapatın (Ayarlar → Hakkında → Güncellemeleri otomatik yükle) ve yükleyicide onaylayın.",
+  "update.available": "Nuvio TV Installer {{version}} kullanılabilir.",
+  "update.action": "Güncelle",
+  "update.downloading": "Güncelleme indiriliyor…",
+  "update.permission": "Bu uygulamanın uygulama yüklemesine izin verin, ardından tekrar Güncelle'ye dokunun.",
+  "update.failed": "Güncelleme başarısız oldu. Sürüm sayfasından indirin."
 }

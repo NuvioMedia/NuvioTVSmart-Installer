@@ -16,11 +16,23 @@
 
 Download a packaged build from the [installer releases](https://github.com/NuvioMedia/NuvioTVSmart-Installer/releases):
 
-- Windows portable executable
+- Windows installer (`NuvioTVSmart-Installer-Windows-<version>.exe`)
 - macOS application
 - Linux AppImage
 - iOS/iPadOS app (`NuvioTVSmart-Installer-iOS-<version>.ipa`, unsigned)
 - Android app (`NuvioTVSmart-Installer-Android-<version>.apk`)
+
+Every [Nuvio TV release](https://github.com/NuvioMedia/NuvioTVSmart/releases/latest) also carries the latest installer.
+
+### Versions and updates
+
+The installer has its own version, the `version` in `package.json`, independent of Nuvio TV. Raising it on `main` publishes that version: the `Release Installer` workflow builds every platform and creates the release with notes from the commits and pull requests since the previous version, as Nuvio TV does. Within the hour the files also replace the installer of the latest Nuvio TV release. A version is never rebuilt under the same number.
+
+At start the installer checks the latest installer release and shows a banner when it is newer:
+
+- Windows and Linux download it in the background and install it on restart, or at once with `Update`.
+- Android downloads the APK and asks Android to install it. The first time, allow the installer to install apps.
+- macOS and iOS open the release page. On iOS, AltStore and SideStore also offer the update from the source below.
 
 ### iPhone and iPad
 

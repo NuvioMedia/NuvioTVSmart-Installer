@@ -128,7 +128,12 @@ window.NUVIO_LOCALES = {
     "platform.samsung": "Samsung",
     "subtitle.custom": "يُستخدم حزمة محلية مخصصة.",
     "subtitle.simple": "اختر أحد أحدث إصدارات GitHub وثبّته.",
-    "title.multiOs": "تثبيت على عدة أنظمة"
+    "title.multiOs": "تثبيت على عدة أنظمة",
+    "update.action": "تحديث",
+    "update.available": "يتوفر Nuvio TV Installer {{version}}.",
+    "update.downloading": "جارٍ تنزيل التحديث…",
+    "update.failed": "فشل التحديث. نزّله من صفحة الإصدار.",
+    "update.permission": "اسمح لهذا التطبيق بتثبيت التطبيقات، ثم انقر على تحديث مرة أخرى."
   },
   "bg": {
     "action.install": "инсталиране",
@@ -258,7 +263,12 @@ window.NUVIO_LOCALES = {
     "platform.samsung": "Samsung",
     "subtitle.custom": "Използва се собствен локален пакет.",
     "subtitle.simple": "Изберете и инсталирайте едно от последните издания в GitHub.",
-    "title.multiOs": "Инсталиране на няколко ОС"
+    "title.multiOs": "Инсталиране на няколко ОС",
+    "update.action": "Актуализирай",
+    "update.available": "Наличен е Nuvio TV Installer {{version}}.",
+    "update.downloading": "Изтегляне на актуализацията…",
+    "update.failed": "Актуализацията не бе успешна. Изтеглете я от страницата на изданието.",
+    "update.permission": "Разрешете на това приложение да инсталира приложения, след това докоснете Актуализирай отново."
   },
   "bn": {
     "action.install": "ইনস্টলেশন",
@@ -388,7 +398,12 @@ window.NUVIO_LOCALES = {
     "platform.samsung": "Samsung",
     "subtitle.custom": "কাস্টম লোকাল প্যাকেজ ব্যবহার হচ্ছে।",
     "subtitle.simple": "সর্বশেষ GitHub releases-এর একটি বেছে নিয়ে ইনস্টল করুন।",
-    "title.multiOs": "মাল্টি-OS ইনস্টলেশন"
+    "title.multiOs": "মাল্টি-OS ইনস্টলেশন",
+    "update.action": "আপডেট",
+    "update.available": "Nuvio TV Installer {{version}} উপলব্ধ।",
+    "update.downloading": "আপডেট ডাউনলোড হচ্ছে…",
+    "update.failed": "আপডেট ব্যর্থ হয়েছে। রিলিজ পেজ থেকে ডাউনলোড করুন।",
+    "update.permission": "এই অ্যাপকে অ্যাপ ইনস্টল করার অনুমতি দিন, তারপর আবার আপডেট চাপুন।"
   },
   "bs": {
     "action.install": "instalacija",
@@ -518,7 +533,12 @@ window.NUVIO_LOCALES = {
     "platform.samsung": "Samsung",
     "subtitle.custom": "Koristi se prilagođeni lokalni paket.",
     "subtitle.simple": "Odaberite i instalirajte jedno od najnovijih GitHub izdanja.",
-    "title.multiOs": "Instalacija na više OS-a"
+    "title.multiOs": "Instalacija na više OS-a",
+    "update.action": "Ažuriraj",
+    "update.available": "Dostupan je Nuvio TV Installer {{version}}.",
+    "update.downloading": "Preuzimanje ažuriranja…",
+    "update.failed": "Ažuriranje nije uspjelo. Preuzmite ga sa stranice izdanja.",
+    "update.permission": "Dozvolite ovoj aplikaciji instaliranje aplikacija, zatim ponovo dodirnite Ažuriraj."
   },
   "cs": {
     "action.install": "instalace",
@@ -648,7 +668,12 @@ window.NUVIO_LOCALES = {
     "platform.samsung": "Samsung",
     "subtitle.custom": "Používá se vlastní místní balíček.",
     "subtitle.simple": "Vyberte a nainstalujte jedno z nejnovějších vydání z GitHubu.",
-    "title.multiOs": "Instalace do více OS"
+    "title.multiOs": "Instalace do více OS",
+    "update.action": "Aktualizovat",
+    "update.available": "Je k dispozici Nuvio TV Installer {{version}}.",
+    "update.downloading": "Stahování aktualizace…",
+    "update.failed": "Aktualizace se nezdařila. Stáhněte ji ze stránky vydání.",
+    "update.permission": "Povolte této aplikaci instalovat aplikace a znovu klepněte na Aktualizovat."
   },
   "da": {
     "action.install": "installation",
@@ -778,7 +803,12 @@ window.NUVIO_LOCALES = {
     "platform.samsung": "Samsung",
     "subtitle.custom": "Tilpasset lokal pakke bruges.",
     "subtitle.simple": "Vælg og installer en af de nyeste GitHub-releases.",
-    "title.multiOs": "Multi-OS-installation"
+    "title.multiOs": "Multi-OS-installation",
+    "update.action": "Opdater",
+    "update.available": "Nuvio TV Installer {{version}} er tilgængelig.",
+    "update.downloading": "Henter opdateringen…",
+    "update.failed": "Opdateringen mislykkedes. Hent den fra udgivelsessiden.",
+    "update.permission": "Tillad denne app at installere apps, og tryk derefter på Opdater igen."
   },
   "de": {
     "action.install": "Installation",
@@ -908,7 +938,12 @@ window.NUVIO_LOCALES = {
     "platform.samsung": "Samsung",
     "subtitle.custom": "Benutzerdefiniertes lokales Paket wird verwendet.",
     "subtitle.simple": "Eine der neuesten GitHub-Releases auswählen und installieren.",
-    "title.multiOs": "Multi-OS-Installation"
+    "title.multiOs": "Multi-OS-Installation",
+    "update.action": "Aktualisieren",
+    "update.available": "Nuvio TV Installer {{version}} ist verfügbar.",
+    "update.downloading": "Update wird heruntergeladen…",
+    "update.failed": "Das Update ist fehlgeschlagen. Lade es von der Release-Seite herunter.",
+    "update.permission": "Erlaube dieser App, Apps zu installieren, und tippe dann erneut auf Aktualisieren."
   },
   "el": {
     "action.install": "εγκατάσταση",
@@ -1038,7 +1073,12 @@ window.NUVIO_LOCALES = {
     "platform.samsung": "Samsung",
     "subtitle.custom": "Χρήση προσαρμοσμένου τοπικού πακέτου.",
     "subtitle.simple": "Επιλέξτε και εγκαταστήστε μία από τις τελευταίες εκδόσεις του GitHub.",
-    "title.multiOs": "Εγκατάσταση σε πολλά λειτουργικά"
+    "title.multiOs": "Εγκατάσταση σε πολλά λειτουργικά",
+    "update.action": "Ενημέρωση",
+    "update.available": "Είναι διαθέσιμο το Nuvio TV Installer {{version}}.",
+    "update.downloading": "Λήψη της ενημέρωσης…",
+    "update.failed": "Η ενημέρωση απέτυχε. Κατεβάστε την από τη σελίδα της έκδοσης.",
+    "update.permission": "Επιτρέψτε σε αυτή την εφαρμογή να εγκαθιστά εφαρμογές και πατήστε ξανά Ενημέρωση."
   },
   "en": {
     "action.install": "install",
@@ -1168,7 +1208,12 @@ window.NUVIO_LOCALES = {
     "platform.samsung": "Samsung",
     "subtitle.custom": "Using custom local package.",
     "subtitle.simple": "Choose and install one of the latest GitHub releases.",
-    "title.multiOs": "Multi-OS Installation"
+    "title.multiOs": "Multi-OS Installation",
+    "update.action": "Update",
+    "update.available": "Nuvio TV Installer {{version}} is available.",
+    "update.downloading": "Downloading the update…",
+    "update.failed": "The update failed. Download it from the release page.",
+    "update.permission": "Allow this app to install apps, then tap Update again."
   },
   "es": {
     "action.install": "instalación",
@@ -1298,7 +1343,12 @@ window.NUVIO_LOCALES = {
     "platform.samsung": "Samsung",
     "subtitle.custom": "Usando un paquete local personalizado.",
     "subtitle.simple": "Elige e instala una de las últimas releases de GitHub.",
-    "title.multiOs": "Instalación multi-OS"
+    "title.multiOs": "Instalación multi-OS",
+    "update.action": "Actualizar",
+    "update.available": "Nuvio TV Installer {{version}} está disponible.",
+    "update.downloading": "Descargando la actualización…",
+    "update.failed": "La actualización ha fallado. Descárgala desde la página de la versión.",
+    "update.permission": "Permite que esta app instale apps y vuelve a tocar Actualizar."
   },
   "es-419": {
     "action.install": "instalación",
@@ -1428,7 +1478,12 @@ window.NUVIO_LOCALES = {
     "platform.samsung": "Samsung",
     "subtitle.custom": "Usando un paquete local personalizado.",
     "subtitle.simple": "Selecciona e instala una de las últimas releases de GitHub.",
-    "title.multiOs": "Instalación multi-OS"
+    "title.multiOs": "Instalación multi-OS",
+    "update.action": "Actualizar",
+    "update.available": "Nuvio TV Installer {{version}} está disponible.",
+    "update.downloading": "Descargando la actualización…",
+    "update.failed": "La actualización falló. Descárgala desde la página de la versión.",
+    "update.permission": "Permite que esta app instale apps y vuelve a tocar Actualizar."
   },
   "fr": {
     "action.install": "Installation",
@@ -1558,7 +1613,12 @@ window.NUVIO_LOCALES = {
     "platform.samsung": "Samsung",
     "subtitle.custom": "Utilisation d'un paquet local personnalisé.",
     "subtitle.simple": "Choisissez et installez l'une des dernières releases GitHub.",
-    "title.multiOs": "Installation multi-OS"
+    "title.multiOs": "Installation multi-OS",
+    "update.action": "Mettre à jour",
+    "update.available": "Nuvio TV Installer {{version}} est disponible.",
+    "update.downloading": "Téléchargement de la mise à jour…",
+    "update.failed": "La mise à jour a échoué. Téléchargez-la depuis la page de la version.",
+    "update.permission": "Autorisez cette app à installer des apps, puis touchez à nouveau Mettre à jour."
   },
   "he": {
     "action.install": "התקנה",
@@ -1688,7 +1748,12 @@ window.NUVIO_LOCALES = {
     "platform.samsung": "Samsung",
     "subtitle.custom": "נעשה שימוש בחבילה מקומית מותאמת.",
     "subtitle.simple": "בחרו והתקינו אחת מהגרסאות העדכניות ב-GitHub.",
-    "title.multiOs": "התקנה על מספר מערכות הפעלה"
+    "title.multiOs": "התקנה על מספר מערכות הפעלה",
+    "update.action": "עדכון",
+    "update.available": "Nuvio TV Installer {{version}} זמין.",
+    "update.downloading": "מוריד את העדכון…",
+    "update.failed": "העדכון נכשל. הורד אותו מדף הגרסה.",
+    "update.permission": "אפשר לאפליקציה הזו להתקין אפליקציות ואז הקש שוב על עדכון."
   },
   "hi": {
     "action.install": "इंस्टॉलेशन",
@@ -1818,7 +1883,12 @@ window.NUVIO_LOCALES = {
     "platform.samsung": "Samsung",
     "subtitle.custom": "कस्टम लोकल पैकेज इस्तेमाल हो रहा है।",
     "subtitle.simple": "नवीनतम GitHub releases में से एक चुनें और इंस्टॉल करें।",
-    "title.multiOs": "मल्टी-OS इंस्टॉलेशन"
+    "title.multiOs": "मल्टी-OS इंस्टॉलेशन",
+    "update.action": "अपडेट करें",
+    "update.available": "Nuvio TV Installer {{version}} उपलब्ध है।",
+    "update.downloading": "अपडेट डाउनलोड हो रहा है…",
+    "update.failed": "अपडेट विफल रहा। इसे रिलीज़ पेज से डाउनलोड करें।",
+    "update.permission": "इस ऐप को ऐप इंस्टॉल करने की अनुमति दें, फिर से अपडेट करें पर टैप करें।"
   },
   "hr": {
     "action.install": "instalacija",
@@ -1948,7 +2018,12 @@ window.NUVIO_LOCALES = {
     "platform.samsung": "Samsung",
     "subtitle.custom": "Koristi se prilagođeni lokalni paket.",
     "subtitle.simple": "Odaberite i instalirajte jedno od najnovijih GitHub izdanja.",
-    "title.multiOs": "Instalacija na više OS-a"
+    "title.multiOs": "Instalacija na više OS-a",
+    "update.action": "Ažuriraj",
+    "update.available": "Dostupan je Nuvio TV Installer {{version}}.",
+    "update.downloading": "Preuzimanje ažuriranja…",
+    "update.failed": "Ažuriranje nije uspjelo. Preuzmite ga sa stranice izdanja.",
+    "update.permission": "Dopustite ovoj aplikaciji instaliranje aplikacija, zatim ponovno dodirnite Ažuriraj."
   },
   "hu": {
     "action.install": "telepítés",
@@ -2078,7 +2153,12 @@ window.NUVIO_LOCALES = {
     "platform.samsung": "Samsung",
     "subtitle.custom": "Egyéni helyi csomag használata.",
     "subtitle.simple": "Válasszon és telepítsen egyet a legújabb GitHub-kiadások közül.",
-    "title.multiOs": "Több OS-es telepítés"
+    "title.multiOs": "Több OS-es telepítés",
+    "update.action": "Frissítés",
+    "update.available": "Elérhető a Nuvio TV Installer {{version}}.",
+    "update.downloading": "A frissítés letöltése…",
+    "update.failed": "A frissítés nem sikerült. Töltsd le a kiadás oldaláról.",
+    "update.permission": "Engedélyezd, hogy ez az alkalmazás alkalmazásokat telepítsen, majd koppints újra a Frissítésre."
   },
   "id": {
     "action.install": "pemasangan",
@@ -2208,7 +2288,12 @@ window.NUVIO_LOCALES = {
     "platform.samsung": "Samsung",
     "subtitle.custom": "Memakai paket lokal kustom.",
     "subtitle.simple": "Pilih dan pasang salah satu GitHub releases terbaru.",
-    "title.multiOs": "Pemasangan Multi-OS"
+    "title.multiOs": "Pemasangan Multi-OS",
+    "update.action": "Perbarui",
+    "update.available": "Nuvio TV Installer {{version}} tersedia.",
+    "update.downloading": "Mengunduh pembaruan…",
+    "update.failed": "Pembaruan gagal. Unduh dari halaman rilis.",
+    "update.permission": "Izinkan aplikasi ini menginstal aplikasi, lalu ketuk Perbarui lagi."
   },
   "it": {
     "action.install": "installazione",
@@ -2338,7 +2423,12 @@ window.NUVIO_LOCALES = {
     "platform.samsung": "Samsung",
     "subtitle.custom": "Pacchetto locale personalizzato.",
     "subtitle.simple": "Scegli e installa una delle ultime release di GitHub.",
-    "title.multiOs": "Installazione multi-OS"
+    "title.multiOs": "Installazione multi-OS",
+    "update.action": "Aggiorna",
+    "update.available": "È disponibile Nuvio TV Installer {{version}}.",
+    "update.downloading": "Download dell'aggiornamento…",
+    "update.failed": "Aggiornamento non riuscito. Scaricalo dalla pagina della release.",
+    "update.permission": "Consenti a questa app di installare app, poi tocca di nuovo Aggiorna."
   },
   "ja": {
     "action.install": "インストール",
@@ -2468,7 +2558,12 @@ window.NUVIO_LOCALES = {
     "platform.samsung": "Samsung",
     "subtitle.custom": "カスタムのローカルパッケージを使用しています。",
     "subtitle.simple": "最新のGitHub releasesから1つ選んでインストールします。",
-    "title.multiOs": "マルチOSインストール"
+    "title.multiOs": "マルチOSインストール",
+    "update.action": "アップデート",
+    "update.available": "Nuvio TV Installer {{version}} が利用可能です。",
+    "update.downloading": "アップデートをダウンロード中…",
+    "update.failed": "アップデートに失敗しました。リリースページからダウンロードしてください。",
+    "update.permission": "このアプリにアプリのインストールを許可してから、もう一度アップデートをタップしてください。"
   },
   "lt": {
     "action.install": "diegimas",
@@ -2598,7 +2693,12 @@ window.NUVIO_LOCALES = {
     "platform.samsung": "Samsung",
     "subtitle.custom": "Naudojamas savas vietinis paketas.",
     "subtitle.simple": "Pasirinkite ir įdiekite vieną iš naujausių GitHub leidimų.",
-    "title.multiOs": "Kelių OS diegimas"
+    "title.multiOs": "Kelių OS diegimas",
+    "update.action": "Atnaujinti",
+    "update.available": "Pasiekiama Nuvio TV Installer {{version}}.",
+    "update.downloading": "Atsisiunčiamas naujinys…",
+    "update.failed": "Atnaujinti nepavyko. Atsisiųskite iš leidimo puslapio.",
+    "update.permission": "Leiskite šiai programai diegti programas, tada dar kartą bakstelėkite Atnaujinti."
   },
   "nl": {
     "action.install": "installeren",
@@ -2728,7 +2828,12 @@ window.NUVIO_LOCALES = {
     "platform.samsung": "Samsung",
     "subtitle.custom": "Aangepast lokaal pakket wordt gebruikt.",
     "subtitle.simple": "Kies en installeer een van de nieuwste GitHub-releases.",
-    "title.multiOs": "Multi-OS-installatie"
+    "title.multiOs": "Multi-OS-installatie",
+    "update.action": "Bijwerken",
+    "update.available": "Nuvio TV Installer {{version}} is beschikbaar.",
+    "update.downloading": "Update downloaden…",
+    "update.failed": "De update is mislukt. Download hem van de releasepagina.",
+    "update.permission": "Sta deze app toe apps te installeren en tik daarna opnieuw op Bijwerken."
   },
   "no": {
     "action.install": "installasjon",
@@ -2858,7 +2963,12 @@ window.NUVIO_LOCALES = {
     "platform.samsung": "Samsung",
     "subtitle.custom": "Tilpasset lokal pakke brukes.",
     "subtitle.simple": "Velg og installer en av de nyeste GitHub-releasene.",
-    "title.multiOs": "Multi-OS-installasjon"
+    "title.multiOs": "Multi-OS-installasjon",
+    "update.action": "Oppdater",
+    "update.available": "Nuvio TV Installer {{version}} er tilgjengelig.",
+    "update.downloading": "Laster ned oppdateringen…",
+    "update.failed": "Oppdateringen mislyktes. Last den ned fra utgivelsessiden.",
+    "update.permission": "Tillat denne appen å installere apper, og trykk deretter på Oppdater igjen."
   },
   "pl": {
     "action.install": "instalacji",
@@ -2988,7 +3098,12 @@ window.NUVIO_LOCALES = {
     "platform.samsung": "Samsung",
     "subtitle.custom": "Używany jest własny pakiet lokalny.",
     "subtitle.simple": "Wybierz i zainstaluj jedno z najnowszych wydań GitHub.",
-    "title.multiOs": "Instalacja na wiele systemów"
+    "title.multiOs": "Instalacja na wiele systemów",
+    "update.action": "Aktualizuj",
+    "update.available": "Dostępny jest Nuvio TV Installer {{version}}.",
+    "update.downloading": "Pobieranie aktualizacji…",
+    "update.failed": "Aktualizacja nie powiodła się. Pobierz ją ze strony wydania.",
+    "update.permission": "Zezwól tej aplikacji na instalowanie aplikacji, a następnie ponownie stuknij Aktualizuj."
   },
   "pt-br": {
     "action.install": "instalação",
@@ -3118,7 +3233,12 @@ window.NUVIO_LOCALES = {
     "platform.samsung": "Samsung",
     "subtitle.custom": "Usando pacote local personalizado.",
     "subtitle.simple": "Escolha e instale uma das releases mais recentes do GitHub.",
-    "title.multiOs": "Instalação multi-OS"
+    "title.multiOs": "Instalação multi-OS",
+    "update.action": "Atualizar",
+    "update.available": "Nuvio TV Installer {{version}} está disponível.",
+    "update.downloading": "Baixando a atualização…",
+    "update.failed": "A atualização falhou. Baixe-a na página da versão.",
+    "update.permission": "Permita que este app instale apps e toque em Atualizar novamente."
   },
   "pt-pt": {
     "action.install": "instalação",
@@ -3248,7 +3368,12 @@ window.NUVIO_LOCALES = {
     "platform.samsung": "Samsung",
     "subtitle.custom": "A usar um pacote local personalizado.",
     "subtitle.simple": "Escolha e instale uma das releases mais recentes do GitHub.",
-    "title.multiOs": "Instalação multi-OS"
+    "title.multiOs": "Instalação multi-OS",
+    "update.action": "Atualizar",
+    "update.available": "O Nuvio TV Installer {{version}} está disponível.",
+    "update.downloading": "A transferir a atualização…",
+    "update.failed": "A atualização falhou. Transfira-a a partir da página da versão.",
+    "update.permission": "Permita que esta app instale apps e toque novamente em Atualizar."
   },
   "ro": {
     "action.install": "instalarea",
@@ -3378,7 +3503,12 @@ window.NUVIO_LOCALES = {
     "platform.samsung": "Samsung",
     "subtitle.custom": "Se folosește pachetul local personalizat.",
     "subtitle.simple": "Alegeți și instalați una dintre cele mai recente versiuni GitHub.",
-    "title.multiOs": "Instalare multi-OS"
+    "title.multiOs": "Instalare multi-OS",
+    "update.action": "Actualizează",
+    "update.available": "Nuvio TV Installer {{version}} este disponibil.",
+    "update.downloading": "Se descarcă actualizarea…",
+    "update.failed": "Actualizarea a eșuat. Descarc-o de pe pagina versiunii.",
+    "update.permission": "Permite acestei aplicații să instaleze aplicații, apoi atinge din nou Actualizează."
   },
   "ru": {
     "action.install": "установка",
@@ -3508,7 +3638,12 @@ window.NUVIO_LOCALES = {
     "platform.samsung": "Samsung",
     "subtitle.custom": "Используется свой локальный пакет.",
     "subtitle.simple": "Выберите и установите один из последних релизов GitHub.",
-    "title.multiOs": "Установка на несколько ОС"
+    "title.multiOs": "Установка на несколько ОС",
+    "update.action": "Обновить",
+    "update.available": "Доступен Nuvio TV Installer {{version}}.",
+    "update.downloading": "Загрузка обновления…",
+    "update.failed": "Не удалось обновить. Скачайте обновление со страницы релиза.",
+    "update.permission": "Разрешите этому приложению устанавливать приложения, затем снова нажмите «Обновить»."
   },
   "sk": {
     "action.install": "inštalácia",
@@ -3638,7 +3773,12 @@ window.NUVIO_LOCALES = {
     "platform.samsung": "Samsung",
     "subtitle.custom": "Používa sa vlastný lokálny balík.",
     "subtitle.simple": "Vyberte a nainštalujte jedno z najnovších vydaní z GitHubu.",
-    "title.multiOs": "Inštalácia do viacerých OS"
+    "title.multiOs": "Inštalácia do viacerých OS",
+    "update.action": "Aktualizovať",
+    "update.available": "K dispozícii je Nuvio TV Installer {{version}}.",
+    "update.downloading": "Sťahuje sa aktualizácia…",
+    "update.failed": "Aktualizácia zlyhala. Stiahnite ju zo stránky vydania.",
+    "update.permission": "Povoľte tejto aplikácii inštalovať aplikácie a potom znova ťuknite na Aktualizovať."
   },
   "sl": {
     "action.install": "namestitev",
@@ -3768,7 +3908,12 @@ window.NUVIO_LOCALES = {
     "platform.samsung": "Samsung",
     "subtitle.custom": "Uporabljen je lokalni paket po meri.",
     "subtitle.simple": "Izberite in namestite eno od najnovejših izdaj iz GitHuba.",
-    "title.multiOs": "Namestitev v več OS"
+    "title.multiOs": "Namestitev v več OS",
+    "update.action": "Posodobi",
+    "update.available": "Na voljo je Nuvio TV Installer {{version}}.",
+    "update.downloading": "Prenašanje posodobitve…",
+    "update.failed": "Posodobitev ni uspela. Prenesite jo s strani izdaje.",
+    "update.permission": "Tej aplikaciji dovolite nameščanje aplikacij, nato znova tapnite Posodobi."
   },
   "sq": {
     "action.install": "instalimi",
@@ -3898,7 +4043,12 @@ window.NUVIO_LOCALES = {
     "platform.samsung": "Samsung",
     "subtitle.custom": "Po përdoret paketa lokale e personalizuar.",
     "subtitle.simple": "Zgjidhni dhe instaloni një nga publikimet më të fundit në GitHub.",
-    "title.multiOs": "Instalim në shumë OS"
+    "title.multiOs": "Instalim në shumë OS",
+    "update.action": "Përditëso",
+    "update.available": "Nuvio TV Installer {{version}} është i disponueshëm.",
+    "update.downloading": "Po shkarkohet përditësimi…",
+    "update.failed": "Përditësimi dështoi. Shkarkoje nga faqja e versionit.",
+    "update.permission": "Lejo këtë aplikacion të instalojë aplikacione, pastaj trokit përsëri Përditëso."
   },
   "sr-latn": {
     "action.install": "instalacija",
@@ -4028,7 +4178,12 @@ window.NUVIO_LOCALES = {
     "platform.samsung": "Samsung",
     "subtitle.custom": "Koristi se prilagođeni lokalni paket.",
     "subtitle.simple": "Izaberite i instalirajte jedno od najnovijih GitHub izdanja.",
-    "title.multiOs": "Instalacija na više OS-a"
+    "title.multiOs": "Instalacija na više OS-a",
+    "update.action": "Ažuriraj",
+    "update.available": "Dostupan je Nuvio TV Installer {{version}}.",
+    "update.downloading": "Preuzimanje ažuriranja…",
+    "update.failed": "Ažuriranje nije uspelo. Preuzmite ga sa stranice izdanja.",
+    "update.permission": "Dozvolite ovoj aplikaciji da instalira aplikacije, zatim ponovo dodirnite Ažuriraj."
   },
   "sv": {
     "action.install": "installation",
@@ -4158,7 +4313,12 @@ window.NUVIO_LOCALES = {
     "platform.samsung": "Samsung",
     "subtitle.custom": "Anpassat lokalt paket används.",
     "subtitle.simple": "Välj och installera en av de senaste GitHub-releaserna.",
-    "title.multiOs": "Installation för flera OS"
+    "title.multiOs": "Installation för flera OS",
+    "update.action": "Uppdatera",
+    "update.available": "Nuvio TV Installer {{version}} finns tillgänglig.",
+    "update.downloading": "Hämtar uppdateringen…",
+    "update.failed": "Uppdateringen misslyckades. Hämta den från versionssidan.",
+    "update.permission": "Tillåt den här appen att installera appar och tryck sedan på Uppdatera igen."
   },
   "ta": {
     "action.install": "நிறுவல்",
@@ -4288,7 +4448,12 @@ window.NUVIO_LOCALES = {
     "platform.samsung": "Samsung",
     "subtitle.custom": "தனிப்பயன் உள்ளூர் தொகுப்பு பயன்படுத்தப்படுகிறது.",
     "subtitle.simple": "சமீபத்திய GitHub releases-இல் ஒன்றைத் தேர்ந்தெடுத்து நிறுவவும்.",
-    "title.multiOs": "பல OS நிறுவல்"
+    "title.multiOs": "பல OS நிறுவல்",
+    "update.action": "புதுப்பி",
+    "update.available": "Nuvio TV Installer {{version}} கிடைக்கிறது.",
+    "update.downloading": "புதுப்பிப்பு பதிவிறக்கப்படுகிறது…",
+    "update.failed": "புதுப்பிப்பு தோல்வியடைந்தது. வெளியீட்டுப் பக்கத்திலிருந்து பதிவிறக்கவும்.",
+    "update.permission": "இந்த ஆப்ஸ் ஆப்ஸை நிறுவ அனுமதித்து, மீண்டும் புதுப்பி என்பதைத் தட்டவும்."
   },
   "tr": {
     "action.install": "kurulum",
@@ -4418,7 +4583,12 @@ window.NUVIO_LOCALES = {
     "platform.samsung": "Samsung",
     "subtitle.custom": "Özel yerel paket kullanılıyor.",
     "subtitle.simple": "En son GitHub sürümlerinden birini seçin ve kurun.",
-    "title.multiOs": "Çoklu İşletim Sistemi Kurulumu"
+    "title.multiOs": "Çoklu İşletim Sistemi Kurulumu",
+    "update.action": "Güncelle",
+    "update.available": "Nuvio TV Installer {{version}} kullanılabilir.",
+    "update.downloading": "Güncelleme indiriliyor…",
+    "update.failed": "Güncelleme başarısız oldu. Sürüm sayfasından indirin.",
+    "update.permission": "Bu uygulamanın uygulama yüklemesine izin verin, ardından tekrar Güncelle'ye dokunun."
   },
   "uk": {
     "action.install": "встановлення",
@@ -4548,7 +4718,12 @@ window.NUVIO_LOCALES = {
     "platform.samsung": "Samsung",
     "subtitle.custom": "Використовується власний локальний пакет.",
     "subtitle.simple": "Виберіть і встановіть один з останніх релізів GitHub.",
-    "title.multiOs": "Встановлення на кілька ОС"
+    "title.multiOs": "Встановлення на кілька ОС",
+    "update.action": "Оновити",
+    "update.available": "Доступний Nuvio TV Installer {{version}}.",
+    "update.downloading": "Завантаження оновлення…",
+    "update.failed": "Не вдалося оновити. Завантажте оновлення зі сторінки релізу.",
+    "update.permission": "Дозвольте цьому застосунку встановлювати застосунки, потім знову натисніть «Оновити»."
   },
   "vi": {
     "action.install": "cài đặt",
@@ -4678,7 +4853,12 @@ window.NUVIO_LOCALES = {
     "platform.samsung": "Samsung",
     "subtitle.custom": "Đang dùng gói cục bộ tùy chỉnh.",
     "subtitle.simple": "Chọn và cài một trong các GitHub releases mới nhất.",
-    "title.multiOs": "Cài đặt đa hệ điều hành"
+    "title.multiOs": "Cài đặt đa hệ điều hành",
+    "update.action": "Cập nhật",
+    "update.available": "Đã có Nuvio TV Installer {{version}}.",
+    "update.downloading": "Đang tải bản cập nhật…",
+    "update.failed": "Cập nhật thất bại. Hãy tải từ trang phát hành.",
+    "update.permission": "Cho phép ứng dụng này cài đặt ứng dụng, sau đó nhấn Cập nhật lần nữa."
   },
   "zh-cn": {
     "action.install": "安装",
@@ -4808,7 +4988,12 @@ window.NUVIO_LOCALES = {
     "platform.samsung": "Samsung",
     "subtitle.custom": "正在使用自定义本地安装包。",
     "subtitle.simple": "选择并安装最新的 GitHub releases 之一。",
-    "title.multiOs": "多系统安装"
+    "title.multiOs": "多系统安装",
+    "update.action": "更新",
+    "update.available": "Nuvio TV Installer {{version}} 已发布。",
+    "update.downloading": "正在下载更新…",
+    "update.failed": "更新失败。请从发布页面下载。",
+    "update.permission": "请允许此应用安装应用，然后再次点按“更新”。"
   },
   "zh-tw": {
     "action.install": "安裝",
@@ -4938,6 +5123,11 @@ window.NUVIO_LOCALES = {
     "platform.samsung": "Samsung",
     "subtitle.custom": "正在使用自訂本機套件。",
     "subtitle.simple": "選擇並安裝最新的 GitHub releases 之一。",
-    "title.multiOs": "多系統安裝"
+    "title.multiOs": "多系統安裝",
+    "update.action": "更新",
+    "update.available": "Nuvio TV Installer {{version}} 已推出。",
+    "update.downloading": "正在下載更新…",
+    "update.failed": "更新失敗。請從發布頁面下載。",
+    "update.permission": "請允許此 App 安裝 App，然後再點一次「更新」。"
   }
 };

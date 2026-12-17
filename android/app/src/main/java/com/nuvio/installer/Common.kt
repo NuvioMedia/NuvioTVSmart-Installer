@@ -38,6 +38,7 @@ class InstallerConfig(json: JSONObject) {
         val appIds: List<String> = json.optJSONArray("appIds")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
     }
     val githubRepo: String = json.getString("githubRepo")
+    val installerRepo: String = json.optString("installerRepo")
     val webos = Platform(json.getJSONObject("webos"))
     val tizen = Platform(json.getJSONObject("tizen"))
 }

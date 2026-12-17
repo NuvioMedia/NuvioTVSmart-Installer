@@ -126,5 +126,10 @@
   "discover.off": "Chế độ nhà phát triển đang tắt",
   "field.downgradeAck": "Tôi đã tắt cập nhật tự động trong Nuvio TV (bắt buộc trước khi cài phiên bản cũ hơn).",
   "notice.tizenSelfUpdate": "Nếu TV vẫn đang dùng phiên bản hiện tại, lần cập nhật thủ công này bằng Nuvio TV Installer là cần thiết một lần để bật cập nhật tự động. Các bản cập nhật thông thường sau này sẽ được cài trực tiếp trên TV; trình cài đặt sẽ chỉ cần lại cho các cập nhật cấu trúc hoặc hạ cấp.",
-  "notice.tizenDowngrade": "Đang cài phiên bản cũ hơn? Hãy tắt cập nhật tự động trong Nuvio TV trước (Cài đặt → Giới thiệu → Tự động cài đặt cập nhật) và xác nhận trong trình cài đặt."
+  "notice.tizenDowngrade": "Đang cài phiên bản cũ hơn? Hãy tắt cập nhật tự động trong Nuvio TV trước (Cài đặt → Giới thiệu → Tự động cài đặt cập nhật) và xác nhận trong trình cài đặt.",
+  "update.available": "Đã có Nuvio TV Installer {{version}}.",
+  "update.action": "Cập nhật",
+  "update.downloading": "Đang tải bản cập nhật…",
+  "update.permission": "Cho phép ứng dụng này cài đặt ứng dụng, sau đó nhấn Cập nhật lần nữa.",
+  "update.failed": "Cập nhật thất bại. Hãy tải từ trang phát hành."
 }

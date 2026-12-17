@@ -71,6 +71,55 @@ async function loadInstallerData() {
   localIps = config?.localIps || [];
   await refreshLgDevices();
   setupInstallerUI();
+  checkInstallerUpdate(config);
+}
+
+function compareVersions(left, right) {
+  const a = String(left).split('.').map(Number);
+  const b = String(right).split('.').map(Number);
+  for (let i = 0; i < 3; i++) {
+    const diff = (a[i] || 0) - (b[i] || 0);
+    if (diff) return diff;
+  }
+  return 0;
+}
+
+// The installer has its own releases; every host updates itself from the latest one.
+async function checkInstallerUpdate(config) {
+  if (!config?.appVersion || !config.installerRepo || !window.installer?.updateSelf) return;
+  try {
+    const response = await fetch(`https://api.github.com/repos/${config.installerRepo}/releases/latest`, {
+      headers: { Accept: 'application/vnd.github+json' }
+    });
+    if (!response.ok) return;
+    const release = await response.json();
+    const version = String(release.tag_name || '').replace(/^v/, '');
+    if (!/^\d+\.\d+\.\d+$/.test(version) || compareVersions(version, config.appVersion) <= 0) return;
+    const apk = (release.assets || []).find((asset) => /-Android-[\d.]+\.apk$/.test(asset.name));
+    showUpdateBanner({ version, page: release.html_url, apkUrl: apk?.browser_download_url || '' });
+  } catch {
+    // Offline or rate limited: try again on the next start.
+  }
+}
+
+function showUpdateBanner(release) {
+  const banner = document.getElementById('update-banner');
+  const text = document.getElementById('update-banner-text');
+  const button = document.getElementById('btn-update-self');
+  text.textContent = t('update.available', { version: release.version });
+  button.onclick = async () => {
+    button.disabled = true;
+    try {
+      const result = await window.installer.updateSelf(release);
+      if (result?.downloading) text.textContent = t('update.downloading');
+      if (result?.needsPermission) text.textContent = t('update.permission');
+      if (result?.restarting) return;
+    } catch {
+      text.textContent = t('update.failed');
+    }
+    button.disabled = false;
+  };
+  banner.classList.remove('hidden');
 }
 
 loadInstallerData();

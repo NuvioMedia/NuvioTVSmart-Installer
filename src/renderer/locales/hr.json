@@ -126,5 +126,10 @@
   "discover.off": "Developer Mode je isključen",
   "field.downgradeAck": "Isključio/la sam automatska ažuriranja u Nuvio TV-u (potrebno prije instalacije starije verzije).",
   "notice.tizenSelfUpdate": "Ako TV još ima trenutnu verziju, ovo ručno ažuriranje putem Nuvio TV Installer-a potrebno je jednom za omogućavanje automatskih ažuriranja. Buduća redovna ažuriranja instalirat će se izravno na TV; instalater će ponovno trebati samo za strukturna ažuriranja ili vraćanje na stariju verziju.",
-  "notice.tizenDowngrade": "Instalirate stariju verziju? Prvo isključite automatska ažuriranja u Nuvio TV-u (Postavke → O aplikaciji → Instaliraj ažuriranja automatski) i potvrdite to u instalateru."
+  "notice.tizenDowngrade": "Instalirate stariju verziju? Prvo isključite automatska ažuriranja u Nuvio TV-u (Postavke → O aplikaciji → Instaliraj ažuriranja automatski) i potvrdite to u instalateru.",
+  "update.available": "Dostupan je Nuvio TV Installer {{version}}.",
+  "update.action": "Ažuriraj",
+  "update.downloading": "Preuzimanje ažuriranja…",
+  "update.permission": "Dopustite ovoj aplikaciji instaliranje aplikacija, zatim ponovno dodirnite Ažuriraj.",
+  "update.failed": "Ažuriranje nije uspjelo. Preuzmite ga sa stranice izdanja."
 }

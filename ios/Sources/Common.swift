@@ -23,6 +23,7 @@ typealias Emit = (_ type: String, _ text: String) -> Void
 struct InstallerConfig: Decodable {
     struct Platform: Decodable { let appId: String; let assetPattern: String; let packageId: String?; let appIds: [String]? }
     let githubRepo: String
+    let installerRepo: String?
     let webos: Platform
     let tizen: Platform
 }

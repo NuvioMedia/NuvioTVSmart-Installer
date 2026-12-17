@@ -46,6 +46,7 @@
     startLgLogs: (ip, deviceName) => call("startLgLogs", ip, deviceName),
     saveText: (text, defaultName) => call("saveText", text, defaultName),
     copyText: (text) => call("copyText", text),
-    selectFile: () => call("selectFile")
+    selectFile: () => call("selectFile"),
+    updateSelf: (release) => call("updateSelf", release)
   };
 })();

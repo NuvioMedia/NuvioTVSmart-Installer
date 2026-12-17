@@ -182,7 +182,8 @@ class MainActivity : ComponentActivity() {
             }
         }
         "getConfig" -> mapOf("repo" to config.githubRepo, "webosAppId" to config.webos.appId, "tizenAppId" to config.tizen.appId,
-            "platform" to "android", "localIps" to localIPv4Addresses())
+            "platform" to "android", "localIps" to localIPv4Addresses(),
+            "appVersion" to packageManager.getPackageInfo(packageName, 0).versionName, "installerRepo" to config.installerRepo)
         "getRecentReleases" -> Releases.recent(config, args.firstOrNull().str())
         "discoverDevices" -> Discovery.discover(applicationContext)
         "getLgDevices" -> LG.listRegistered()
@@ -216,7 +217,19 @@ class MainActivity : ComponentActivity() {
             true
         }
         "selectFile" -> selectFile()
+        "updateSelf" -> updateSelf(args.firstOrNull().asMap())
         else -> throw InstallerError("Unknown method $method")
+    }
+
+    // MARK: Self update
+
+    private fun updateSelf(release: Map<String, Any?>): Map<String, Any?> {
+        val url = SelfUpdate.apkUrl(config, release)
+        if (!SelfUpdate.canInstall(this)) return mapOf("ok" to false, "needsPermission" to true)
+        val apk = File(cacheDir, "installer-update/NuvioTVSmart-Installer.apk")
+        Http.downloadFile(::emit, url, apk, "Nuvio TV Installer ${release["version"].str()}")
+        SelfUpdate.install(this, apk)
+        return mapOf("ok" to true)
     }
 
     // MARK: Native dialogs

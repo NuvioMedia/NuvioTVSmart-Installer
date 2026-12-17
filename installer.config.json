@@ -1,5 +1,6 @@
 {
   "githubRepo": "NuvioMedia/NuvioTVSmart",
+  "installerRepo": "NuvioMedia/NuvioTVSmart-Installer",
   "webos": {
     "appId": "space.nuvio.webos",
     "assetPattern": "\\.ipk$"

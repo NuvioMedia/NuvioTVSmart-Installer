@@ -126,5 +126,10 @@
   "discover.off": "Modaliteti i zhvilluesit është i fikur",
   "field.downgradeAck": "Kam çaktivizuar përditësimet automatike në Nuvio TV (kërkohet përpara instalimit të një versioni më të vjetër).",
   "notice.tizenSelfUpdate": "Nëse televizori ka ende versionin aktual, ky përditësim manual me Nuvio TV Installer kërkohet një herë për të aktivizuar përditësimet automatike. Përditësimet e ardhshme të zakonshme do të instalohen drejtpërdrejt në televizor; instaluesi do të duhet përsëri vetëm për përditësime strukturore ose kthim në version të mëparshëm.",
-  "notice.tizenDowngrade": "Po instaloni një version më të vjetër? Çaktivizoni së pari përditësimet automatike në Nuvio TV (Cilësimet → Rreth → Instalo përditësimet automatikisht) dhe konfirmojeni në instalues."
+  "notice.tizenDowngrade": "Po instaloni një version më të vjetër? Çaktivizoni së pari përditësimet automatike në Nuvio TV (Cilësimet → Rreth → Instalo përditësimet automatikisht) dhe konfirmojeni në instalues.",
+  "update.available": "Nuvio TV Installer {{version}} është i disponueshëm.",
+  "update.action": "Përditëso",
+  "update.downloading": "Po shkarkohet përditësimi…",
+  "update.permission": "Lejo këtë aplikacion të instalojë aplikacione, pastaj trokit përsëri Përditëso.",
+  "update.failed": "Përditësimi dështoi. Shkarkoje nga faqja e versionit."
 }

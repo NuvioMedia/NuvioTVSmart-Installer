@@ -148,7 +148,9 @@ final class InstallerViewController: UIViewController, WKScriptMessageHandlerWit
             }
         case "getConfig":
             return ["repo": config.githubRepo, "webosAppId": config.webos.appId, "tizenAppId": config.tizen.appId,
-                    "platform": "ios", "localIps": localIPv4Addresses()]
+                    "platform": "ios", "localIps": localIPv4Addresses(),
+                    "appVersion": Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "",
+                    "installerRepo": config.installerRepo ?? ""]
         case "getRecentReleases":
             return try await Releases.recent(config, platform: args.first as? String ?? "")
         case "discoverDevices":
@@ -182,6 +184,10 @@ final class InstallerViewController: UIViewController, WKScriptMessageHandlerWit
             return true
         case "selectFile":
             return await selectFile()
+        case "updateSelf":
+            // A sideloaded app cannot replace itself: AltStore/SideStore update it from the source, or the IPA from the release.
+            await UIApplication.shared.open(URL(string: "https://github.com/\(config.installerRepo ?? config.githubRepo)/releases/latest")!)
+            return ["ok": true, "opened": true]
         default:
             throw InstallerError("Unknown method \(method)")
         }

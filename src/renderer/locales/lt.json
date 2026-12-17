@@ -126,5 +126,10 @@
   "discover.off": "Kūrėjo režimas išjungtas",
   "field.downgradeAck": "Išjungiau automatinius atnaujinimus Nuvio TV (būtina prieš įdiegiant senesnę versiją).",
   "notice.tizenSelfUpdate": "Jei televizoriuje vis dar įdiegta dabartinė versija, šis rankinis atnaujinimas su Nuvio TV Installer reikalingas vieną kartą, kad įsijungtų automatiniai atnaujinimai. Kiti įprasti atnaujinimai bus įdiegti tiesiogiai televizoriuje; diegimo programa vėl bus reikalinga tik struktūriniams atnaujinimams ar versijos sumažinimui.",
-  "notice.tizenDowngrade": "Diegiate senesnę versiją? Pirmiausia išjunkite automatinius atnaujinimus Nuvio TV (Nustatymai → Apie → Įdiegti atnaujinimus automatiškai) ir patvirtinkite tai diegimo programoje."
+  "notice.tizenDowngrade": "Diegiate senesnę versiją? Pirmiausia išjunkite automatinius atnaujinimus Nuvio TV (Nustatymai → Apie → Įdiegti atnaujinimus automatiškai) ir patvirtinkite tai diegimo programoje.",
+  "update.available": "Pasiekiama Nuvio TV Installer {{version}}.",
+  "update.action": "Atnaujinti",
+  "update.downloading": "Atsisiunčiamas naujinys…",
+  "update.permission": "Leiskite šiai programai diegti programas, tada dar kartą bakstelėkite Atnaujinti.",
+  "update.failed": "Atnaujinti nepavyko. Atsisiųskite iš leidimo puslapio."
 }

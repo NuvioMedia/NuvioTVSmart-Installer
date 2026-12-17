@@ -126,5 +126,10 @@
   "discover.off": "開發者模式未開啟",
   "field.downgradeAck": "我已在 Nuvio TV 中關閉自動更新（安裝舊版本前必須執行）。",
   "notice.tizenSelfUpdate": "如果電視仍在使用目前版本，則需要透過 Nuvio TV Installer 進行一次手動更新以啟用自動更新。之後的一般更新將直接在電視上安裝；只有在結構性更新或降級時才需要再次使用安裝器。",
-  "notice.tizenDowngrade": "正在安裝舊版本？請先在 Nuvio TV 中關閉自動更新（設定 → 關於 → 自動安裝更新），並在安裝器中確認。"
+  "notice.tizenDowngrade": "正在安裝舊版本？請先在 Nuvio TV 中關閉自動更新（設定 → 關於 → 自動安裝更新），並在安裝器中確認。",
+  "update.available": "Nuvio TV Installer {{version}} 已推出。",
+  "update.action": "更新",
+  "update.downloading": "正在下載更新…",
+  "update.permission": "請允許此 App 安裝 App，然後再點一次「更新」。",
+  "update.failed": "更新失敗。請從發布頁面下載。"
 }
