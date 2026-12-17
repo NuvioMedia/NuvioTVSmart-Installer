@@ -130,6 +130,5 @@
   "update.available": "Nuvio TV Installer {{version}} kullanılabilir.",
   "update.action": "Güncelle",
   "update.downloading": "Güncelleme indiriliyor…",
-  "update.permission": "Bu uygulamanın uygulama yüklemesine izin verin, ardından tekrar Güncelle'ye dokunun.",
   "update.failed": "Güncelleme başarısız oldu. Sürüm sayfasından indirin."
 }

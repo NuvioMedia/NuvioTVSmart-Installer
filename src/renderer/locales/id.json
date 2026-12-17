@@ -130,6 +130,5 @@
   "update.available": "Nuvio TV Installer {{version}} tersedia.",
   "update.action": "Perbarui",
   "update.downloading": "Mengunduh pembaruan…",
-  "update.permission": "Izinkan aplikasi ini menginstal aplikasi, lalu ketuk Perbarui lagi.",
   "update.failed": "Pembaruan gagal. Unduh dari halaman rilis."
 }

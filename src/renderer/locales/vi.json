@@ -130,6 +130,5 @@
   "update.available": "Đã có Nuvio TV Installer {{version}}.",
   "update.action": "Cập nhật",
   "update.downloading": "Đang tải bản cập nhật…",
-  "update.permission": "Cho phép ứng dụng này cài đặt ứng dụng, sau đó nhấn Cập nhật lần nữa.",
   "update.failed": "Cập nhật thất bại. Hãy tải từ trang phát hành."
 }

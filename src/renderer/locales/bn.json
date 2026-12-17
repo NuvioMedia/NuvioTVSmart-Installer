@@ -130,6 +130,5 @@
   "update.available": "Nuvio TV Installer {{version}} উপলব্ধ।",
   "update.action": "আপডেট",
   "update.downloading": "আপডেট ডাউনলোড হচ্ছে…",
-  "update.permission": "এই অ্যাপকে অ্যাপ ইনস্টল করার অনুমতি দিন, তারপর আবার আপডেট চাপুন।",
   "update.failed": "আপডেট ব্যর্থ হয়েছে। রিলিজ পেজ থেকে ডাউনলোড করুন।"
 }

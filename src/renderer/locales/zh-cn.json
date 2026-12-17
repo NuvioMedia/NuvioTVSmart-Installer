@@ -130,6 +130,5 @@
   "update.available": "Nuvio TV Installer {{version}} 已发布。",
   "update.action": "更新",
   "update.downloading": "正在下载更新…",
-  "update.permission": "请允许此应用安装应用，然后再次点按“更新”。",
   "update.failed": "更新失败。请从发布页面下载。"
 }

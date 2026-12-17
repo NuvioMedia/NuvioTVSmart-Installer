@@ -31,7 +31,7 @@ The installer has its own version, the `version` in `package.json`, independent 
 At start the installer checks the latest installer release and shows a banner when it is newer:
 
 - Windows and Linux download it in the background and install it on restart, or at once with `Update`.
-- Android downloads the APK and asks Android to install it. The first time, allow the installer to install apps.
+- Android opens the APK of the new version in the browser; open the download to install it over the current one.
 - macOS and iOS open the release page. On iOS, AltStore and SideStore also offer the update from the source below.
 
 ### iPhone and iPad

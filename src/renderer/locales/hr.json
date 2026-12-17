@@ -130,6 +130,5 @@
   "update.available": "Dostupan je Nuvio TV Installer {{version}}.",
   "update.action": "Ažuriraj",
   "update.downloading": "Preuzimanje ažuriranja…",
-  "update.permission": "Dopustite ovoj aplikaciji instaliranje aplikacija, zatim ponovno dodirnite Ažuriraj.",
   "update.failed": "Ažuriranje nije uspjelo. Preuzmite ga sa stranice izdanja."
 }
