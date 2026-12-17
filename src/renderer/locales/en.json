@@ -130,6 +130,5 @@
   "update.available": "Nuvio TV Installer {{version}} is available.",
   "update.action": "Update",
   "update.downloading": "Downloading the update…",
-  "update.permission": "Allow this app to install apps, then tap Update again.",
   "update.failed": "The update failed. Download it from the release page."
 }

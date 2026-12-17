@@ -130,6 +130,5 @@
   "update.available": "Elérhető a Nuvio TV Installer {{version}}.",
   "update.action": "Frissítés",
   "update.downloading": "A frissítés letöltése…",
-  "update.permission": "Engedélyezd, hogy ez az alkalmazás alkalmazásokat telepítsen, majd koppints újra a Frissítésre.",
   "update.failed": "A frissítés nem sikerült. Töltsd le a kiadás oldaláról."
 }

@@ -223,13 +223,15 @@ class MainActivity : ComponentActivity() {
 
     // MARK: Self update
 
-    private fun updateSelf(release: Map<String, Any?>): Map<String, Any?> {
-        val url = SelfUpdate.apkUrl(config, release)
-        if (!SelfUpdate.canInstall(this)) return mapOf("ok" to false, "needsPermission" to true)
-        val apk = File(cacheDir, "installer-update/NuvioTVSmart-Installer.apk")
-        Http.downloadFile(::emit, url, apk, "Nuvio TV Installer ${release["version"].str()}")
-        SelfUpdate.install(this, apk)
-        return mapOf("ok" to true)
+    // Installing APKs from the app makes Play Protect block the installer as harmful, so the
+    // browser downloads the APK of the installer release and Android installs it as usual.
+    private suspend fun updateSelf(release: Map<String, Any?>): Map<String, Any?> {
+        val url = release["apkUrl"].str()
+        if (!url.startsWith("https://github.com/${config.installerRepo}/releases/download/") || !url.endsWith(".apk")) {
+            throw InstallerError("The latest installer release has no Android APK.")
+        }
+        withContext(Dispatchers.Main) { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+        return mapOf("ok" to true, "opened" to true)
     }
 
     // MARK: Native dialogs

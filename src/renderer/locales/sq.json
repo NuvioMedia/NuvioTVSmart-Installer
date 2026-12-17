@@ -130,6 +130,5 @@
   "update.available": "Nuvio TV Installer {{version}} është i disponueshëm.",
   "update.action": "Përditëso",
   "update.downloading": "Po shkarkohet përditësimi…",
-  "update.permission": "Lejo këtë aplikacion të instalojë aplikacione, pastaj trokit përsëri Përditëso.",
   "update.failed": "Përditësimi dështoi. Shkarkoje nga faqja e versionit."
 }

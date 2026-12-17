@@ -132,8 +132,7 @@ window.NUVIO_LOCALES = {
     "update.action": "تحديث",
     "update.available": "يتوفر Nuvio TV Installer {{version}}.",
     "update.downloading": "جارٍ تنزيل التحديث…",
-    "update.failed": "فشل التحديث. نزّله من صفحة الإصدار.",
-    "update.permission": "اسمح لهذا التطبيق بتثبيت التطبيقات، ثم انقر على تحديث مرة أخرى."
+    "update.failed": "فشل التحديث. نزّله من صفحة الإصدار."
   },
   "bg": {
     "action.install": "инсталиране",
@@ -267,8 +266,7 @@ window.NUVIO_LOCALES = {
     "update.action": "Актуализирай",
     "update.available": "Наличен е Nuvio TV Installer {{version}}.",
     "update.downloading": "Изтегляне на актуализацията…",
-    "update.failed": "Актуализацията не бе успешна. Изтеглете я от страницата на изданието.",
-    "update.permission": "Разрешете на това приложение да инсталира приложения, след това докоснете Актуализирай отново."
+    "update.failed": "Актуализацията не бе успешна. Изтеглете я от страницата на изданието."
   },
   "bn": {
     "action.install": "ইনস্টলেশন",
@@ -402,8 +400,7 @@ window.NUVIO_LOCALES = {
     "update.action": "আপডেট",
     "update.available": "Nuvio TV Installer {{version}} উপলব্ধ।",
     "update.downloading": "আপডেট ডাউনলোড হচ্ছে…",
-    "update.failed": "আপডেট ব্যর্থ হয়েছে। রিলিজ পেজ থেকে ডাউনলোড করুন।",
-    "update.permission": "এই অ্যাপকে অ্যাপ ইনস্টল করার অনুমতি দিন, তারপর আবার আপডেট চাপুন।"
+    "update.failed": "আপডেট ব্যর্থ হয়েছে। রিলিজ পেজ থেকে ডাউনলোড করুন।"
   },
   "bs": {
     "action.install": "instalacija",
@@ -537,8 +534,7 @@ window.NUVIO_LOCALES = {
     "update.action": "Ažuriraj",
     "update.available": "Dostupan je Nuvio TV Installer {{version}}.",
     "update.downloading": "Preuzimanje ažuriranja…",
-    "update.failed": "Ažuriranje nije uspjelo. Preuzmite ga sa stranice izdanja.",
-    "update.permission": "Dozvolite ovoj aplikaciji instaliranje aplikacija, zatim ponovo dodirnite Ažuriraj."
+    "update.failed": "Ažuriranje nije uspjelo. Preuzmite ga sa stranice izdanja."
   },
   "cs": {
     "action.install": "instalace",
@@ -672,8 +668,7 @@ window.NUVIO_LOCALES = {
     "update.action": "Aktualizovat",
     "update.available": "Je k dispozici Nuvio TV Installer {{version}}.",
     "update.downloading": "Stahování aktualizace…",
-    "update.failed": "Aktualizace se nezdařila. Stáhněte ji ze stránky vydání.",
-    "update.permission": "Povolte této aplikaci instalovat aplikace a znovu klepněte na Aktualizovat."
+    "update.failed": "Aktualizace se nezdařila. Stáhněte ji ze stránky vydání."
   },
   "da": {
     "action.install": "installation",
@@ -807,8 +802,7 @@ window.NUVIO_LOCALES = {
     "update.action": "Opdater",
     "update.available": "Nuvio TV Installer {{version}} er tilgængelig.",
     "update.downloading": "Henter opdateringen…",
-    "update.failed": "Opdateringen mislykkedes. Hent den fra udgivelsessiden.",
-    "update.permission": "Tillad denne app at installere apps, og tryk derefter på Opdater igen."
+    "update.failed": "Opdateringen mislykkedes. Hent den fra udgivelsessiden."
   },
   "de": {
     "action.install": "Installation",
@@ -942,8 +936,7 @@ window.NUVIO_LOCALES = {
     "update.action": "Aktualisieren",
     "update.available": "Nuvio TV Installer {{version}} ist verfügbar.",
     "update.downloading": "Update wird heruntergeladen…",
-    "update.failed": "Das Update ist fehlgeschlagen. Lade es von der Release-Seite herunter.",
-    "update.permission": "Erlaube dieser App, Apps zu installieren, und tippe dann erneut auf Aktualisieren."
+    "update.failed": "Das Update ist fehlgeschlagen. Lade es von der Release-Seite herunter."
   },
   "el": {
     "action.install": "εγκατάσταση",
@@ -1077,8 +1070,7 @@ window.NUVIO_LOCALES = {
     "update.action": "Ενημέρωση",
     "update.available": "Είναι διαθέσιμο το Nuvio TV Installer {{version}}.",
     "update.downloading": "Λήψη της ενημέρωσης…",
-    "update.failed": "Η ενημέρωση απέτυχε. Κατεβάστε την από τη σελίδα της έκδοσης.",
-    "update.permission": "Επιτρέψτε σε αυτή την εφαρμογή να εγκαθιστά εφαρμογές και πατήστε ξανά Ενημέρωση."
+    "update.failed": "Η ενημέρωση απέτυχε. Κατεβάστε την από τη σελίδα της έκδοσης."
   },
   "en": {
     "action.install": "install",
@@ -1212,8 +1204,7 @@ window.NUVIO_LOCALES = {
     "update.action": "Update",
     "update.available": "Nuvio TV Installer {{version}} is available.",
     "update.downloading": "Downloading the update…",
-    "update.failed": "The update failed. Download it from the release page.",
-    "update.permission": "Allow this app to install apps, then tap Update again."
+    "update.failed": "The update failed. Download it from the release page."
   },
   "es": {
     "action.install": "instalación",
@@ -1347,8 +1338,7 @@ window.NUVIO_LOCALES = {
     "update.action": "Actualizar",
     "update.available": "Nuvio TV Installer {{version}} está disponible.",
     "update.downloading": "Descargando la actualización…",
-    "update.failed": "La actualización ha fallado. Descárgala desde la página de la versión.",
-    "update.permission": "Permite que esta app instale apps y vuelve a tocar Actualizar."
+    "update.failed": "La actualización ha fallado. Descárgala desde la página de la versión."
   },
   "es-419": {
     "action.install": "instalación",
@@ -1482,8 +1472,7 @@ window.NUVIO_LOCALES = {
     "update.action": "Actualizar",
     "update.available": "Nuvio TV Installer {{version}} está disponible.",
     "update.downloading": "Descargando la actualización…",
-    "update.failed": "La actualización falló. Descárgala desde la página de la versión.",
-    "update.permission": "Permite que esta app instale apps y vuelve a tocar Actualizar."
+    "update.failed": "La actualización falló. Descárgala desde la página de la versión."
   },
   "fr": {
     "action.install": "Installation",
@@ -1617,8 +1606,7 @@ window.NUVIO_LOCALES = {
     "update.action": "Mettre à jour",
     "update.available": "Nuvio TV Installer {{version}} est disponible.",
     "update.downloading": "Téléchargement de la mise à jour…",
-    "update.failed": "La mise à jour a échoué. Téléchargez-la depuis la page de la version.",
-    "update.permission": "Autorisez cette app à installer des apps, puis touchez à nouveau Mettre à jour."
+    "update.failed": "La mise à jour a échoué. Téléchargez-la depuis la page de la version."
   },
   "he": {
     "action.install": "התקנה",
@@ -1752,8 +1740,7 @@ window.NUVIO_LOCALES = {
     "update.action": "עדכון",
     "update.available": "Nuvio TV Installer {{version}} זמין.",
     "update.downloading": "מוריד את העדכון…",
-    "update.failed": "העדכון נכשל. הורד אותו מדף הגרסה.",
-    "update.permission": "אפשר לאפליקציה הזו להתקין אפליקציות ואז הקש שוב על עדכון."
+    "update.failed": "העדכון נכשל. הורד אותו מדף הגרסה."
   },
   "hi": {
     "action.install": "इंस्टॉलेशन",
@@ -1887,8 +1874,7 @@ window.NUVIO_LOCALES = {
     "update.action": "अपडेट करें",
     "update.available": "Nuvio TV Installer {{version}} उपलब्ध है।",
     "update.downloading": "अपडेट डाउनलोड हो रहा है…",
-    "update.failed": "अपडेट विफल रहा। इसे रिलीज़ पेज से डाउनलोड करें।",
-    "update.permission": "इस ऐप को ऐप इंस्टॉल करने की अनुमति दें, फिर से अपडेट करें पर टैप करें।"
+    "update.failed": "अपडेट विफल रहा। इसे रिलीज़ पेज से डाउनलोड करें।"
   },
   "hr": {
     "action.install": "instalacija",
@@ -2022,8 +2008,7 @@ window.NUVIO_LOCALES = {
     "update.action": "Ažuriraj",
     "update.available": "Dostupan je Nuvio TV Installer {{version}}.",
     "update.downloading": "Preuzimanje ažuriranja…",
-    "update.failed": "Ažuriranje nije uspjelo. Preuzmite ga sa stranice izdanja.",
-    "update.permission": "Dopustite ovoj aplikaciji instaliranje aplikacija, zatim ponovno dodirnite Ažuriraj."
+    "update.failed": "Ažuriranje nije uspjelo. Preuzmite ga sa stranice izdanja."
   },
   "hu": {
     "action.install": "telepítés",
@@ -2157,8 +2142,7 @@ window.NUVIO_LOCALES = {
     "update.action": "Frissítés",
     "update.available": "Elérhető a Nuvio TV Installer {{version}}.",
     "update.downloading": "A frissítés letöltése…",
-    "update.failed": "A frissítés nem sikerült. Töltsd le a kiadás oldaláról.",
-    "update.permission": "Engedélyezd, hogy ez az alkalmazás alkalmazásokat telepítsen, majd koppints újra a Frissítésre."
+    "update.failed": "A frissítés nem sikerült. Töltsd le a kiadás oldaláról."
   },
   "id": {
     "action.install": "pemasangan",
@@ -2292,8 +2276,7 @@ window.NUVIO_LOCALES = {
     "update.action": "Perbarui",
     "update.available": "Nuvio TV Installer {{version}} tersedia.",
     "update.downloading": "Mengunduh pembaruan…",
-    "update.failed": "Pembaruan gagal. Unduh dari halaman rilis.",
-    "update.permission": "Izinkan aplikasi ini menginstal aplikasi, lalu ketuk Perbarui lagi."
+    "update.failed": "Pembaruan gagal. Unduh dari halaman rilis."
   },
   "it": {
     "action.install": "installazione",
@@ -2427,8 +2410,7 @@ window.NUVIO_LOCALES = {
     "update.action": "Aggiorna",
     "update.available": "È disponibile Nuvio TV Installer {{version}}.",
     "update.downloading": "Download dell'aggiornamento…",
-    "update.failed": "Aggiornamento non riuscito. Scaricalo dalla pagina della release.",
-    "update.permission": "Consenti a questa app di installare app, poi tocca di nuovo Aggiorna."
+    "update.failed": "Aggiornamento non riuscito. Scaricalo dalla pagina della release."
   },
   "ja": {
     "action.install": "インストール",
@@ -2562,8 +2544,7 @@ window.NUVIO_LOCALES = {
     "update.action": "アップデート",
     "update.available": "Nuvio TV Installer {{version}} が利用可能です。",
     "update.downloading": "アップデートをダウンロード中…",
-    "update.failed": "アップデートに失敗しました。リリースページからダウンロードしてください。",
-    "update.permission": "このアプリにアプリのインストールを許可してから、もう一度アップデートをタップしてください。"
+    "update.failed": "アップデートに失敗しました。リリースページからダウンロードしてください。"
   },
   "lt": {
     "action.install": "diegimas",
@@ -2697,8 +2678,7 @@ window.NUVIO_LOCALES = {
     "update.action": "Atnaujinti",
     "update.available": "Pasiekiama Nuvio TV Installer {{version}}.",
     "update.downloading": "Atsisiunčiamas naujinys…",
-    "update.failed": "Atnaujinti nepavyko. Atsisiųskite iš leidimo puslapio.",
-    "update.permission": "Leiskite šiai programai diegti programas, tada dar kartą bakstelėkite Atnaujinti."
+    "update.failed": "Atnaujinti nepavyko. Atsisiųskite iš leidimo puslapio."
   },
   "nl": {
     "action.install": "installeren",
@@ -2832,8 +2812,7 @@ window.NUVIO_LOCALES = {
     "update.action": "Bijwerken",
     "update.available": "Nuvio TV Installer {{version}} is beschikbaar.",
     "update.downloading": "Update downloaden…",
-    "update.failed": "De update is mislukt. Download hem van de releasepagina.",
-    "update.permission": "Sta deze app toe apps te installeren en tik daarna opnieuw op Bijwerken."
+    "update.failed": "De update is mislukt. Download hem van de releasepagina."
   },
   "no": {
     "action.install": "installasjon",
@@ -2967,8 +2946,7 @@ window.NUVIO_LOCALES = {
     "update.action": "Oppdater",
     "update.available": "Nuvio TV Installer {{version}} er tilgjengelig.",
     "update.downloading": "Laster ned oppdateringen…",
-    "update.failed": "Oppdateringen mislyktes. Last den ned fra utgivelsessiden.",
-    "update.permission": "Tillat denne appen å installere apper, og trykk deretter på Oppdater igjen."
+    "update.failed": "Oppdateringen mislyktes. Last den ned fra utgivelsessiden."
   },
   "pl": {
     "action.install": "instalacji",
@@ -3102,8 +3080,7 @@ window.NUVIO_LOCALES = {
     "update.action": "Aktualizuj",
     "update.available": "Dostępny jest Nuvio TV Installer {{version}}.",
     "update.downloading": "Pobieranie aktualizacji…",
-    "update.failed": "Aktualizacja nie powiodła się. Pobierz ją ze strony wydania.",
-    "update.permission": "Zezwól tej aplikacji na instalowanie aplikacji, a następnie ponownie stuknij Aktualizuj."
+    "update.failed": "Aktualizacja nie powiodła się. Pobierz ją ze strony wydania."
   },
   "pt-br": {
     "action.install": "instalação",
@@ -3237,8 +3214,7 @@ window.NUVIO_LOCALES = {
     "update.action": "Atualizar",
     "update.available": "Nuvio TV Installer {{version}} está disponível.",
     "update.downloading": "Baixando a atualização…",
-    "update.failed": "A atualização falhou. Baixe-a na página da versão.",
-    "update.permission": "Permita que este app instale apps e toque em Atualizar novamente."
+    "update.failed": "A atualização falhou. Baixe-a na página da versão."
   },
   "pt-pt": {
     "action.install": "instalação",
@@ -3372,8 +3348,7 @@ window.NUVIO_LOCALES = {
     "update.action": "Atualizar",
     "update.available": "O Nuvio TV Installer {{version}} está disponível.",
     "update.downloading": "A transferir a atualização…",
-    "update.failed": "A atualização falhou. Transfira-a a partir da página da versão.",
-    "update.permission": "Permita que esta app instale apps e toque novamente em Atualizar."
+    "update.failed": "A atualização falhou. Transfira-a a partir da página da versão."
   },
   "ro": {
     "action.install": "instalarea",
@@ -3507,8 +3482,7 @@ window.NUVIO_LOCALES = {
     "update.action": "Actualizează",
     "update.available": "Nuvio TV Installer {{version}} este disponibil.",
     "update.downloading": "Se descarcă actualizarea…",
-    "update.failed": "Actualizarea a eșuat. Descarc-o de pe pagina versiunii.",
-    "update.permission": "Permite acestei aplicații să instaleze aplicații, apoi atinge din nou Actualizează."
+    "update.failed": "Actualizarea a eșuat. Descarc-o de pe pagina versiunii."
   },
   "ru": {
     "action.install": "установка",
@@ -3642,8 +3616,7 @@ window.NUVIO_LOCALES = {
     "update.action": "Обновить",
     "update.available": "Доступен Nuvio TV Installer {{version}}.",
     "update.downloading": "Загрузка обновления…",
-    "update.failed": "Не удалось обновить. Скачайте обновление со страницы релиза.",
-    "update.permission": "Разрешите этому приложению устанавливать приложения, затем снова нажмите «Обновить»."
+    "update.failed": "Не удалось обновить. Скачайте обновление со страницы релиза."
   },
   "sk": {
     "action.install": "inštalácia",
@@ -3777,8 +3750,7 @@ window.NUVIO_LOCALES = {
     "update.action": "Aktualizovať",
     "update.available": "K dispozícii je Nuvio TV Installer {{version}}.",
     "update.downloading": "Sťahuje sa aktualizácia…",
-    "update.failed": "Aktualizácia zlyhala. Stiahnite ju zo stránky vydania.",
-    "update.permission": "Povoľte tejto aplikácii inštalovať aplikácie a potom znova ťuknite na Aktualizovať."
+    "update.failed": "Aktualizácia zlyhala. Stiahnite ju zo stránky vydania."
   },
   "sl": {
     "action.install": "namestitev",
@@ -3912,8 +3884,7 @@ window.NUVIO_LOCALES = {
     "update.action": "Posodobi",
     "update.available": "Na voljo je Nuvio TV Installer {{version}}.",
     "update.downloading": "Prenašanje posodobitve…",
-    "update.failed": "Posodobitev ni uspela. Prenesite jo s strani izdaje.",
-    "update.permission": "Tej aplikaciji dovolite nameščanje aplikacij, nato znova tapnite Posodobi."
+    "update.failed": "Posodobitev ni uspela. Prenesite jo s strani izdaje."
   },
   "sq": {
     "action.install": "instalimi",
@@ -4047,8 +4018,7 @@ window.NUVIO_LOCALES = {
     "update.action": "Përditëso",
     "update.available": "Nuvio TV Installer {{version}} është i disponueshëm.",
     "update.downloading": "Po shkarkohet përditësimi…",
-    "update.failed": "Përditësimi dështoi. Shkarkoje nga faqja e versionit.",
-    "update.permission": "Lejo këtë aplikacion të instalojë aplikacione, pastaj trokit përsëri Përditëso."
+    "update.failed": "Përditësimi dështoi. Shkarkoje nga faqja e versionit."
   },
   "sr-latn": {
     "action.install": "instalacija",
@@ -4182,8 +4152,7 @@ window.NUVIO_LOCALES = {
     "update.action": "Ažuriraj",
     "update.available": "Dostupan je Nuvio TV Installer {{version}}.",
     "update.downloading": "Preuzimanje ažuriranja…",
-    "update.failed": "Ažuriranje nije uspelo. Preuzmite ga sa stranice izdanja.",
-    "update.permission": "Dozvolite ovoj aplikaciji da instalira aplikacije, zatim ponovo dodirnite Ažuriraj."
+    "update.failed": "Ažuriranje nije uspelo. Preuzmite ga sa stranice izdanja."
   },
   "sv": {
     "action.install": "installation",
@@ -4317,8 +4286,7 @@ window.NUVIO_LOCALES = {
     "update.action": "Uppdatera",
     "update.available": "Nuvio TV Installer {{version}} finns tillgänglig.",
     "update.downloading": "Hämtar uppdateringen…",
-    "update.failed": "Uppdateringen misslyckades. Hämta den från versionssidan.",
-    "update.permission": "Tillåt den här appen att installera appar och tryck sedan på Uppdatera igen."
+    "update.failed": "Uppdateringen misslyckades. Hämta den från versionssidan."
   },
   "ta": {
     "action.install": "நிறுவல்",
@@ -4452,8 +4420,7 @@ window.NUVIO_LOCALES = {
     "update.action": "புதுப்பி",
     "update.available": "Nuvio TV Installer {{version}} கிடைக்கிறது.",
     "update.downloading": "புதுப்பிப்பு பதிவிறக்கப்படுகிறது…",
-    "update.failed": "புதுப்பிப்பு தோல்வியடைந்தது. வெளியீட்டுப் பக்கத்திலிருந்து பதிவிறக்கவும்.",
-    "update.permission": "இந்த ஆப்ஸ் ஆப்ஸை நிறுவ அனுமதித்து, மீண்டும் புதுப்பி என்பதைத் தட்டவும்."
+    "update.failed": "புதுப்பிப்பு தோல்வியடைந்தது. வெளியீட்டுப் பக்கத்திலிருந்து பதிவிறக்கவும்."
   },
   "tr": {
     "action.install": "kurulum",
@@ -4587,8 +4554,7 @@ window.NUVIO_LOCALES = {
     "update.action": "Güncelle",
     "update.available": "Nuvio TV Installer {{version}} kullanılabilir.",
     "update.downloading": "Güncelleme indiriliyor…",
-    "update.failed": "Güncelleme başarısız oldu. Sürüm sayfasından indirin.",
-    "update.permission": "Bu uygulamanın uygulama yüklemesine izin verin, ardından tekrar Güncelle'ye dokunun."
+    "update.failed": "Güncelleme başarısız oldu. Sürüm sayfasından indirin."
   },
   "uk": {
     "action.install": "встановлення",
@@ -4722,8 +4688,7 @@ window.NUVIO_LOCALES = {
     "update.action": "Оновити",
     "update.available": "Доступний Nuvio TV Installer {{version}}.",
     "update.downloading": "Завантаження оновлення…",
-    "update.failed": "Не вдалося оновити. Завантажте оновлення зі сторінки релізу.",
-    "update.permission": "Дозвольте цьому застосунку встановлювати застосунки, потім знову натисніть «Оновити»."
+    "update.failed": "Не вдалося оновити. Завантажте оновлення зі сторінки релізу."
   },
   "vi": {
     "action.install": "cài đặt",
@@ -4857,8 +4822,7 @@ window.NUVIO_LOCALES = {
     "update.action": "Cập nhật",
     "update.available": "Đã có Nuvio TV Installer {{version}}.",
     "update.downloading": "Đang tải bản cập nhật…",
-    "update.failed": "Cập nhật thất bại. Hãy tải từ trang phát hành.",
-    "update.permission": "Cho phép ứng dụng này cài đặt ứng dụng, sau đó nhấn Cập nhật lần nữa."
+    "update.failed": "Cập nhật thất bại. Hãy tải từ trang phát hành."
   },
   "zh-cn": {
     "action.install": "安装",
@@ -4992,8 +4956,7 @@ window.NUVIO_LOCALES = {
     "update.action": "更新",
     "update.available": "Nuvio TV Installer {{version}} 已发布。",
     "update.downloading": "正在下载更新…",
-    "update.failed": "更新失败。请从发布页面下载。",
-    "update.permission": "请允许此应用安装应用，然后再次点按“更新”。"
+    "update.failed": "更新失败。请从发布页面下载。"
   },
   "zh-tw": {
     "action.install": "安裝",
@@ -5127,7 +5090,6 @@ window.NUVIO_LOCALES = {
     "update.action": "更新",
     "update.available": "Nuvio TV Installer {{version}} 已推出。",
     "update.downloading": "正在下載更新…",
-    "update.failed": "更新失敗。請從發布頁面下載。",
-    "update.permission": "請允許此 App 安裝 App，然後再點一次「更新」。"
+    "update.failed": "更新失敗。請從發布頁面下載。"
   }
 };

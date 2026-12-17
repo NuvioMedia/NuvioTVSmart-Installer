@@ -109,10 +109,10 @@ function showUpdateBanner(release) {
   text.textContent = t('update.available', { version: release.version });
   button.onclick = async () => {
     button.disabled = true;
+    text.textContent = t('update.available', { version: release.version });
     try {
       const result = await window.installer.updateSelf(release);
       if (result?.downloading) text.textContent = t('update.downloading');
-      if (result?.needsPermission) text.textContent = t('update.permission');
       if (result?.restarting) return;
     } catch {
       text.textContent = t('update.failed');
