@@ -88,6 +88,15 @@ async function parseTizenPackageMetadata(zip) {
   throw new Error("Invalid Tizen package: config.xml or tizen-manifest.xml is missing.");
 }
 
+async function samsungServiceSource(zip, servicePath) {
+  const entry = zip.files[servicePath];
+  if (!entry || entry.dir) return "";
+  const source = await entry.async("string");
+  if (!/require\(["']\.\/loader\.cjs["']\)/.test(source)) return source;
+  const bundled = zip.files[servicePath.replace(/\.js$/, ".cjs")];
+  return bundled && !bundled.dir ? await bundled.async("string") : source;
+}
+
 async function validateSamsungEngineFsWebServicePackage(zip, logs) {
   const configFile = zip.files["config.xml"];
   const mainFile = zip.files["main.js"];
@@ -107,10 +116,7 @@ async function validateSamsungEngineFsWebServicePackage(zip, logs) {
     }
   });
 
-  const engineFsServiceEntry = zip.files[tizenEngineFsServicePath];
-  const engineFsServiceSource = engineFsServiceEntry && !engineFsServiceEntry.dir
-    ? await engineFsServiceEntry.async("string")
-    : "";
+  const engineFsServiceSource = await samsungServiceSource(zip, tizenEngineFsServicePath);
   if (!new RegExp(
     `process\\.env\\.PORT\\s*=\\s*process\\.env\\.PORT\\s*\\|\\|\\s*["']${tizenEngineFsServicePort}["']`
   ).test(engineFsServiceSource)) {
@@ -174,9 +180,7 @@ async function validateSamsungPluginWebServicePackage(zip, logs) {
     missing.push(tizenPluginServicePath);
   }
 
-  const pluginServiceSource = pluginServiceEntry && !pluginServiceEntry.dir
-    ? await pluginServiceEntry.async("string")
-    : "";
+  const pluginServiceSource = await samsungServiceSource(zip, tizenPluginServicePath);
   if (!pluginHttpEntry || pluginHttpEntry.dir) {
     missing.push(tizenPluginServiceSourcePath);
   }
