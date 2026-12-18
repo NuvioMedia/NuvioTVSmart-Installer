@@ -753,7 +753,7 @@ class Samsung(
     }
 
     suspend fun run(action: String, options: Map<String, Any?>) {
-        val ip = requireValue(options["ip"].str(), "IP Samsung TV")
+        val ip = requireTvIp(options["ip"].str())
         val t = connectTransport(ip)
         try {
             when (action) {
@@ -813,7 +813,8 @@ class Samsung(
                 if (isPlatformIncompatibility(error)) throw error
                 if (isCertificateRejection(error)) {
                     throw InstallerError("${errorMessage(error)}\n\nTried ${list.size} saved signing ${if (list.size == 1) "identity" else "identities"} for this TV. " +
-                        "The TV did not accept any available signing identity. Keep the working author certificate for future updates and, if this is a new installation, verify the Samsung certificate/profile and TV DUID.")
+                        if (installedApp != null) "Nuvio TV is already installed on this TV, most likely with a different Samsung certificate, and Samsung only updates an app signed with the same one. Sign in to your Nuvio account on the TV first (settings saved only on the TV are lost), delete Nuvio TV from the TV, then press Install again."
+                        else "The TV did not accept any available signing identity. Keep the working author certificate for future updates and, if this is a new installation, verify the Samsung certificate/profile and TV DUID.")
                 }
                 emit("error", "Samsung direct package install failed before fallback: ${errorMessage(error)}")
                 emit("info", "vd_appinstall failed on direct connection, trying fallback with sdb install.")

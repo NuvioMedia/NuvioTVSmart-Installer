@@ -60,4 +60,21 @@ function assessSamsungInstall({ installedVersion = "", metadata = {}, downgradeA
   return { transition };
 }
 
-module.exports = { classifySamsungTransition, assessSamsungInstall };
+// Users often type the Host PC IP, which is the IP of this device, as the TV IP.
+function requireTvIp(value, localIps) {
+  const ip = String(value || "").trim();
+  if (localIps.includes(ip)) {
+    throw new Error(
+      `${ip} is the IP of this device, not of the TV. Enter the IP of the TV (use the search button or the network settings of the TV); the IP of this device goes in Host PC IP in the Developer Mode of the TV.`
+    );
+  }
+  return ip;
+}
+
+function samsungSigningRejectedAdvice(alreadyInstalled) {
+  return alreadyInstalled
+    ? "Nuvio TV is already installed on this TV, most likely with a different Samsung certificate, and Samsung only updates an app signed with the same one. Sign in to your Nuvio account on the TV first (settings saved only on the TV are lost), delete Nuvio TV from the TV, then press Install again."
+    : "The TV did not accept any available signing identity. Keep the working author certificate for future updates and, if this is a new installation, verify the Samsung certificate/profile and TV DUID.";
+}
+
+module.exports = { classifySamsungTransition, assessSamsungInstall, requireTvIp, samsungSigningRejectedAdvice };

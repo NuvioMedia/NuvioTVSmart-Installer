@@ -299,6 +299,15 @@ enum Zip {
 
 // MARK: - Local IPv4 (os.networkInterfaces)
 
+/// Users often type the Host PC IP, which is the IP of this device, as the TV IP.
+func requireTvIp(_ value: String?) throws -> String {
+    let ip = try requireValue(value, "IP Samsung TV")
+    if localIPv4Addresses().contains(ip) {
+        throw InstallerError("\(ip) is the IP of this device, not of the TV. Enter the IP of the TV (use the search button or the network settings of the TV); the IP of this device goes in Host PC IP in the Developer Mode of the TV.")
+    }
+    return ip
+}
+
 func localIPv4Addresses() -> [String] {
     var result: [String] = []
     var ifaddr: UnsafeMutablePointer<ifaddrs>?

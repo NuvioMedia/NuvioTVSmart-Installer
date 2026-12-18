@@ -1,6 +1,6 @@
 {
   "name": "nuvio-tv-installer",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "private": true,
   "description": "Desktop installer for Nuvio TV webOS and Samsung Tizen builds.",
   "author": "NuvioMedia",

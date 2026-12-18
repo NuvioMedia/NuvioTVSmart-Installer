@@ -336,6 +336,13 @@ object Zip {
 
 // MARK: Local IPv4 (os.networkInterfaces)
 
+/** Users often type the Host PC IP, which is the IP of this device, as the TV IP. */
+fun requireTvIp(value: String?): String {
+    val ip = requireValue(value, "IP Samsung TV")
+    if (ip in localIPv4Addresses()) throw InstallerError("$ip is the IP of this device, not of the TV. Enter the IP of the TV (use the search button or the network settings of the TV); the IP of this device goes in Host PC IP in the Developer Mode of the TV.")
+    return ip
+}
+
 fun localIPv4Addresses(): List<String> = try {
     NetworkInterface.getNetworkInterfaces().toList()
         .filter { it.isUp && !it.isLoopback }
