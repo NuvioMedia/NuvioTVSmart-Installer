@@ -172,7 +172,7 @@ final class InstallerViewController: UIViewController, WKScriptMessageHandlerWit
             return ["ok": true]
         case "startSamsungLogs":
             do {
-                return try await samsung.startLogs(try requireValue(args.first as? String, "IP Samsung TV"))
+                return try await samsung.startLogs(try requireTvIp(args.first as? String))
             } catch {
                 emit("error", errorMessage(error))
                 return ["ok": false, "error": errorMessage(error)]

@@ -21,7 +21,7 @@ const { hasValidSamsungAuthorChain } = require("./samsung-certificate-chain");
 const { parseSamsungDuid } = require("./samsung-duid");
 const { quoteShellArgument } = require("./shell-command");
 const { compareTizenVersions } = require("./tizen-version");
-const { assessSamsungInstall } = require("./install-guidance");
+const { assessSamsungInstall, requireTvIp, samsungSigningRejectedAdvice } = require("./install-guidance");
 const { needsDeviceProfilePermit, isTizenNeedingDeviceProfile, isDeviceProfileXml } = require("./samsung-device-profile");
 const { discoverDevices } = require("./device-discovery");
 
@@ -2815,7 +2815,7 @@ async function startSamsungLogCapture(event, ip) {
 }
 
 async function runSamsung(event, action, options) {
-  const ip = requireValue(options.ip, "IP Samsung TV");
+  const ip = requireTvIp(requireValue(options.ip, "IP Samsung TV"), getLocalIPv4Addresses());
   const configuredIds = tizenIdentifierCandidates(config.tizen.appId, config.tizen.packageId, config.tizen.appIds);
 
   if (action === "uninstall") {
@@ -2918,7 +2918,7 @@ async function runSamsung(event, action, options) {
         throw new Error(
           `${directInstallError.message}\n\n` +
           `Tried ${preparedPackage.candidates.length} saved signing ${preparedPackage.candidates.length === 1 ? "identity" : "identities"} for this TV. ` +
-          "The TV did not accept any available signing identity. Keep the working author certificate for future updates and, if this is a new installation, verify the Samsung certificate/profile and TV DUID."
+          samsungSigningRejectedAdvice(Boolean(installedApp))
         );
       }
 
@@ -3078,7 +3078,7 @@ ipcMain.handle("installer:deleteLgDevice", async (event, deviceName) => {
 
 ipcMain.handle("installer:startSamsungLogs", async (event, ip) => {
   try {
-    return await startSamsungLogCapture(event, requireValue(ip, "IP Samsung TV"));
+    return await startSamsungLogCapture(event, requireTvIp(requireValue(ip, "IP Samsung TV"), getLocalIPv4Addresses()));
   } catch (error) {
     emit(event, { type: "error", text: error.message || String(error) });
     return { ok: false, error: error.message || String(error) };

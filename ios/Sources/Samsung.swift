@@ -831,7 +831,7 @@ struct Samsung {
     }
 
     func run(action: String, options: [String: Any]) async throws {
-        let ip = try requireValue(LG.str(options["ip"]), "IP Samsung TV")
+        let ip = try requireTvIp(LG.str(options["ip"]))
         let t = try await connectTransport(ip)
         defer { t.close() }
 
@@ -891,7 +891,9 @@ struct Samsung {
             if Self.isPlatformIncompatibility(error) { throw error }
             if Self.isCertificateRejection(error) {
                 throw InstallerError("\(errorMessage(error))\n\nTried \(list.count) saved signing \(list.count == 1 ? "identity" : "identities") for this TV. " +
-                    "The TV did not accept any available signing identity. Keep the working author certificate for future updates and, if this is a new installation, verify the Samsung certificate/profile and TV DUID.")
+                    (installedApp != nil
+                        ? "Nuvio TV is already installed on this TV, most likely with a different Samsung certificate, and Samsung only updates an app signed with the same one. Sign in to your Nuvio account on the TV first (settings saved only on the TV are lost), delete Nuvio TV from the TV, then press Install again."
+                        : "The TV did not accept any available signing identity. Keep the working author certificate for future updates and, if this is a new installation, verify the Samsung certificate/profile and TV DUID."))
             }
             emit("error", "Samsung direct package install failed before fallback: \(errorMessage(error))")
             emit("info", "vd_appinstall failed on direct connection, trying fallback with sdb install.")

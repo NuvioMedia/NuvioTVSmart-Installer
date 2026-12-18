@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
-const { classifySamsungTransition, assessSamsungInstall } = require("../src/install-guidance");
+const { classifySamsungTransition, assessSamsungInstall, requireTvIp, samsungSigningRejectedAdvice } = require("../src/install-guidance");
 
 test("classifies new installs, upgrades, downgrades and reinstalls", () => {
   assert.equal(classifySamsungTransition("", "1.7.0"), "new");
@@ -48,4 +48,14 @@ test("the installer highlights the one-time manual update that activates automat
     metadata: { version: "1.6.1", selfUpdateMinShell: 1 }
   });
   assert.equal(legacy.info, undefined);
+});
+
+test("the IP of this device is refused as TV IP", () => {
+  assert.throws(() => requireTvIp(" 192.168.4.52 ", ["192.168.4.52"]), /IP of this device, not of the TV/);
+  assert.equal(requireTvIp("192.168.4.60", ["192.168.4.52"]), "192.168.4.60");
+});
+
+test("a rejected signature asks to delete Nuvio TV only when it is installed", () => {
+  assert.match(samsungSigningRejectedAdvice(true), /delete Nuvio TV from the TV/);
+  assert.doesNotMatch(samsungSigningRejectedAdvice(false), /delete Nuvio TV/);
 });

@@ -200,7 +200,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         "startSamsungLogs" -> try {
-            samsung.startLogs(requireValue(args.firstOrNull().str(), "IP Samsung TV"))
+            samsung.startLogs(requireTvIp(args.firstOrNull().str()))
         } catch (error: Exception) {
             emit("error", errorMessage(error))
             mapOf("ok" to false, "error" to errorMessage(error))
