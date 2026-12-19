@@ -1,7 +1,7 @@
 import Foundation
 import Network
 
-/// Port of the adbhost client used by the desktop installer for the direct Samsung connection (TCP 26101).
+/// Port of the adbhost client used by the desktop installer for the direct TV connection (TCP 26101).
 final class AdbClient {
     enum Cmd: UInt32 {
         case SYNC = 0x434e5953, OPEN = 0x4e45504f, CNXN = 0x4e584e43, AUTH = 0x48545541, OKAY = 0x59414b4f, CLSE = 0x45534c43, WRTE = 0x45545257
@@ -29,6 +29,7 @@ final class AdbClient {
     private var inbox = Data()
     /// Max payload announced by the TV in its CNXN reply.
     var peerMaxData = 4096
+    var onVega: ((Bool) -> Void)?
 
     var onConnect: (() -> Void)?
     var onError: ((Error) -> Void)?
@@ -113,6 +114,7 @@ final class AdbClient {
                 stream.onOkay?()
             }
         case .CNXN:
+            onVega?(String(decoding: data, as: UTF8.self).contains("vda.version="))
             handshakeDone = true
             if arg2 > 0 { peerMaxData = Int(arg2) }
             pendingOpens.forEach { $0() }
@@ -147,9 +149,10 @@ final class SamsungTransport {
 
     private init(client: AdbClient, target: String) { self.client = client; self.target = target }
 
-    static func connect(_ emit: Emit, ip: String) async throws -> SamsungTransport {
-        emit("info", "Direct connection to Samsung TV \(ip):26101.")
-        let client = AdbClient(host: ip, port: 26101)
+    static func connect(_ emit: Emit, ip: String, vega: Bool = false) async throws -> SamsungTransport {
+        let port: UInt16 = vega ? 5555 : 26101
+        emit("info", "Connecting to \(ip):\(port)")
+        let client = AdbClient(host: ip, port: port)
         try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
             var settled = false
             let finish: (Error?) -> Void = { error in
@@ -157,9 +160,14 @@ final class SamsungTransport {
                 settled = true
                 if let error { client.destroy(); cont.resume(throwing: error) } else { cont.resume() }
             }
-            client.queue.asyncAfter(deadline: .now() + 6) { finish(InstallerError("Timed out while opening direct Samsung connection.")) }
-            client.onConnect = { client.queue.asyncAfter(deadline: .now() + 0.8) { finish(nil) } }
+            client.queue.asyncAfter(deadline: .now() + 6) { finish(InstallerError("Timed out while opening direct TV connection.")) }
+            if vega {
+                client.onVega = { ok in finish(ok ? nil : InstallerError("Expected a Vega device")) }
+            } else {
+                client.onConnect = { client.queue.asyncAfter(deadline: .now() + 0.8) { finish(nil) } }
+            }
             client.onError = { error in
+                if vega { finish(InstallerError("Check Vega Developer Mode and TCP/IP: " + errorMessage(error))); return }
                 if case .posix(let code) = error as? NWError, code == .ECONNREFUSED {
                     finish(InstallerError("Samsung TV refused the direct connection. Check that Developer Mode is enabled and the TV IP is correct."))
                 } else if case .posix(let code) = error as? NWError, code == .ECONNRESET {
@@ -168,10 +176,10 @@ final class SamsungTransport {
                     finish(InstallerError(errorMessage(error)))
                 }
             }
-            client.onClose = { finish(InstallerError("Direct Samsung connection was closed.")) }
+            client.onClose = { finish(InstallerError("Direct TV connection was closed.")) }
             client.start()
         }
-        emit("success", "Direct Samsung connection is active.")
+        emit("success", "Direct TV connection is active.")
         return SamsungTransport(client: client, target: ip)
     }
 
@@ -354,5 +362,43 @@ final class SamsungTransport {
                 t.resume()
             }
         }
+    }
+}
+
+func runVega(_ config: InstallerConfig, _ emit: @escaping Emit, _ action: String, _ options: [String: Any]) async throws {
+    let ip = try requireTvIp(LG.str(options["ip"]))
+    let t = try await SamsungTransport.connect(emit, ip: ip, vega: true)
+    defer { t.close() }
+    func checked(_ command: String) async throws {
+        let result = try await t.shell(emit, [command, "&& echo NUVIO_OK"])
+        guard result.trimmed.hasSuffix("NUVIO_OK") else { throw InstallerError("Vega command failed: \(result)") }
+    }
+    switch action {
+    case "launch": try await checked("vmsgr send pkg://com.nuvio.tv.main")
+    case "uninstall": try await checked("vpm uninstall com.nuvio.tv")
+    case "install", "update":
+        if action == "update" {
+            var flags = SamsungTransport.ShellOptions()
+            flags.logOutput = false
+            let info = try await t.shell(emit, ["vpm info com.nuvio.tv --package"], flags)
+            let version = info.components(separatedBy: .newlines).first { $0.hasPrefix("version:") }
+                .map { String($0.dropFirst(8)).trimmed } ?? ""
+            if try await Releases.isAlreadyUpToDate(config, emit, installed: version, releaseId: LG.str(options["releaseId"])) { return }
+        }
+        let path = LG.str(options["packagePath"])
+        let file = path.isEmpty
+            ? try await Releases.resolveAsset(config, emit, platform: "vega", releaseId: LG.str(options["releaseId"]))
+            : URL(fileURLWithPath: path)
+        guard file.pathExtension.lowercased() == "vpkg" else { throw InstallerError("Expected a .vpkg file") }
+        let remote = "/tmp/nuvio-\(UUID().uuidString).vpkg"
+        do {
+            try await t.pushChecked(remote, Data(contentsOf: file), mode: 33152)
+            try await checked("vpm install \(remote)")
+        } catch {
+            try? await checked("rm -f \(remote)")
+            throw error
+        }
+        try? await checked("rm -f \(remote)")
+    default: throw InstallerError("Unsupported Vega action")
     }
 }

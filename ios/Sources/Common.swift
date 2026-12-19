@@ -25,6 +25,7 @@ struct InstallerConfig: Decodable {
     let githubRepo: String
     let installerRepo: String?
     let webos: Platform
+    let vega: Platform
     let tizen: Platform
 }
 
@@ -196,7 +197,7 @@ enum Releases {
     }
 
     static func platformConfig(_ config: InstallerConfig, _ platform: String) -> InstallerConfig.Platform? {
-        switch platform { case "webos": return config.webos; case "tizen": return config.tizen; default: return nil }
+        switch platform { case "webos": return config.webos; case "tizen": return config.tizen; case "vega": return config.vega; default: return nil }
     }
 
     static func recent(_ config: InstallerConfig, platform: String, limit: Int = 3) async throws -> [[String: Any]] {
@@ -235,10 +236,16 @@ enum Releases {
         let cacheKey = tag.replacingRegex("[^a-z0-9._-]+", with: "-")
         let target = Paths.userData.appendingPathComponent("packages").appendingPathComponent(cacheKey)
             .appendingPathComponent(asset["name"] as? String ?? "package")
-        if FileManager.default.isReadableFile(atPath: target.path) {
+        func verified() throws -> Bool {
+            if platform != "vega" { return true }
+            let digest = sha256Hex(try Data(contentsOf: target))
+            return asset["digest"] as? String == "sha256:" + digest
+        }
+        if FileManager.default.isReadableFile(atPath: target.path), try verified() {
             emit("info", "Using already downloaded package: \(target.path)")
         } else {
             try await HTTP.downloadFile(emit, asset["browser_download_url"] as? String ?? "", to: target)
+            guard try verified() else { throw InstallerError("Vega package SHA-256 mismatch") }
         }
         return target
     }

@@ -451,13 +451,16 @@ async function resolveReleaseAsset(event, platform, releaseId) {
   try {
     cachedBytes = (await fsp.stat(targetPath)).size;
   } catch {}
-  if (cachedBytes && (!expectedBytes || cachedBytes === expectedBytes)) {
+  const verified = async () => platform !== "vega" ||
+    asset.digest === "sha256:" + crypto.createHash("sha256").update(await fsp.readFile(targetPath)).digest("hex");
+  if (cachedBytes && (!expectedBytes || cachedBytes === expectedBytes) && await verified()) {
     emit(event, { type: "info", text: `Using already downloaded package: ${targetPath}` });
   } else {
     if (cachedBytes) {
       emit(event, { type: "info", text: `The previously downloaded package is incomplete; downloading ${asset.name} again.` });
     }
     await downloadFile(event, asset.browser_download_url, targetPath);
+    if (!await verified()) throw new Error("Vega package SHA-256 mismatch");
   }
 
   return targetPath;
@@ -2987,6 +2990,21 @@ async function runSamsung(event, action, options) {
   }
 }
 
+async function runVega(event, action, options) {
+  const vega = require("./vega");
+  if (action === "update") {
+    const installed = await vega.installedVersion(options.ip);
+    if (await isAlreadyUpToDate(event, installed, options.releaseId)) return;
+  }
+  let bytes;
+  if (action === "install" || action === "update") {
+    const file = options.packagePath || await resolveReleaseAsset(event, "vega", options.releaseId);
+    if (!/\.vpkg$/i.test(file)) throw new Error("Expected a .vpkg file");
+    bytes = await fsp.readFile(file);
+  }
+  await vega.run(options.ip, action, bytes, text => emit(event, { type: "info", text }));
+}
+
 ipcMain.handle("installer:run", async (event, request) => {
   const platform = request.platform;
   const action = request.action;
@@ -2995,6 +3013,8 @@ ipcMain.handle("installer:run", async (event, request) => {
   try {
     if (platform === "lg") {
       await runLg(event, action, request.options || {});
+    } else if (platform === "vega") {
+      await runVega(event, action, request.options || {});
     } else if (platform === "samsung") {
       await runSamsung(event, action, request.options || {});
     } else {
@@ -3013,7 +3033,7 @@ ipcMain.handle("installer:selectFile", async () => {
   const { canceled, filePaths } = await dialog.showOpenDialog({
     properties: ['openFile'],
     filters: [
-      { name: 'TV Packages and Certificates', extensions: ['wgt', 'ipk', 'p12', 'pfx'] },
+      { name: 'TV Packages and Certificates', extensions: ['wgt', 'ipk', 'vpkg', 'p12', 'pfx'] },
       { name: 'All Files', extensions: ['*'] }
     ]
   });
@@ -3109,4 +3129,4 @@ ipcMain.handle("installer:copyText", async (_event, text) => {
   return true;
 });
 
-module.exports = { runSamsung, runLg, getRecentReleases, listRegisteredLgDevices, migrateLegacySamsungCertificateStore, parseAresListFullVersion, parseLgDevModeToken, findLgInspectorTarget, lgInspectorWsUrl, downloadFile, getBundledSamsungCertificateAuthorities, ensureSamsungCertificateAuthorities };
+module.exports = { runVega, runSamsung, runLg, getRecentReleases, listRegisteredLgDevices, migrateLegacySamsungCertificateStore, parseAresListFullVersion, parseLgDevModeToken, findLgInspectorTarget, lgInspectorWsUrl, downloadFile, getBundledSamsungCertificateAuthorities, ensureSamsungCertificateAuthorities };

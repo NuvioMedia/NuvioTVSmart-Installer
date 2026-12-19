@@ -17,5 +17,9 @@
       "NuvioTV"
     ],
     "assetPattern": "\\.wgt$"
+  },
+  "vega": {
+    "appId": "com.nuvio.tv",
+    "assetPattern": "^NuvioTV-Vega-armv7-v?\\d+\\.\\d+\\.\\d+\\.vpkg$"
   }
 }

@@ -133,6 +133,8 @@ final class InstallerViewController: UIViewController, WKScriptMessageHandlerWit
             do {
                 if platform == "lg" {
                     try await LG.run(config, emit, action: action, options: options)
+                } else if platform == "vega" {
+                    try await runVega(config, emit, action, options)
                 } else if platform == "samsung" {
                     try await samsung.run(action: action, options: options)
                     // The TV the Shortcuts actions use when no IP is given.
@@ -230,7 +232,7 @@ final class InstallerViewController: UIViewController, WKScriptMessageHandlerWit
     /// Files are copied into the app so the returned path stays readable, like a desktop path.
     @MainActor
     private func selectFile() async -> String? {
-        let types = ["wgt", "ipk", "p12", "pfx"].compactMap { UTType(filenameExtension: $0) } + [.data, .item]
+        let types = ["wgt", "ipk", "vpkg", "p12", "pfx"].compactMap { UTType(filenameExtension: $0) } + [.data, .item]
         guard let url = await pick(UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: true))?.first else { return nil }
         let dir = Paths.userData.appendingPathComponent("imports/\(UUID().uuidString)", isDirectory: true)
         let target = dir.appendingPathComponent(url.lastPathComponent)

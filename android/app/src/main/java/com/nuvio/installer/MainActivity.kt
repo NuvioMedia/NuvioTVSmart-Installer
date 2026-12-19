@@ -169,6 +169,7 @@ class MainActivity : ComponentActivity() {
             try {
                 when (platform) {
                     "lg" -> LG.run(config, ::emit, action, options)
+                    "vega" -> runVega(config, ::emit, action, options)
                     "samsung" -> samsung.run(action, options)
                     else -> throw InstallerError("Unsupported platform: $platform")
                 }

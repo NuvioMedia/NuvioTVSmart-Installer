@@ -3,7 +3,7 @@
   <img src="logo/nuvio_wordmark.png" alt="Nuvio" width="300" />
 
   <p>
-    The desktop and mobile companion for installing Nuvio TV on Samsung Tizen and LG webOS.
+    The desktop and mobile companion for installing Nuvio TV on Samsung Tizen, LG webOS and Amazon Vega OS.
     <br />
     Download, sign, install, update, launch, and remove the TV app from one place.
   </p>
@@ -78,6 +78,7 @@ The installer reads the release configuration from `installer.config.json`, down
 
 ## Supported TVs
 
+- **Amazon Fire TV Stick with Vega OS 2.0** (preview) — Fire TV Stick 4K Select (2025), Fire TV Stick HD (2nd Gen, 2026) and Fire TV Stick 4K (3rd Gen, 2026). Check **Settings → My Fire TV → About** and [Amazon's device list](https://developer.amazon.com/docs/vega/2.0/vega-release-notes). For Fire OS devices, including earlier Android-based Sticks, use [Nuvio for Android TV](https://github.com/NuvioMedia/NuvioTV).
 - **Samsung Tizen 4+** — 2018 and newer; standalone WGT installation through Developer Mode; EngineFS/P2P starts at Tizen 5, and executable plugins are supported from Tizen 6. 2016 and 2017 sets run older web engines (Tizen 2.4 WebKit, Tizen 3.0 Chromium 47) and are below the supported baseline, so the standalone app cannot run there.
 - **LG webOS 5+** — installation through the official webOS Developer Mode tools.
 
@@ -96,6 +97,20 @@ The magnifier next to `TV IP Address` searches the local network and lists the S
 - Windows, macOS and Android apps use SSDP and show each TV's name and model. A Samsung row also shows the TV's `Host PC IP`, so a mismatch with this device is visible before starting an install.
 - The iOS app cannot send SSDP without Apple's multicast entitlement, which sideloaded builds do not carry, so it scans the phone's `/24` over TCP instead. The scan takes a few seconds, needs Local Network access (allow it when iOS asks), and can only list TVs in the same address block as the phone.
 - The TV must be on and on the same network. Routers or access points that block multicast or isolate Wi-Fi clients can hide a TV; typing its IP manually always works.
+
+### Amazon Fire TV Stick · Vega OS
+
+1. Update to Vega OS 2.0. Follow Amazon's [Developer Mode setup](https://developer.amazon.com/docs/vega/2.0/developer-mode) and [TCP/IP instructions](https://developer.amazon.com/docs/vega/0.22/vda-over-tcpip). Note the Stick's IP address before switching Connection Mode to TCP/IP on port 5555.
+2. On the same trusted network, open Nuvio TV Installer on Windows, macOS, Linux, Android, iPhone or iPad. Select **Vega OS**, enter the IP and choose a GitHub version or a local ARMv7 `.vpkg`. Choose **Install**, then **Launch**. If the release has no Vega package, use a local build. Network discovery and Web Inspector logs are unavailable for Vega.
+3. For updates, install the newer package over the existing app. Uninstalling first can erase local data. Disable network debugging after use. Never forward port 5555 to the internet.
+
+The Installer connects directly to VDA without a desktop SDK, checks the GitHub asset digest, transfers the package to a temporary path and uses the system package manager. Local files must come from a trusted source. The transport requires a VDA endpoint accepting direct connections. If authorization is required, use [Amazon's SDK](https://developer.amazon.com/docs/vega/2.0/run-apps).
+
+For unattended updates on a trusted LAN, schedule this command on a computer that can reach the Stick when it is idle. It compares the installed package version with the GitHub release and skips equal or newer versions. The computer and VDA must be available at the scheduled time.
+
+```sh
+node src/cli.js vega update --ip 192.168.1.50
+```
 
 ### Samsung Tizen
 
@@ -220,6 +235,7 @@ Samsung certificate: the first install on a new TV creates a certificate through
 The GitHub release workflow publishes the installer input packages together:
 
 - `package:tizen` creates the unsigned WGT used by development and this installer;
+- `package:vega` creates `NuvioTV-Vega-armv7-<version>.vpkg` for Fire TV when Vega packaging is enabled;
 - `package:webos` creates the installable LG IPK;
 - `package:tizen:store` is a separate Samsung Seller Office build that requires an official Tizen security profile.
 
@@ -270,6 +286,7 @@ The default `installer.config.json` points to the Nuvio TV release assets:
 ```json
 {
   "githubRepo": "NuvioMedia/NuvioTVSmart",
+  "installerRepo": "NuvioMedia/NuvioTVSmart-Installer",
   "webos": {
     "appId": "space.nuvio.webos",
     "assetPattern": "\\.ipk$"
@@ -286,6 +303,10 @@ The default `installer.config.json` points to the Nuvio TV release assets:
       "NuvioTV"
     ],
     "assetPattern": "\\.wgt$"
+  },
+  "vega": {
+    "appId": "com.nuvio.tv",
+    "assetPattern": "^NuvioTV-Vega-armv7-v?\\d+\\.\\d+\\.\\d+\\.vpkg$"
   }
 }
 ```

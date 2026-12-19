@@ -34,3 +34,14 @@ test("reads the installed Nuvio version from ares-install --listfull", () => {
   assert.equal(parseAresListFullVersion(output, "space.nuvio.webos"), "1.4.0");
   assert.equal(parseAresListFullVersion(output, "missing.app"), "");
 });
+
+test("Vega resolves only ARMv7 release packages and rejects missing inputs before connecting", async () => {
+  const pattern = new RegExp(require("../installer.config.json").vega.assetPattern);
+  assert.match("NuvioTV-Vega-armv7-1.6.5.vpkg", pattern);
+  assert.match("NuvioTV-Vega-armv7-v1.6.5.vpkg", pattern);
+  assert.doesNotMatch("NuvioTV-Vega-aarch64-1.6.5.vpkg", pattern);
+  assert.doesNotMatch("NuvioTV-Tizen-1.6.5.wgt", pattern);
+  const vega = require("../src/vega");
+  await assert.rejects(vega.run("", "launch"), /IP address/);
+  await assert.rejects(vega.run("127.0.0.1", "install", Buffer.alloc(0)), /package/);
+});

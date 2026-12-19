@@ -1,5 +1,5 @@
 const state = {
-  os: null, // 'samsung' | 'lg' | 'multi'
+  os: null, // 'samsung' | 'lg' | 'vega' | 'multi'
   mode: null, // 'simple' | 'custom'
   view: 'os' // 'os' | 'mode' | 'installer'
 };
@@ -171,7 +171,7 @@ function updateLgDeviceOption(device) {
 
 function updateLgDevModeRow() {
   const device = getSelectedLgDevice();
-  const visible = Boolean(device?.keyReady) && state.os !== 'samsung';
+  const visible = Boolean(device?.keyReady) && ['lg', 'multi'].includes(state.os);
   lgDevModeRow.classList.toggle('hidden', !visible);
   lgDevModeHelp.classList.toggle('hidden', !visible);
   btnResetLgDevMode.disabled = !visible || lgDevModeInProgress;
@@ -211,7 +211,7 @@ async function refreshLgDevModeStatus(device) {
 }
 
 async function refreshLgDevModeStatuses({ force = false } = {}) {
-  if (state.os === 'samsung' || !lgDevices.length) return;
+  if (!['lg', 'multi'].includes(state.os) || !lgDevices.length) return;
   if (!force && Date.now() - lastLgDevModeRefresh < 30000) return;
   lastLgDevModeRefresh = Date.now();
   const generation = ++lgDevModeRequestId;
@@ -303,7 +303,7 @@ btnResetLgDevMode.addEventListener('click', async () => {
 
 // Refresh the remaining Dev Mode time when the app comes back to the foreground.
 function refreshDevModeOnResume() {
-  if (document.visibilityState === 'visible' && state.view === 'installer' && state.os !== 'samsung') {
+  if (document.visibilityState === 'visible' && state.view === 'installer' && ['lg', 'multi'].includes(state.os)) {
     refreshLgDevModeStatuses();
   }
 }
@@ -334,7 +334,7 @@ async function loadRecentReleases(platform) {
     releaseVersionInput.disabled = releases.length === 0;
     releaseStatus.textContent = releases.length
       ? t("logs.chooseRelease")
-      : t("logs.noRelease", { kind: platform === 'tizen' ? 'WGT' : 'IPK' });
+      : t("logs.noRelease", { kind: platform === 'vega' ? 'VPKG' : platform === 'samsung' || platform === 'tizen' ? 'WGT' : 'IPK' });
   } catch (error) {
     if (requestId !== releaseRequestId) return;
     releaseVersionInput.innerHTML = `<option value="">${t("logs.releasesUnavailable")}</option>`;
@@ -408,7 +408,7 @@ function setupInstallerUI() {
     instTitle.innerText = t("title.multiOs");
     instBadge.innerText = t("badge.custom");
   } else {
-    instTitle.innerText = isSamsung ? t("os.samsung") : t("os.lg");
+    instTitle.innerText = t("os." + state.os);
     instBadge.innerText = isSimple ? t("badge.github") : t("badge.local");
   }
   
@@ -423,7 +423,9 @@ function setupInstallerUI() {
   const samsungDevModeNote = t("notice.samsung") + renderHostPcIpToggle();
   
   const tizenUpdateNotice = `<br><br>${t("notice.tizenSelfUpdate")}<br><br><strong>${t("notice.label")}</strong> ${t("notice.tizenDowngrade")}`;
-  if (isMulti) {
+  if (state.os === 'vega') {
+    osNoticeText.textContent = t("notice.vega");
+  } else if (isMulti) {
     if (requiresSamsungSignIn) {
       osNoticeText.innerHTML = `<strong>${t("notice.label")}</strong> ${t("notice.multiSamsung")} ${samsungDevModeNote}${tizenUpdateNotice}`;
     } else {
@@ -440,8 +442,10 @@ function setupInstallerUI() {
   }
 
   // Fields
+  btnDiscover.classList.toggle('hidden', state.os === 'vega' || !window.installer?.discoverDevices);
+  if (state.os === 'vega') clearDiscoverResults();
   releaseFields.classList.toggle('hidden', !isSimple || isMulti);
-  lgFields.classList.toggle('hidden', isSamsung && !isMulti);
+  lgFields.classList.toggle('hidden', !isLg && !isMulti);
   customFields.classList.toggle('hidden', isSimple);
   
   // Custom Tizen options
@@ -562,16 +566,20 @@ async function runAction(action) {
   const ip = document.getElementById('ip').value.trim();
   const deviceName = document.getElementById('deviceName').value.trim();
   const lgPassphrase = document.getElementById('lgPassphrase').value.trim();
-  const packagePath = packagePathInput.value;
+  const packagePath = state.mode === 'custom' ? packagePathInput.value : '';
   const releaseId = releaseVersionInput.value;
 
   // Determine target OS based on state or heuristics if multi
   let targetOs = state.os;
   if (targetOs === 'multi') {
     // Very simple heuristic: if passphrase is provided, assume LG
-    targetOs = lgPassphrase || deviceName ? 'lg' : 'samsung';
+    targetOs = /\.vpkg$/i.test(packagePath) ? 'vega' : lgPassphrase || deviceName ? 'lg' : 'samsung';
   }
 
+  if (targetOs === 'vega' && !ip) {
+    appendLog(t("notice.vega"), "error");
+    return;
+  }
   if (targetOs === 'samsung' && !ip) {
     appendLog(t("error.ipSamsung"), "error");
     return;
@@ -611,7 +619,7 @@ async function runAction(action) {
 
   if (window.installer?.run) {
     const actionLabel = t(`action.${action}`) || t("action.install");
-    const platformLabel = t(`platform.${targetOs === 'samsung' ? 'samsung' : targetOs === 'lg' ? 'lg' : 'multi'}`);
+    const platformLabel = t(`platform.${targetOs}`);
     appendLog(t("logs.starting", { action: actionLabel, platform: platformLabel }), 'info');
     setActionInProgress(true, action);
     try {
@@ -626,7 +634,7 @@ async function runAction(action) {
     }
   } else {
     const actionLabel = t(`action.${action}`) || t("action.install");
-    const platformLabel = t(`platform.${targetOs === 'samsung' ? 'samsung' : targetOs === 'lg' ? 'lg' : 'multi'}`);
+    const platformLabel = t(`platform.${targetOs}`);
     appendLog(t("logs.mock", { action: actionLabel, platform: platformLabel, target: ip || t("field.deviceNew") }), 'command');
   }
 }

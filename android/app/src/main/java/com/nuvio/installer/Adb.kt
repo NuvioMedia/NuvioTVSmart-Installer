@@ -16,7 +16,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-/** Port of the adbhost client used by the desktop installer for the direct Samsung connection (TCP 26101). */
+/** Port of the adbhost client used by the desktop installer for the direct TV connection (TCP 26101). */
 class AdbClient(private val host: String, private val port: Int) {
     companion object {
         private fun cmd(s: String) = ByteBuffer.wrap(s.toByteArray()).order(ByteOrder.LITTLE_ENDIAN).int
@@ -44,6 +44,7 @@ class AdbClient(private val host: String, private val port: Int) {
     private var nextStreamId = 12345
     private val streams = HashMap<Int, Stream>()
     var peerMaxData = 4096
+    var onVega: ((Boolean) -> Unit)? = null
 
     var onConnect: (() -> Unit)? = null
     var onError: ((Throwable) -> Unit)? = null
@@ -143,6 +144,7 @@ class AdbClient(private val host: String, private val port: Int) {
                 stream.onOkay?.invoke()
             }
             CNXN -> {
+                onVega?.invoke(String(data).contains("vda.version="))
                 handshakeDone = true
                 if (arg2 > 0) peerMaxData = arg2
                 pendingOpens.forEach { it() }
@@ -182,9 +184,10 @@ class SamsungTransport private constructor(val client: AdbClient, val target: St
     )
 
     companion object {
-        suspend fun connect(emit: Emit, ip: String): SamsungTransport {
-            emit("info", "Direct connection to Samsung TV $ip:26101.")
-            val client = AdbClient(ip, 26101)
+        suspend fun connect(emit: Emit, ip: String, vega: Boolean = false): SamsungTransport {
+            val port = if (vega) 5555 else 26101
+            emit("info", "Connecting to $ip:$port")
+            val client = AdbClient(ip, port)
             suspendCancellableCoroutine { cont ->
                 var settled = false
                 fun finish(error: Throwable?) {
@@ -192,10 +195,13 @@ class SamsungTransport private constructor(val client: AdbClient, val target: St
                     settled = true
                     if (error != null) { client.destroy(); cont.resumeWithException(error) } else cont.resume(Unit)
                 }
-                client.after(6000) { finish(InstallerError("Timed out while opening direct Samsung connection.")) }
-                client.onConnect = { client.after(800) { finish(null) } }
+                client.after(6000) { finish(InstallerError("Timed out while opening direct TV connection.")) }
+                if (vega) {
+                    client.onVega = { ok -> finish(if (ok) null else InstallerError("Expected a Vega device")) }
+                } else client.onConnect = { client.after(800) { finish(null) } }
                 client.onError = { error ->
                     finish(when {
+                        vega -> InstallerError("Check Vega Developer Mode and TCP/IP: " + errorMessage(error))
                         error is ConnectException || errorMessage(error).matchesI("ECONNREFUSED|refused") ->
                             InstallerError("Samsung TV refused the direct connection. Check that Developer Mode is enabled and the TV IP is correct.")
                         error is SocketException && errorMessage(error).matchesI("reset") ->
@@ -203,10 +209,10 @@ class SamsungTransport private constructor(val client: AdbClient, val target: St
                         else -> InstallerError(errorMessage(error))
                     })
                 }
-                client.onClose = { finish(InstallerError("Direct Samsung connection was closed.")) }
+                client.onClose = { finish(InstallerError("Direct TV connection was closed.")) }
                 client.start()
             }
-            emit("success", "Direct Samsung connection is active.")
+            emit("success", "Direct TV connection is active.")
             return SamsungTransport(client, ip)
         }
     }
@@ -353,4 +359,37 @@ class SamsungTransport private constructor(val client: AdbClient, val target: St
         try { step(header("QUIT", 0), 3000) } catch (_: Exception) {}
         client.post { client.forget(stream) }
     }
+}
+
+suspend fun runVega(config: InstallerConfig, emit: Emit, action: String, options: Map<String, Any?>) {
+    val ip = requireTvIp(options["ip"].str())
+    val t = SamsungTransport.connect(emit, ip, vega = true)
+    try {
+        suspend fun checked(command: String) {
+            val result = t.shell(emit, listOf(command, "&& echo NUVIO_OK"))
+            if (!result.trim().endsWith("NUVIO_OK")) throw InstallerError("Vega command failed: $result")
+        }
+        when (action) {
+            "launch" -> checked("vmsgr send pkg://com.nuvio.tv.main")
+            "uninstall" -> checked("vpm uninstall com.nuvio.tv")
+            "install", "update" -> {
+                if (action == "update") {
+                    val info = t.shell(emit, listOf("vpm info com.nuvio.tv --package"), SamsungTransport.ShellOptions(logOutput = false))
+                    val version = Regex("""(?m)^version:\s*(\d+\.\d+\.\d+)\s*$""").find(info)?.groupValues?.get(1).orEmpty()
+                    if (Releases.isAlreadyUpToDate(config, emit, version, options["releaseId"].str())) return
+                }
+                val path = options["packagePath"].str()
+                val file = if (path.isEmpty()) Releases.resolveAsset(config, emit, "vega", options["releaseId"].str()) else java.io.File(path)
+                if (!file.extension.equals("vpkg", true)) throw InstallerError("Expected a .vpkg file")
+                val remote = "/tmp/nuvio-${java.util.UUID.randomUUID()}.vpkg"
+                try {
+                    t.pushChecked(remote, file.readBytes(), 33152)
+                    checked("vpm install $remote")
+                } finally {
+                    runCatching { checked("rm -f $remote") }.onFailure { emit("error", errorMessage(it)) }
+                }
+            }
+            else -> throw InstallerError("Unsupported Vega action")
+        }
+    } finally { t.close() }
 }

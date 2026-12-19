@@ -6,13 +6,13 @@ const { parseArgs } = require("node:util");
 const usage = `Nuvio TV Installer CLI
 
 Usage:
-  nuvio-tv-installer <samsung|lg> <install|update|launch|uninstall> --ip <TV IP> [options]
-  nuvio-tv-installer <samsung|lg> releases
+  nuvio-tv-installer <samsung|lg|vega> <install|update|launch|uninstall> --ip <TV IP> [options]
+  nuvio-tv-installer <samsung|lg|vega> releases
 
 Options:
   --ip <address>             TV IP address (required for install/update/launch/uninstall)
   --release <tag|id>         Release to install (default: latest)
-  --file <path>              Install a local .wgt/.ipk instead of downloading (install only)
+  --file <path>              Install a local .wgt/.ipk/.vpkg instead of downloading (install only)
   --device-name <name>       LG: webOS device name
   --passphrase <code>        LG: Developer Mode passphrase (first install only)
   --cert-profile <name>      Samsung: use an existing Tizen Studio security profile
@@ -88,7 +88,7 @@ async function main(argv) {
   }
 
   const [platform, action] = positionals;
-  if (!["samsung", "lg"].includes(platform)) fail(`Unknown platform "${platform}".`);
+  if (!["samsung", "lg", "vega"].includes(platform)) fail(`Unknown platform "${platform}".`);
   if (!["install", "update", "launch", "uninstall", "releases"].includes(action)) fail(`Unknown action "${action}".`);
 
   const installer = require("./main.js");
@@ -126,7 +126,9 @@ async function main(argv) {
   const send = (type, text) => event.sender.send("installer:log", { type, text });
   send("info", `Starting ${action} on ${platform}.`);
   await installer.migrateLegacySamsungCertificateStore();
-  if (platform === "samsung") {
+  if (platform === "vega") {
+    await installer.runVega(event, action, options);
+  } else if (platform === "samsung") {
     await installer.runSamsung(event, action, options);
   } else {
     await installer.runLg(event, action, options);

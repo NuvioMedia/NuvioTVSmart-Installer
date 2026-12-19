@@ -40,6 +40,7 @@ class InstallerConfig(json: JSONObject) {
     val githubRepo: String = json.getString("githubRepo")
     val installerRepo: String = json.optString("installerRepo")
     val webos = Platform(json.getJSONObject("webos"))
+    val vega = Platform(json.getJSONObject("vega"))
     val tizen = Platform(json.getJSONObject("tizen"))
 }
 
@@ -236,7 +237,7 @@ object Releases {
     }
 
     private fun platformConfig(config: InstallerConfig, platform: String) = when (platform) {
-        "webos" -> config.webos; "tizen" -> config.tizen; else -> null
+        "webos" -> config.webos; "tizen" -> config.tizen; "vega" -> config.vega; else -> null
     }
 
     fun recent(config: InstallerConfig, platform: String, limit: Int = 3): List<Map<String, Any?>> {
@@ -270,10 +271,12 @@ object Releases {
             ?: throw InstallerError("No $platform package was found in GitHub release $tag.")
         val cacheKey = tag.replace(Regex("[^a-z0-9._-]+", RegexOption.IGNORE_CASE), "-")
         val target = File(File(File(Paths.userData, "packages"), cacheKey), asset["name"].str())
-        if (target.canRead()) {
+        fun verified() = platform != "vega" || asset["digest"] == "sha256:" + sha256Hex(target.readBytes())
+        if (target.canRead() && verified()) {
             emit("info", "Using already downloaded package: ${target.path}")
         } else {
             Http.downloadFile(emit, asset["browser_download_url"].str(), target)
+            if (!verified()) throw InstallerError("Vega package SHA-256 mismatch")
         }
         return target
     }
