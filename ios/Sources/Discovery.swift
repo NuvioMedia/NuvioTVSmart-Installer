@@ -20,7 +20,7 @@ enum Discovery {
         guard let subnet = localSubnet() else { return [] }
         let deadline = Date().addingTimeInterval(Double(timeoutMs) / 1000)
         var hits: [String: Set<UInt16>] = [:]
-        for port in [samsungPort, lgDevModePort, lgRemotePort] {
+        for port in [samsungPort, lgDevModePort, lgRemotePort, 5555] {
             for ip in await scan(subnet, port: port, deadline: deadline) {
                 hits[ip, default: []].insert(port)
             }
@@ -29,7 +29,10 @@ enum Discovery {
 
         var devices: [[String: Any]] = []
         for (ip, ports) in hits {
-            if ports.contains(samsungPort), let samsung = await samsungDevice(ip) {
+            if ports.contains(5555), let vda = try? await SamsungTransport.connect({ _, _ in }, ip: ip, vega: true) {
+                vda.close()
+                devices.append(["brand": "vega", "name": "Fire TV", "model": "Vega OS", "ip": ip, "devMode": true])
+            } else if ports.contains(samsungPort), let samsung = await samsungDevice(ip) {
                 devices.append(samsung)
             } else if ports.contains(lgDevModePort) || ports.contains(lgRemotePort) {
                 devices.append([

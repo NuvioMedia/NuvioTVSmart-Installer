@@ -65,3 +65,40 @@ test("sorts Samsung first, then by address", () => {
   ]);
   assert.deepEqual(devices.map((device) => device.ip), ["192.168.1.9", "192.168.1.90", "192.168.1.10", "192.168.1.20"]);
 });
+
+test("Fire TV discovery validates VDA without opening a shell, logs use the Nuvio package", async (t) => {
+  const net = require("node:net");
+  const Packet = require("adbhost/lib/packet.js");
+  const { Duplex } = require("node:stream");
+  const vega = require("../src/vega");
+  const commands = [];
+  let banner = "device::ro.product.model=Fire TV;";
+  t.mock.method(net, "createConnection", ({port}) => {
+    assert.equal(port,5555);
+    const socket = new Duplex({
+      read() {},
+      write(data, encoding, done) {
+        const command = data.toString("ascii",0,4);
+        if (command === "CNXN") this.push(new Packet("CNXN",0x01000000,4096,banner).toBuffer());
+        if (command === "OPEN") {
+          commands.push(data.subarray(24,-1).toString());
+          this.push(Buffer.concat([
+            new Packet("OKAY",2,1).toBuffer(),
+            new Packet("WRTE",2,1,Buffer.from("Nuvio test")).toBuffer(),
+            new Packet("CLSE",2,1).toBuffer()
+          ]));
+        }
+        done();
+      }
+    });
+    socket.setTimeout = () => {};
+    return socket;
+  });
+  const ip = "192.0.2.10";
+  assert.equal(await vega.discover(ip),null);
+  banner += "vda.version=2.13;";
+  assert.equal((await vega.discover(ip)).brand,"vega");
+  assert.deepEqual(commands,[]);
+  assert.equal(await vega.logs(ip),"Nuvio test");
+  assert.deepEqual(commands,["shell:loggingctl log -v com.nuvio.tv | tail -c 131072"]);
+});

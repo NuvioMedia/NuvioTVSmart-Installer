@@ -3096,6 +3096,8 @@ ipcMain.handle("installer:deleteLgDevice", async (event, deviceName) => {
   return { ok: true };
 });
 
+ipcMain.handle("installer:vegaLogs", async (_event, ip) => require("./vega").logs(ip));
+
 ipcMain.handle("installer:startSamsungLogs", async (event, ip) => {
   try {
     return await startSamsungLogCapture(event, requireTvIp(requireValue(ip, "IP Samsung TV"), getLocalIPv4Addresses()));

@@ -189,7 +189,9 @@ async function discoverDevices({ timeoutMs = 3500 } = {}) {
   const devices = await Promise.all([...candidates.entries()].map(async ([ip, entries]) => {
     const samsung = await probeSamsung(ip);
     if (samsung) return samsung;
-    return probeLg(entries);
+    const lg = await probeLg(entries);
+    if (lg) return lg;
+    return require("./vega").discover(ip);
   }));
   return sortDevices(devices.filter(Boolean));
 }

@@ -78,7 +78,7 @@ The installer reads the release configuration from `installer.config.json`, down
 
 ## Supported TVs
 
-- **Amazon Fire TV Stick with Vega OS 2.0** (preview) — Fire TV Stick 4K Select (2025), Fire TV Stick HD (2nd Gen, 2026) and Fire TV Stick 4K (3rd Gen, 2026). Check **Settings → My Fire TV → About** and [Amazon's device list](https://developer.amazon.com/docs/vega/2.0/vega-release-notes). For Fire OS devices, including earlier Android-based Sticks, use [Nuvio for Android TV](https://github.com/NuvioMedia/NuvioTV).
+- **Amazon Fire TV Stick with Vega OS 2.0** — Fire TV Stick 4K Select (2025), Fire TV Stick HD (2nd Gen, 2026) and Fire TV Stick 4K (3rd Gen, 2026). Check **Settings → My Fire TV → About** and [Amazon's device list](https://developer.amazon.com/docs/vega/2.0/vega-release-notes). For Fire OS devices, including earlier Android-based Sticks, use [Nuvio for Android TV](https://github.com/NuvioMedia/NuvioTV).
 - **Samsung Tizen 4+** — 2018 and newer; standalone WGT installation through Developer Mode; EngineFS/P2P starts at Tizen 5, and executable plugins are supported from Tizen 6. 2016 and 2017 sets run older web engines (Tizen 2.4 WebKit, Tizen 3.0 Chromium 47) and are below the supported baseline, so the standalone app cannot run there.
 - **LG webOS 5+** — installation through the official webOS Developer Mode tools.
 
@@ -101,7 +101,7 @@ The magnifier next to `TV IP Address` searches the local network and lists the S
 ### Amazon Fire TV Stick · Vega OS
 
 1. Update to Vega OS 2.0. Follow Amazon's [Developer Mode setup](https://developer.amazon.com/docs/vega/2.0/developer-mode) and [TCP/IP instructions](https://developer.amazon.com/docs/vega/0.22/vda-over-tcpip). Note the Stick's IP address before switching Connection Mode to TCP/IP on port 5555.
-2. On the same trusted network, open Nuvio TV Installer on Windows, macOS, Linux, Android, iPhone or iPad. Select **Vega OS**, enter the IP and choose a GitHub version or a local ARMv7 `.vpkg`. Choose **Install**, then **Launch**. If the release has no Vega package, use a local build. Network discovery and Web Inspector logs are unavailable for Vega.
+2. On the same trusted network, open Nuvio TV Installer on Windows, macOS, Linux, Android, iPhone or iPad. Select **Vega OS**, enter the IP and choose a GitHub version or a local ARMv7 `.vpkg`. Choose **Install**, then **Launch**. If the release has no Vega package, use a local build. Discovery checks VDA on local SSDP devices (desktop and Android) or the local subnet (iOS). Enter the IP manually if the Stick is missing. **Logs** exports the last 128 KiB of available Nuvio logs using Amazon loggingctl. Review the file before sharing it.
 3. For updates, install the newer package over the existing app. Uninstalling first can erase local data. Disable network debugging after use. Never forward port 5555 to the internet.
 
 The Installer connects directly to VDA without a desktop SDK, checks the GitHub asset digest, transfers the package to a temporary path and uses the system package manager. Local files must come from a trusted source. The transport requires a VDA endpoint accepting direct connections. If authorization is required, use [Amazon's SDK](https://developer.amazon.com/docs/vega/2.0/run-apps).

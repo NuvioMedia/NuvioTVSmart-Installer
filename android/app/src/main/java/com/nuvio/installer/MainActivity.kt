@@ -200,6 +200,12 @@ class MainActivity : ComponentActivity() {
                 mapOf("ok" to true)
             }
         }
+        "vegaLogs" -> {
+            val t = SamsungTransport.connect(::emit, requireTvIp(args.firstOrNull().str()), vega = true)
+            try {
+                t.shell(::emit, listOf("loggingctl log -v com.nuvio.tv | tail -c 131072"), SamsungTransport.ShellOptions(logOutput = false))
+            } finally { t.close() }
+        }
         "startSamsungLogs" -> try {
             samsung.startLogs(requireTvIp(args.firstOrNull().str()))
         } catch (error: Exception) {

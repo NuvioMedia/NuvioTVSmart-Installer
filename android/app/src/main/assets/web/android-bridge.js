@@ -42,6 +42,7 @@
     renewLgDevMode: (deviceName) => call("renewLgDevMode", deviceName),
     deleteLgDevice: (deviceName) => call("deleteLgDevice", deviceName),
     onLog: (callback) => { logCallback = callback; },
+    vegaLogs: (ip) => call("vegaLogs", ip),
     startSamsungLogs: (ip) => call("startSamsungLogs", ip),
     startLgLogs: (ip, deviceName) => call("startLgLogs", ip, deviceName),
     saveText: (text, defaultName) => call("saveText", text, defaultName),

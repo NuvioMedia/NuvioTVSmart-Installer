@@ -36,10 +36,18 @@ object Discovery {
     suspend fun discover(context: Context, timeoutMs: Long = 3500): List<Map<String, Any?>> = withContext(Dispatchers.IO) {
         val responses = ssdpSearch(context.applicationContext, timeoutMs)
         coroutineScope {
-            responses.map { (ip, entries) -> async { samsung(ip) ?: lg(entries) } }.awaitAll()
+            responses.map { (ip, entries) -> async { samsung(ip) ?: lg(entries) ?: vega(ip) } }.awaitAll()
         }.filterNotNull().sortedWith(
             compareBy<Map<String, Any?>> { if (it["brand"] == "samsung") 0 else 1 }.thenBy { ipValue(it["ip"].str()) }
         )
+    }
+
+    private suspend fun vega(ip: String): Map<String, Any?>? {
+        return try {
+            val transport = SamsungTransport.connect({ _, _ -> }, ip, vega = true)
+            transport.close()
+            mapOf("brand" to "vega", "name" to "Fire TV", "model" to "Vega OS", "ip" to ip, "devMode" to true)
+        } catch (_: InstallerError) { null }
     }
 
     private fun ssdpSearch(context: Context, timeoutMs: Long): Map<String, List<Entry>> {

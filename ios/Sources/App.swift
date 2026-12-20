@@ -172,6 +172,12 @@ final class InstallerViewController: UIViewController, WKScriptMessageHandlerWit
                                 action: "Delete Device") else { return ["ok": false, "cancelled": true] }
             try LG.delete(emit, name)
             return ["ok": true]
+        case "vegaLogs":
+            let t = try await SamsungTransport.connect(emit, ip: requireTvIp(args.first as? String), vega: true)
+            defer { t.close() }
+            var flags = SamsungTransport.ShellOptions()
+            flags.logOutput = false
+            return try await t.shell(emit, ["loggingctl log -v com.nuvio.tv | tail -c 131072"], flags)
         case "startSamsungLogs":
             do {
                 return try await samsung.startLogs(try requireTvIp(args.first as? String))

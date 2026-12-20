@@ -43,6 +43,7 @@ const osNotice = document.getElementById('os-notice');
 const osNoticeText = document.getElementById('os-notice-text');
 const btnBrowse = document.getElementById('btn-browse');
 const btnDiscover = document.getElementById('btn-discover');
+const btnLogs = document.getElementById('btn-logs');
 const discoverStatus = document.getElementById('discover-status');
 const discoverResults = document.getElementById('discover-results');
 const btnBrowseAuthor = document.getElementById('btn-browse-author');
@@ -442,7 +443,7 @@ function setupInstallerUI() {
   }
 
   // Fields
-  btnDiscover.classList.toggle('hidden', state.os === 'vega' || !window.installer?.discoverDevices);
+  btnDiscover.classList.toggle('hidden', !window.installer?.discoverDevices);
   if (state.os === 'vega') clearDiscoverResults();
   releaseFields.classList.toggle('hidden', !isSimple || isMulti);
   lgFields.classList.toggle('hidden', !isLg && !isMulti);
@@ -451,7 +452,8 @@ function setupInstallerUI() {
   // Custom Tizen options
   downgradeFields.style.display = (isSamsung || isMulti) ? 'flex' : 'none';
   samsungCertOptions.classList.toggle('hidden', isSimple || !(isSamsung || isMulti));
-  document.getElementById('btn-logs').classList.toggle('hidden', !(isSamsung || isLg));
+  btnLogs.classList.toggle('hidden', isMulti);
+  btnLogs.title = state.os === 'vega' ? 'Vega OS · loggingctl · 128 KiB (.txt)' : t('btn.logsTitle');
   if (isLg || isMulti) refreshLgDevModeStatuses();
 }
 
@@ -644,7 +646,6 @@ document.getElementById('btn-launch').addEventListener('click', () => runAction(
 document.getElementById('btn-uninstall').addEventListener('click', () => runAction('uninstall'));
 
 // Samsung app log capture over the web inspector (CDP).
-const btnLogs = document.getElementById('btn-logs');
 let logSocket = null;
 let capturedLines = [];
 
@@ -667,7 +668,7 @@ async function finishLogCapture() {
   const text = capturedLines.join('\n') + '\n';
   capturedLines = [];
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const saved = await window.installer.saveText(text, `nuvio-samsung-log-${stamp}.txt`);
+  const saved = await window.installer.saveText(text, `nuvio-${state.os}-log-${stamp}.txt`);
   appendLog(saved ? t("logs.debugSaved", { path: saved }) : t("logs.debugNotSaved"), saved ? 'success' : 'info');
 }
 
@@ -682,6 +683,21 @@ btnLogs.addEventListener('click', async () => {
     return;
   }
   btnLogs.disabled = true;
+  if (state.os === "vega") {
+    try {
+      const logs = await window.installer.vegaLogs(ip);
+      if (!logs?.trim()) throw new Error("No Nuvio logs available");
+      capturedLines = logs.replace(/https?:\/\/\S+/gi, "[URL]")
+        .replace(/(authorization|cookie|token|password)\s*[:=]\s*.+/gi, "$1=[redacted]")
+        .split("\n");
+      await finishLogCapture();
+    } catch (error) {
+      appendLog(t("logs.failed", { error: error.message || String(error) }), "error");
+    } finally {
+      btnLogs.disabled = false;
+    }
+    return;
+  }
   appendLog(t("logs.debugStart"), 'info');
   const res = state.os === 'lg'
     ? await window.installer.startLgLogs(ip, document.getElementById('deviceName').value.trim())
@@ -746,7 +762,7 @@ function clearDiscoverResults() {
 
 function discoverDeviceRow(device) {
   const name = device.name || (device.brand === 'samsung' ? 'Samsung TV' : 'LG TV');
-  const ready = device.brand === 'lg' ? device.devMode === true : isHostPcMatch(device.developerIp);
+  const ready = device.brand !== 'samsung' ? device.devMode === true : isHostPcMatch(device.developerIp);
   const row = document.createElement('button');
   row.type = 'button';
   row.className = 'discover-result';
@@ -764,7 +780,7 @@ function discoverDeviceRow(device) {
 
   const meta = document.createElement('span');
   meta.className = 'discover-result-meta';
-  meta.textContent = [device.brand === 'samsung' ? 'Samsung' : 'LG', device.model, device.ip].filter(Boolean).join(' · ');
+  meta.textContent = [device.brand === 'vega' ? 'Amazon' : device.brand === 'samsung' ? 'Samsung' : 'LG', device.model, device.ip].filter(Boolean).join(' · ');
 
   row.append(top, meta);
   if (device.brand === 'samsung' && device.developerIp && !ready) {

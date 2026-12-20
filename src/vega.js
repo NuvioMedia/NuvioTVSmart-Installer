@@ -6,9 +6,9 @@ const { randomUUID } = require("node:crypto");
 
 // Use one VDA stream per connection. adbhost's Duplex does not wait for
 // per-packet OKAY, which can overrun the device during a package transfer.
-async function exchange(host, service, data) {
+async function exchange(host, service, data, timeout = 30000) {
   const socket = net.createConnection({ host, port: 5555 });
-  socket.setTimeout(30000, () => socket.destroy(new Error("VDA timeout. Check Developer Mode and TCP/IP.")));
+  socket.setTimeout(timeout, () => socket.destroy(new Error("VDA timeout. Check Developer Mode and TCP/IP.")));
   const chunks = socket[Symbol.asyncIterator]();
   let pending = Buffer.alloc(0);
   async function take(size) {
@@ -39,6 +39,7 @@ async function exchange(host, service, data) {
     socket.write(new Packet("CNXN", 0x01000000, 4096, "host::").toBuffer());
     const hello = await receive();
     if (hello.command !== "CNXN" || !hello.body.includes("vda.version=")) throw new Error("Expected a Vega device");
+    if (!service) return;
     send("OPEN", service);
     const open = await receive();
     if (open.command !== "OKAY") throw new Error("VDA refused " + service);
@@ -105,4 +106,18 @@ async function installedVersion(host) {
   return info.match(/^version:\s*(\d+\.\d+\.\d+)\s*$/m)?.[1] || "";
 }
 
-module.exports = { run, installedVersion };
+async function discover(ip) {
+  try {
+    await exchange(ip, null, null, 1200);
+    return { brand: "vega", name: "Fire TV", model: "Vega OS", ip, devMode: true };
+  } catch {
+    return null;
+  }
+}
+
+async function logs(ip) {
+  if (!net.isIP(ip)) throw new Error("Enter the Fire TV IP address");
+  return exchange(ip, "shell:loggingctl log -v com.nuvio.tv | tail -c 131072");
+}
+
+module.exports = { run, installedVersion, discover, logs };
