@@ -4,6 +4,7 @@
   "private": true,
   "description": "Desktop and mobile installer for Nuvio TV on Samsung Tizen, LG webOS and Amazon Vega OS.",
   "author": "NuvioMedia",
+  "homepage": "https://nuvio.tv",
   "main": "src/main.js",
   "bin": {
     "nuvio-tv-installer": "src/cli.js"
