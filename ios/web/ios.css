@@ -9,7 +9,7 @@ input, select { font-size: 16px !important; }
   .view { top: 104px; height: calc(100% - 104px); justify-content: flex-start; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px 0 32px; }
   h1 { font-size: 30px; padding: 0 16px; }
   p.subtitle { font-size: 16px; margin-bottom: 28px; padding: 0 16px; }
-  .selection-grid { flex-direction: column; padding: 0 16px; gap: 16px; }
+  .selection-grid { flex: 0 0 auto; flex-direction: column; padding: 0 16px; gap: 16px; }
   .installer-layout { grid-template-columns: minmax(0, 1fr); width: 100%; height: auto; padding: 0 16px 16px; gap: 20px; }
   .installer-sidebar { height: auto; overflow: visible; padding: 24px; min-width: 0; }
   .installer-header { gap: 12px; }

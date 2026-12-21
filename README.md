@@ -70,7 +70,7 @@ The Android app has the same screens and actions as the desktop installer. Insta
 
 To build it, run `npm ci` and then `android/build-apk.sh <version> dist/NuvioTVSmart-Installer-Android-<version>.apk` (JDK 17 and the Android SDK). Release builds are signed with the key given in `NUVIO_ANDROID_KEYSTORE`, `NUVIO_ANDROID_KEYSTORE_PASSWORD`, `NUVIO_ANDROID_KEY_ALIAS` and `NUVIO_ANDROID_KEY_PASSWORD`; set `NUVIO_ANDROID_DEBUG_SIGNING=1` for a local test build.
 
-The installer reads the release configuration from `installer.config.json`, downloads the matching `.wgt` or `.ipk` asset from the Nuvio TV repository, and provides these actions:
+The installer reads the release configuration from `installer.config.json`, downloads the matching `.wgt`, `.ipk` or ARMv7 `.vpkg` asset from the Nuvio TV repository, and provides these actions:
 
 - `Install / Update`
 - `Launch`
@@ -92,7 +92,7 @@ The interface follows the device language automatically on Windows, macOS, Linux
 
 ### Find the TV on the network
 
-The magnifier next to `TV IP Address` searches the local network and lists the Samsung Tizen and LG webOS TVs it finds. Pick one to fill the IP, then continue as usual.
+The magnifier next to `TV IP Address` searches the local network and lists the Samsung Tizen, LG webOS and Vega OS devices it finds. Pick one to fill the IP, then continue as usual.
 
 - Windows, macOS and Android apps use SSDP and show each TV's name and model. A Samsung row also shows the TV's `Host PC IP`, so a mismatch with this device is visible before starting an install.
 - The iOS app cannot send SSDP without Apple's multicast entitlement, which sideloaded builds do not carry, so it scans the phone's `/24` over TCP instead. The scan takes a few seconds, needs Local Network access (allow it when iOS asks), and can only list TVs in the same address block as the phone.
@@ -104,9 +104,13 @@ The magnifier next to `TV IP Address` searches the local network and lists the S
 2. On the same trusted network, open Nuvio TV Installer on Windows, macOS, Linux, Android, iPhone or iPad. Select **Vega OS**, enter the IP and choose a GitHub version or a local ARMv7 `.vpkg`. Choose **Install**, then **Launch**. If the release has no Vega package, use a local build. Discovery checks VDA on local SSDP devices (desktop and Android) or the local subnet (iOS). Enter the IP manually if the Stick is missing. **Logs** exports the last 128 KiB of available Nuvio logs using Amazon loggingctl. Review the file before sharing it.
 3. For updates, install the newer package over the existing app. Uninstalling first can erase local data. Disable network debugging after use. Never forward port 5555 to the internet.
 
+In multi-OS mode, select **Vega OS**, choose a discovered Fire TV or open a local `.vpkg`. Check the platform and IP before launching or uninstalling.
+
+After the first installation, enable **Install updates automatically** in Nuvio TV under **Settings → About** to download compatible interface updates while idle and apply them at the next launch. The app checks the GitHub digest and rolls back a failed startup. A change to the native player, engine or update loader requires a new ARMv7 `.vpkg`. Install it over the existing app. The UI ZIP is for the in-app updater only. Installing an older native version pauses automatic updates on builds with this protection. See [Vega updates](https://github.com/NuvioMedia/NuvioTVSmart/blob/main/docs/vega-updates.md).
+
 The Installer connects directly to VDA without a desktop SDK, checks the GitHub asset digest, transfers the package to a temporary path and uses the system package manager. Local files must come from a trusted source. The transport requires a VDA endpoint accepting direct connections. If authorization is required, use [Amazon's SDK](https://developer.amazon.com/docs/vega/2.0/run-apps).
 
-For unattended updates on a trusted LAN, schedule this command on a computer that can reach the Stick when it is idle. It compares the installed package version with the GitHub release and skips equal or newer versions. The computer and VDA must be available at the scheduled time.
+For unattended native package updates on a trusted LAN, schedule this command on a computer that can reach the Stick when it is idle. It compares the installed package version with the GitHub release and skips equal or newer versions. The computer and VDA must be available at the scheduled time.
 
 ```sh
 node src/cli.js vega update --ip 192.168.1.50
@@ -222,7 +226,7 @@ nuvio-tv-installer <samsung|lg> <install|update|launch|uninstall> --ip <TV IP> [
 nuvio-tv-installer <samsung|lg> releases
 ```
 
-`install` always (re)installs. `update` checks the version on the TV first and installs only when the selected release is newer or the app is missing, so it is safe to run on a schedule. Useful options: `--release <tag>` (default: latest), `--file <path>` for a local `.wgt`/`.ipk` (`install` only), `--json` for one JSON object per log line. Run with `--help` for the full list. The exit code is `0` on success and `1` on failure.
+`install` always (re)installs. `update` checks the version on the TV first and installs only when the selected release is newer or the app is missing, so it is safe to run on a schedule. Useful options: `--release <tag>` (default: latest), `--file <path>` for a local `.wgt`/`.ipk`/`.vpkg` (`install` only), `--json` for one JSON object per log line. Run with `--help` for the full list. The exit code is `0` on success and `1` on failure.
 
 From a clone: `npm ci --omit=dev`, then `npm run cli -- samsung install --ip ...`. The packaged desktop app on macOS and Linux can run it too, for example `ELECTRON_RUN_AS_NODE=1 "Nuvio TV Installer.app/Contents/MacOS/Nuvio TV Installer" "Nuvio TV Installer.app/Contents/Resources/app.asar/src/cli.js" --help`.
 

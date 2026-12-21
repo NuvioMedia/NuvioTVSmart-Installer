@@ -322,13 +322,15 @@ async function loadRecentReleases(platform) {
     if (requestId !== releaseRequestId) return;
 
     releaseVersionInput.innerHTML = '';
-    releases.forEach((release, index) => {
+    const stable = releases.find(release => !release.prerelease);
+    releases.forEach(release => {
       const option = document.createElement('option');
       option.value = String(release.id);
       const label = release.name && release.name !== release.tagName
         ? `${release.tagName} — ${release.name}`
         : release.tagName;
-      option.textContent = `${index === 0 ? t("logs.latest") : ''}${label}${release.prerelease ? t("logs.prerelease") : ''}`;
+      option.textContent = `${release === stable ? t("logs.latest") : ''}${label}${release.prerelease ? t("logs.prerelease") : ''}`;
+      option.selected = release === stable;
       releaseVersionInput.appendChild(option);
     });
 
@@ -376,11 +378,7 @@ osCards.forEach(card => {
 
 btnMultiOs.addEventListener('click', () => {
   state.os = 'multi';
-  // If multi-os, maybe we just default to simple/custom mode and show a dropdown in the UI?
-  // Let's go to mode selection, then in installer UI show a toggle.
-  // Actually, let's keep it simple: go straight to installer, set mode custom?
-  // User asked: "If you want to use more than one OS click this. Then once onboarding is done based on that it will show..."
-  // For 'multi', we'll default to Custom mode and allow OS selection in the UI.
+  multiPlatform.value = 'multi';
   state.mode = 'custom';
   setupInstallerUI();
   setView('installer');
@@ -398,10 +396,23 @@ modeCards.forEach(card => {
   });
 });
 
+const multiPlatform = document.getElementById('multi-platform');
+const currentPlatform = () => state.os === 'multi' ? multiPlatform.value : state.os;
+const packagePlatform = file => ({ vpkg: 'vega', wgt: 'samsung', ipk: 'lg' })[file.split('.').pop().toLowerCase()];
+function choosePlatform(platform) {
+  if (state.os !== 'multi' || !platform) return;
+  multiPlatform.value = platform;
+  if (packagePlatform(packagePathInput.value) !== platform) packagePathInput.value = '';
+  setupInstallerUI();
+}
+multiPlatform.addEventListener('change', () => choosePlatform(multiPlatform.value));
+
 function setupInstallerUI() {
-  const isLg = state.os === 'lg';
-  const isSamsung = state.os === 'samsung';
-  const isMulti = state.os === 'multi';
+  const platform = currentPlatform();
+  document.getElementById('multi-platform-fields').classList.toggle('hidden', state.os !== 'multi');
+  const isLg = platform === 'lg';
+  const isSamsung = platform === 'samsung';
+  const isMulti = platform === 'multi';
   const isSimple = state.mode === 'simple';
   
   // Title / Subtitle
@@ -409,7 +420,7 @@ function setupInstallerUI() {
     instTitle.innerText = t("title.multiOs");
     instBadge.innerText = t("badge.custom");
   } else {
-    instTitle.innerText = t("os." + state.os);
+    instTitle.innerText = t("os." + platform);
     instBadge.innerText = isSimple ? t("badge.github") : t("badge.local");
   }
   
@@ -424,7 +435,7 @@ function setupInstallerUI() {
   const samsungDevModeNote = t("notice.samsung") + renderHostPcIpToggle();
   
   const tizenUpdateNotice = `<br><br>${t("notice.tizenSelfUpdate")}<br><br><strong>${t("notice.label")}</strong> ${t("notice.tizenDowngrade")}`;
-  if (state.os === 'vega') {
+  if (platform === 'vega') {
     osNoticeText.textContent = t("notice.vega");
   } else if (isMulti) {
     if (requiresSamsungSignIn) {
@@ -444,7 +455,7 @@ function setupInstallerUI() {
 
   // Fields
   btnDiscover.classList.toggle('hidden', !window.installer?.discoverDevices);
-  if (state.os === 'vega') clearDiscoverResults();
+  if (platform === 'vega') clearDiscoverResults();
   releaseFields.classList.toggle('hidden', !isSimple || isMulti);
   lgFields.classList.toggle('hidden', !isLg && !isMulti);
   customFields.classList.toggle('hidden', isSimple);
@@ -453,7 +464,7 @@ function setupInstallerUI() {
   downgradeFields.style.display = (isSamsung || isMulti) ? 'flex' : 'none';
   samsungCertOptions.classList.toggle('hidden', isSimple || !(isSamsung || isMulti));
   btnLogs.classList.toggle('hidden', isMulti);
-  btnLogs.title = state.os === 'vega' ? 'Vega OS · loggingctl · 128 KiB (.txt)' : t('btn.logsTitle');
+  btnLogs.title = platform === 'vega' ? 'Vega OS · loggingctl · 128 KiB (.txt)' : t('btn.logsTitle');
   if (isLg || isMulti) refreshLgDevModeStatuses();
 }
 
@@ -553,7 +564,10 @@ btnClearLog.addEventListener('click', () => {
 btnBrowse?.addEventListener('click', async () => {
   if (window.installer?.selectFile) {
     const file = await window.installer.selectFile();
-    if (file) packagePathInput.value = file;
+    if (file) {
+      packagePathInput.value = file;
+      choosePlatform(packagePlatform(file));
+    }
   } else {
     // Mock for local dev
     packagePathInput.value = '/path/to/custom/app.wgt';
@@ -571,11 +585,14 @@ async function runAction(action) {
   const packagePath = state.mode === 'custom' ? packagePathInput.value : '';
   const releaseId = releaseVersionInput.value;
 
-  // Determine target OS based on state or heuristics if multi
-  let targetOs = state.os;
+  const targetOs = currentPlatform();
   if (targetOs === 'multi') {
-    // Very simple heuristic: if passphrase is provided, assume LG
-    targetOs = /\.vpkg$/i.test(packagePath) ? 'vega' : lgPassphrase || deviceName ? 'lg' : 'samsung';
+    appendLog(t('os.title'), 'error');
+    return;
+  }
+  if (action === 'install' && packagePath && packagePlatform(packagePath) !== targetOs) {
+    appendLog(t('error.package'), 'error');
+    return;
   }
 
   if (targetOs === 'vega' && !ip) {
@@ -668,7 +685,7 @@ async function finishLogCapture() {
   const text = capturedLines.join('\n') + '\n';
   capturedLines = [];
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const saved = await window.installer.saveText(text, `nuvio-${state.os}-log-${stamp}.txt`);
+  const saved = await window.installer.saveText(text, `nuvio-${currentPlatform()}-log-${stamp}.txt`);
   appendLog(saved ? t("logs.debugSaved", { path: saved }) : t("logs.debugNotSaved"), saved ? 'success' : 'info');
 }
 
@@ -679,11 +696,11 @@ btnLogs.addEventListener('click', async () => {
   }
   const ip = document.getElementById('ip').value.trim();
   if (!ip) {
-    appendLog(t(state.os === 'lg' ? "error.ipLg" : "error.ipSamsung"), "error");
+    appendLog(t(currentPlatform() === 'vega' ? 'notice.vega' : currentPlatform() === 'lg' ? 'error.ipLg' : 'error.ipSamsung'), "error");
     return;
   }
   btnLogs.disabled = true;
-  if (state.os === "vega") {
+  if (currentPlatform() === "vega") {
     try {
       const logs = await window.installer.vegaLogs(ip);
       if (!logs?.trim()) throw new Error("No Nuvio logs available");
@@ -699,7 +716,7 @@ btnLogs.addEventListener('click', async () => {
     return;
   }
   appendLog(t("logs.debugStart"), 'info');
-  const res = state.os === 'lg'
+  const res = currentPlatform() === 'lg'
     ? await window.installer.startLgLogs(ip, document.getElementById('deviceName').value.trim())
     : await window.installer.startSamsungLogs(ip);
   if (!res?.ok) {
@@ -761,7 +778,7 @@ function clearDiscoverResults() {
 }
 
 function discoverDeviceRow(device) {
-  const name = device.name || (device.brand === 'samsung' ? 'Samsung TV' : 'LG TV');
+  const name = device.name || (device.brand === 'vega' ? 'Fire TV' : device.brand === 'samsung' ? 'Samsung TV' : 'LG TV');
   const ready = device.brand !== 'samsung' ? device.devMode === true : isHostPcMatch(device.developerIp);
   const row = document.createElement('button');
   row.type = 'button';
@@ -791,6 +808,7 @@ function discoverDeviceRow(device) {
   }
 
   row.addEventListener('click', () => {
+    choosePlatform(device.brand);
     document.getElementById('ip').value = device.ip;
     clearDiscoverResults();
   });

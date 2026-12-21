@@ -110,6 +110,15 @@
               <label for="downgradeAck" style="margin: 0; cursor: pointer; color: var(--text-secondary); font-size: 13px; line-height: 1.4;" data-i18n="field.downgradeAck">I turned off automatic updates in Nuvio TV (required before installing an older version).</label>
             </div>
 
+            <div class="form-group hidden" id="multi-platform-fields">
+              <label for="multi-platform" data-i18n="os.title">Select your TV OS</label>
+              <select id="multi-platform">
+                <option value="multi" data-i18n="os.title">Select your TV OS</option>
+                <option value="samsung" data-i18n="os.samsung">Samsung Tizen</option>
+                <option value="lg" data-i18n="os.lg">LG webOS</option>
+                <option value="vega" data-i18n="os.vega">Vega OS</option>
+              </select>
+            </div>
             <div class="form-group hidden" id="release-fields">
               <label for="releaseVersion" data-i18n="field.version">Version</label>
               <select id="releaseVersion" disabled>
@@ -165,7 +174,7 @@
               <div class="form-group">
                 <label for="packagePath" data-i18n="field.package">Package File</label>
                 <div class="file-selector">
-                  <input type="text" id="packagePath" placeholder="Select .wgt or .ipk" data-i18n-placeholder="field.packagePlaceholder" readonly />
+                  <input type="text" id="packagePath" placeholder="Select .vpkg, .wgt or .ipk" data-i18n-placeholder="field.packagePlaceholder" readonly />
                   <button type="button" id="btn-browse" data-i18n="btn.browse">Browse</button>
                 </div>
               </div>

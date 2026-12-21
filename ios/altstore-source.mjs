@@ -14,12 +14,12 @@ for (const key of ["ipa", "version", "download-url", "out"]) {
 const config = JSON.parse(readFileSync(new URL("../installer.config.json", import.meta.url), "utf8"));
 const repo = config.githubRepo;
 const iconURL = "https://raw.githubusercontent.com/NuvioMedia/NuvioTVSmart-Installer/main/build/icon.png";
-const description = "Install, update, launch and remove Nuvio TV on Samsung Tizen and LG webOS TVs from your iPhone or iPad, "
+const description = "Install, update, launch and remove Nuvio TV on Samsung Tizen, LG webOS and Vega OS devices from your iPhone or iPad, "
   + "on the same network as the TV. Same features as the Windows, macOS and Linux Nuvio TV Installer.";
 
 const source = {
   name: "Nuvio TV Installer",
-  subtitle: "Install Nuvio TV on Samsung and LG TVs",
+  subtitle: "Install Nuvio TV on Tizen, webOS and Vega OS",
   description,
   iconURL,
   website: `https://github.com/${repo}`,
@@ -28,7 +28,7 @@ const source = {
     name: "Nuvio TV Installer",
     bundleIdentifier: "com.nuvio.installer",
     developerName: "NuvioMedia",
-    subtitle: "Install Nuvio TV on Samsung and LG TVs",
+    subtitle: "Install Nuvio TV on Tizen, webOS and Vega OS",
     localizedDescription: description,
     iconURL,
     tintColor: "#0D0D0D",

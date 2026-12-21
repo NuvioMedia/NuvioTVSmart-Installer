@@ -1,7 +1,7 @@
 import Foundation
 import Network
 
-/// Finds Samsung Tizen and LG webOS TVs on the phone's network.
+/// Finds Samsung Tizen, LG webOS and Amazon Vega OS devices on the phone's network.
 ///
 /// iOS blocks SSDP multicast without Apple's restricted multicast entitlement, which a sideloaded
 /// build cannot carry, so this scans the phone's /24 over TCP instead: 8001 is the Samsung REST
