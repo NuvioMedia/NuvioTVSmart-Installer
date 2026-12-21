@@ -42,7 +42,7 @@ jobs:
       tag: ${{ steps.release.outputs.tag }}
       title: ${{ steps.release.outputs.title }}
       prerelease: ${{ steps.release.outputs.prerelease }}
-      target: ${{ steps.release.outputs.current_bump }}
+      target: ${{ steps.release.outputs.release_commit }}
     steps:
       - name: Check out full history
         uses: actions/checkout@v4
@@ -81,7 +81,7 @@ jobs:
         if: steps.state.outputs.skip != 'true'
         env:
           PREVIOUS_BUMP: ${{ steps.release.outputs.previous_bump }}
-          CURRENT_BUMP: ${{ steps.release.outputs.current_bump }}
+          CURRENT_BUMP: ${{ steps.release.outputs.release_commit }}
           EXCLUDE_COMMITS: ${{ inputs.exclude_commits }}
         run: |
           generation_status=0
