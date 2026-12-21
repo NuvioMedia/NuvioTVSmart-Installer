@@ -275,7 +275,7 @@ jobs:
   build-ios:
     needs: metadata
     if: needs.metadata.outputs.skip != 'true' && needs.metadata.outputs.mode != 'dry-run'
-    runs-on: macos-15-intel
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
         with:
