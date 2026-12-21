@@ -149,7 +149,7 @@ jobs:
           - runner: macos-15-intel
             arch: x64
             binary_arch: x86_64
-          - runner: macos-latest
+          - runner: macos-15
             arch: arm64
             binary_arch: arm64
     runs-on: ${{ matrix.runner }}
