@@ -34,6 +34,7 @@ class InstallerConfig(json: JSONObject) {
     class Platform(json: JSONObject) {
         val appId: String = json.optString("appId")
         val assetPattern: String = json.optString("assetPattern")
+        val fullHdAssetPattern: String = json.optString("fullHdAssetPattern")
         val packageId: String = json.optString("packageId")
         val appIds: List<String> = json.optJSONArray("appIds")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
     }
@@ -262,12 +263,14 @@ object Releases {
         return url to id
     }
 
-    fun resolveAsset(config: InstallerConfig, emit: Emit, platform: String, releaseId: String?): File {
+    fun resolveAsset(config: InstallerConfig, emit: Emit, platform: String, releaseId: String?, fullHd: Boolean = false): File {
         val (url, id) = releaseUrl(config, releaseId)
         val release = Http.fetchJson(url).asMap()
         val pc = platformConfig(config, platform)!!
         val tag = release["tag_name"].str().ifEmpty { id.ifEmpty { "latest" } }
-        val asset = assetFor(release, pc.assetPattern)
+        // Releases before the Full HD package only have the default one.
+        val asset = (if (fullHd) assetFor(release, pc.fullHdAssetPattern) else null)
+            ?: assetFor(release, pc.assetPattern)
             ?: throw InstallerError("No $platform package was found in GitHub release $tag.")
         val cacheKey = tag.replace(Regex("[^a-z0-9._-]+", RegexOption.IGNORE_CASE), "-")
         val target = File(File(File(Paths.userData, "packages"), cacheKey), asset["name"].str())

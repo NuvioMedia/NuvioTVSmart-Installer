@@ -293,7 +293,8 @@ The default `installer.config.json` points to the Nuvio TV release assets:
   "installerRepo": "NuvioMedia/NuvioTVSmart-Installer",
   "webos": {
     "appId": "space.nuvio.webos",
-    "assetPattern": "\\.ipk$"
+    "assetPattern": "^(?!NuvioTV-webOS-FullHD-).*\\.ipk$",
+    "fullHdAssetPattern": "^NuvioTV-webOS-FullHD-.*\\.ipk$"
   },
   "tizen": {
     "appId": "NuvioTV001.NuvioTV",
