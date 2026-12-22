@@ -21,7 +21,7 @@ func errorMessage(_ error: Error) -> String {
 typealias Emit = (_ type: String, _ text: String) -> Void
 
 struct InstallerConfig: Decodable {
-    struct Platform: Decodable { let appId: String; let assetPattern: String; let packageId: String?; let appIds: [String]? }
+    struct Platform: Decodable { let appId: String; let assetPattern: String; let fullHdAssetPattern: String?; let packageId: String?; let appIds: [String]? }
     let githubRepo: String
     let installerRepo: String?
     let webos: Platform
@@ -224,11 +224,13 @@ enum Releases {
         return (url, id)
     }
 
-    static func resolveAsset(_ config: InstallerConfig, _ emit: Emit, platform: String, releaseId: String?) async throws -> URL {
+    static func resolveAsset(_ config: InstallerConfig, _ emit: Emit, platform: String, releaseId: String?, fullHd: Bool = false) async throws -> URL {
         let (url, id) = try releaseUrl(config, releaseId)
         let release = (try await HTTP.fetchJson(url)) as? [String: Any] ?? [:]
         let pc = platformConfig(config, platform)!
-        guard let asset = assetFor(release, pattern: pc.assetPattern) else {
+        // Releases before the Full HD package only have the default one.
+        let fullHdAsset = fullHd ? pc.fullHdAssetPattern.flatMap { assetFor(release, pattern: $0) } : nil
+        guard let asset = fullHdAsset ?? assetFor(release, pattern: pc.assetPattern) else {
             let tag = (release["tag_name"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? (id.isEmpty ? "latest" : id)
             throw InstallerError("No \(platform) package was found in GitHub release \(tag).")
         }

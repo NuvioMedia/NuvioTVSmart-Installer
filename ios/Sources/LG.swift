@@ -218,7 +218,8 @@ enum LG {
 
         let packagePathOption = str(options["packagePath"])
         let packagePath = packagePathOption.isEmpty
-            ? try await Releases.resolveAsset(config, emit, platform: "webos", releaseId: str(options["releaseId"]))
+            ? try await Releases.resolveAsset(config, emit, platform: "webos", releaseId: str(options["releaseId"]),
+                                              fullHd: await isFullHdTv(profile))
             : URL(fileURLWithPath: packagePathOption)
         command(emit, "ares-install", ["--device", device, packagePath.path])
         do {
@@ -467,6 +468,15 @@ enum LG {
     static func luna(_ client: SSHClient, _ uri: String, _ param: String, single: Bool) async throws -> String {
         let buffer = try await client.executeCommand("/usr/bin/luna-send-pub \(single ? "-n 1 " : "")-f \(uri) \(sh(param))")
         return String(buffer: buffer)
+    }
+
+    /// Full HD and HD TVs draw apps on a 1280x720 plane and show a 1920x1080 package only in the
+    /// top-left corner, so they need the release's Full HD package.
+    private static func isFullHdTv(_ profile: ResolvedDevice) async -> Bool {
+        let info = try? await withSession(profile, tool: "ares-novacom", { _, _ in }, quiet: true, connectTimeout: .seconds(5)) { client in
+            try await luna(client, "luna://com.webos.service.tv.systemproperty/getSystemInfo", #"{"keys":["UHD"]}"#, single: true)
+        }
+        return (info ?? "").matches(#""UHD"\s*:\s*"?false"#)
     }
 
     static func lunaReason(_ output: String) -> String {

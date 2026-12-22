@@ -225,7 +225,7 @@ object LG {
         }
 
         val packagePathOption = options["packagePath"].str()
-        val packageFile = if (packagePathOption.isEmpty()) Releases.resolveAsset(config, emit, "webos", options["releaseId"].str()) else File(packagePathOption)
+        val packageFile = if (packagePathOption.isEmpty()) Releases.resolveAsset(config, emit, "webos", options["releaseId"].str(), isFullHdTv(profile)) else File(packagePathOption)
         command(emit, "ares-install", listOf("--device", device, packageFile.path))
         try {
             withSession(profile, "ares-install", emit) { s -> install(s, emit, packageFile) }
@@ -474,6 +474,18 @@ object LG {
         } finally {
             channel.disconnect()
         }
+    }
+
+    /**
+     * Full HD and HD TVs draw apps on a 1280x720 plane and show a 1920x1080 package only in the
+     * top-left corner, so they need the release's Full HD package.
+     */
+    private fun isFullHdTv(profile: ResolvedDevice): Boolean = try {
+        withSession(profile, "ares-novacom", { _, _ -> }, quiet = true, connectTimeoutMs = 5_000) { s ->
+            exec(s, "/usr/bin/luna-send-pub -n 1 -f luna://com.webos.service.tv.systemproperty/getSystemInfo ${sh("""{"keys":["UHD"]}""")}")
+        }.matchesI("\"UHD\"\\s*:\\s*\"?false")
+    } catch (_: Exception) {
+        false
     }
 
     private fun listedVersion(output: String, appId: String): String =

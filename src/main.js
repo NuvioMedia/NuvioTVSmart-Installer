@@ -392,12 +392,16 @@ async function downloadFile(event, url, targetPath, options = {}) {
   }
 }
 
-function releaseAssetForPlatform(release, platform) {
+function releaseAssetForPlatform(release, platform, fullHd = false) {
   const platformConfig = config[platform];
-  const matcher = new RegExp(platformConfig.assetPattern, "i");
-  return Array.isArray(release?.assets)
-    ? release.assets.find((item) => matcher.test(item.name))
-    : null;
+  const find = (pattern) => {
+    const matcher = new RegExp(pattern, "i");
+    return Array.isArray(release?.assets)
+      ? release.assets.find((item) => matcher.test(item.name))
+      : null;
+  };
+  // Releases before the Full HD package only have the default one.
+  return (fullHd && find(platformConfig.fullHdAssetPattern)) || find(platformConfig.assetPattern);
 }
 
 function normalizeReleasePlatform(platform) {
@@ -426,7 +430,7 @@ async function getRecentReleases(platform, limit = 3) {
     }));
 }
 
-async function resolveReleaseAsset(event, platform, releaseId) {
+async function resolveReleaseAsset(event, platform, releaseId, fullHd = false) {
   const normalizedReleaseId = String(releaseId || "").trim();
   if (normalizedReleaseId && !/^\d+$/.test(normalizedReleaseId)) {
     throw new Error("Invalid GitHub release selection.");
@@ -436,7 +440,7 @@ async function resolveReleaseAsset(event, platform, releaseId) {
     ? `https://api.github.com/repos/${config.githubRepo}/releases/${normalizedReleaseId}`
     : `https://api.github.com/repos/${config.githubRepo}/releases/latest`;
   const release = await fetchJson(releaseUrl);
-  const asset = releaseAssetForPlatform(release, platform);
+  const asset = releaseAssetForPlatform(release, platform, fullHd);
 
   if (!asset) {
     throw new Error(`No ${platform} package was found in GitHub release ${release.tag_name || normalizedReleaseId || "latest"}.`);
@@ -568,6 +572,26 @@ async function readLgDevModeToken(event, device) {
     throw new Error("The TV did not return a Developer Mode session token.");
   }
   return token;
+}
+
+// Full HD and HD LG TVs draw apps on a 1280x720 plane and show a 1920x1080 package only in the
+// top-left corner, so they need the release's Full HD package.
+function parseLgFullHd(systemInfo) {
+  return /"UHD"\s*:\s*"?false/i.test(String(systemInfo || ""));
+}
+
+async function isLgFullHdTv(event, device) {
+  try {
+    const { stdout } = await captureCommand(
+      event,
+      await resolveCommand("ares-novacom"),
+      ["--device", device, "--run", `/usr/bin/luna-send-pub -n 1 -f luna://com.webos.service.tv.systemproperty/getSystemInfo '{"keys":["UHD"]}'`],
+      { logOutput: false, quiet: true, timeoutMs: 8000 }
+    );
+    return parseLgFullHd(stdout);
+  } catch {
+    return false;
+  }
 }
 
 async function lgDevModeRequest(endpoint, token) {
@@ -759,7 +783,8 @@ async function runLg(event, action, options) {
     }
   }
 
-  const packagePath = options.packagePath || await resolveReleaseAsset(event, "webos", options.releaseId);
+  const packagePath = options.packagePath ||
+    await resolveReleaseAsset(event, "webos", options.releaseId, await isLgFullHdTv(event, device));
   try {
     await runCommand(event, aresInstall, ["--device", device, packagePath]);
   } catch (error) {
@@ -3131,4 +3156,4 @@ ipcMain.handle("installer:copyText", async (_event, text) => {
   return true;
 });
 
-module.exports = { runVega, runSamsung, runLg, getRecentReleases, listRegisteredLgDevices, migrateLegacySamsungCertificateStore, parseAresListFullVersion, parseLgDevModeToken, findLgInspectorTarget, lgInspectorWsUrl, downloadFile, getBundledSamsungCertificateAuthorities, ensureSamsungCertificateAuthorities };
+module.exports = { runVega, runSamsung, runLg, getRecentReleases, listRegisteredLgDevices, migrateLegacySamsungCertificateStore, parseAresListFullVersion, parseLgDevModeToken, parseLgFullHd, releaseAssetForPlatform, findLgInspectorTarget, lgInspectorWsUrl, downloadFile, getBundledSamsungCertificateAuthorities, ensureSamsungCertificateAuthorities };
