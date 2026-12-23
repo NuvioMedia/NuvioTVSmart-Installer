@@ -33,7 +33,7 @@
     "electron-updater": "^6.8.11",
     "jszip": "^3.10.1",
     "node-forge": "^1.3.1",
-    "tizen": "https://github.com/reisxd/tizen.js/tarball/main"
+    "tizen": "https://github.com/reisxd/tizen.js/tarball/45b00106149d0c8eff74ead4a979c909dd80efd6"
   },
   "devDependencies": {
     "electron": "^33.4.11",
