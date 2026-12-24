@@ -79,8 +79,8 @@ The installer reads the release configuration from `installer.config.json`, down
 ## Supported TVs
 
 - **Amazon Fire TV Stick with Vega OS 2.0** — Fire TV Stick 4K Select (2025), Fire TV Stick HD (2nd Gen, 2026) and Fire TV Stick 4K (3rd Gen, 2026). Check **Settings → My Fire TV → About** and [Amazon's device list](https://developer.amazon.com/docs/vega/2.0/vega-release-notes). For Fire OS devices, including earlier Android-based Sticks, use [Nuvio for Android TV](https://github.com/NuvioMedia/NuvioTV).
-- **Samsung Tizen 4+** — 2018 and newer; standalone WGT installation through Developer Mode; EngineFS/P2P starts at Tizen 5, and executable plugins are supported from Tizen 6. 2016 and 2017 sets run older web engines (Tizen 2.4 WebKit, Tizen 3.0 Chromium 47) and are below the supported baseline, so the standalone app cannot run there.
-- **LG webOS 5+** — installation through the official webOS Developer Mode tools.
+- **Samsung Tizen 3+** — 2017 and newer; standalone WGT installation through Developer Mode. EngineFS/P2P and plugins start at Tizen 5.
+- **LG webOS 3+** — 2016 and newer; installation through the official webOS Developer Mode tools. P2P and plugins start at webOS 5.
 
 The Nuvio TV package uses the bundled local companion service where the TV platform supports it. No external torrent or streaming server is configured or required. The installer never permits a Samsung installation or update when the WGT does not contain the required local service.
 
