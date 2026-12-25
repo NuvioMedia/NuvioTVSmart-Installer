@@ -30,7 +30,7 @@ async function exchange(host, service, data, timeout = 30000) {
     const length = header.readUInt32LE(12);
     if (length > 4096) throw new Error("Invalid VDA packet");
     const command = header.toString("ascii", 0, 4);
-    if (command === "AUTH") throw new Error("VDA requires authorization. Connect with the Vega SDK.");
+    if (command === "AUTH") throw Object.assign(new Error("VDA requires authorization. Connect with the Vega SDK."), { code: "NOT_VEGA" });
     const body = await take(length);
     if (command === "WRTE") send("OKAY");
     return { command, body, id: header.readUInt32LE(4) };
@@ -38,7 +38,7 @@ async function exchange(host, service, data, timeout = 30000) {
   try {
     socket.write(new Packet("CNXN", 0x01000000, 4096, "host::").toBuffer());
     const hello = await receive();
-    if (hello.command !== "CNXN" || !hello.body.includes("vda.version=")) throw new Error("Expected a Vega device");
+    if (hello.command !== "CNXN" || !hello.body.includes("vda.version=")) throw Object.assign(new Error("Expected a Vega device"), { code: "NOT_VEGA" });
     if (!service) return;
     send("OPEN", service);
     const open = await receive();
@@ -115,9 +115,43 @@ async function discover(ip) {
   }
 }
 
+// "ready", "other" (answers but is not a Vega device open to this installer) or "closed".
+async function status(ip) {
+  if (!net.isIPv4(ip)) return "closed";
+  try {
+    await exchange(ip, null, null, 3000);
+    return "ready";
+  } catch (error) {
+    return error.code === "NOT_VEGA" ? "other" : "closed";
+  }
+}
+
+const AMAZON_ENDPOINTS = new Set([
+  "POST https://api.amazon.com/auth/o2/create/codepair",
+  "POST https://api.amazon.com/auth/o2/token",
+  "GET https://developer.amazon.com/developer-mode/api/vendors",
+  "PUT https://developer.amazon.com/developer-mode/api/devices/registration"
+]);
+
+// The page cannot call Amazon itself (no CORS), so the host forwards these requests and nothing else.
+async function amazonRequest({ method, url, headers, body } = {}) {
+  if (!AMAZON_ENDPOINTS.has(`${method} ${url}`)) throw new Error("Unsupported Amazon request");
+  const response = await fetch(url, { method, headers, body, redirect: "manual", signal: AbortSignal.timeout(30000) });
+  return { status: response.status, body: await response.text() };
+}
+
+function isAmazonPage(url) {
+  try {
+    const { protocol, hostname } = new URL(url);
+    return protocol === "https:" && /^(www\.|developer\.)?amazon\.com$/.test(hostname);
+  } catch {
+    return false;
+  }
+}
+
 async function logs(ip) {
   if (!net.isIP(ip)) throw new Error("Enter the Fire TV IP address");
   return exchange(ip, "shell:loggingctl log -v com.nuvio.tv | tail -c 131072");
 }
 
-module.exports = { run, installedVersion, discover, logs };
+module.exports = { run, installedVersion, discover, status, amazonRequest, isAmazonPage, logs };

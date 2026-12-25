@@ -124,6 +124,28 @@ enum HTTP {
         return (data, resp as! HTTPURLResponse)
     }
 
+    private static let amazonEndpoints: Set = [
+        "POST https://api.amazon.com/auth/o2/create/codepair",
+        "POST https://api.amazon.com/auth/o2/token",
+        "GET https://developer.amazon.com/developer-mode/api/vendors",
+        "PUT https://developer.amazon.com/developer-mode/api/devices/registration"
+    ]
+
+    /// The page cannot call Amazon itself (no CORS), so the app forwards these requests and nothing else.
+    static func amazon(_ request: [String: Any]) async throws -> [String: Any] {
+        let method = request["method"] as? String ?? "", url = request["url"] as? String ?? ""
+        guard amazonEndpoints.contains("\(method) \(url)"), let u = URL(string: url) else { throw InstallerError("Unsupported Amazon request") }
+        var req = URLRequest(url: u, timeoutInterval: 30)
+        req.httpMethod = method
+        (request["headers"] as? [String: String] ?? [:]).forEach { req.setValue($1, forHTTPHeaderField: $0) }
+        req.httpBody = (request["body"] as? String).map { Data($0.utf8) }
+        // Ephemeral: no Amazon cookie or cached reply stays on the phone.
+        let session = URLSession(configuration: .ephemeral)
+        defer { session.finishTasksAndInvalidate() }
+        let (data, resp) = try await session.data(for: req)
+        return ["status": (resp as! HTTPURLResponse).statusCode, "body": String(decoding: data, as: UTF8.self)]
+    }
+
     static func statusText(_ code: Int) -> String { HTTPURLResponse.localizedString(forStatusCode: code).capitalized }
 
     static func fetchJson(_ url: String) async throws -> Any {

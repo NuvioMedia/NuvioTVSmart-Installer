@@ -595,8 +595,9 @@ async function runAction(action) {
     return;
   }
 
-  if (targetOs === 'vega' && !ip) {
-    appendLog(t("notice.vega"), "error");
+  const guidedVega = targetOs === 'vega' && action === 'install' && Boolean(window.installer?.findVega);
+  if (targetOs === 'vega' && !(guidedVega && !ip) && !window.NuvioVegaSetup.isIPv4(ip)) {
+    appendLog(t("vega.err.ip"), "error");
     return;
   }
   if (targetOs === 'samsung' && !ip) {
@@ -642,6 +643,21 @@ async function runAction(action) {
     appendLog(t("logs.starting", { action: actionLabel, platform: platformLabel }), 'info');
     setActionInProgress(true, action);
     try {
+      if (guidedVega) {
+        const run = async (name, address) => {
+          document.getElementById('ip').value = address;
+          const res = await window.installer.run(targetOs, name, { ...options, ip: address });
+          if (!res.ok) appendLog(t("logs.failed", { error: res.error }), 'error');
+          return res;
+        };
+        await window.NuvioVegaSetup.installVega({
+          installer: window.installer,
+          ip,
+          install: (address) => run('install', address),
+          launch: (address) => run('launch', address)
+        });
+        return;
+      }
       const res = await window.installer.run(targetOs, action, options);
       if (!res.ok) {
         appendLog(t("logs.failed", { error: res.error }), 'error');
@@ -696,7 +712,7 @@ btnLogs.addEventListener('click', async () => {
   }
   const ip = document.getElementById('ip').value.trim();
   if (!ip) {
-    appendLog(t(currentPlatform() === 'vega' ? 'notice.vega' : currentPlatform() === 'lg' ? 'error.ipLg' : 'error.ipSamsung'), "error");
+    appendLog(t(currentPlatform() === 'vega' ? 'vega.err.ip' : currentPlatform() === 'lg' ? 'error.ipLg' : 'error.ipSamsung'), "error");
     return;
   }
   btnLogs.disabled = true;

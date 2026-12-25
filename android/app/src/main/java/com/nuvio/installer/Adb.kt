@@ -20,7 +20,7 @@ import kotlin.coroutines.resumeWithException
 class AdbClient(private val host: String, private val port: Int) {
     companion object {
         private fun cmd(s: String) = ByteBuffer.wrap(s.toByteArray()).order(ByteOrder.LITTLE_ENDIAN).int
-        val SYNC = cmd("SYNC"); val OPEN = cmd("OPEN"); val CNXN = cmd("CNXN"); val OKAY = cmd("OKAY")
+        val SYNC = cmd("SYNC"); val OPEN = cmd("OPEN"); val CNXN = cmd("CNXN"); val AUTH = cmd("AUTH"); val OKAY = cmd("OKAY")
         val CLSE = cmd("CLSE"); val WRTE = cmd("WRTE")
         fun cString(s: String) = s.toByteArray() + byteArrayOf(0)
     }
@@ -154,6 +154,7 @@ class AdbClient(private val host: String, private val port: Int) {
                 stream.ended = true
                 stream.onEnd?.invoke()
             }
+            AUTH -> if (onVega != null) onError?.invoke(InstallerError("VDA requires authorization. Connect with the Vega SDK.", "NOT_VEGA"))
         }
     }
 
@@ -197,10 +198,11 @@ class SamsungTransport private constructor(val client: AdbClient, val target: St
                 }
                 client.after(6000) { finish(InstallerError("Timed out while opening direct TV connection.")) }
                 if (vega) {
-                    client.onVega = { ok -> finish(if (ok) null else InstallerError("Expected a Vega device")) }
+                    client.onVega = { ok -> finish(if (ok) null else InstallerError("Expected a Vega device", "NOT_VEGA")) }
                 } else client.onConnect = { client.after(800) { finish(null) } }
                 client.onError = { error ->
                     finish(when {
+                        error is InstallerError -> error
                         vega -> InstallerError("Check Vega Developer Mode and TCP/IP: " + errorMessage(error))
                         error is ConnectException || errorMessage(error).matchesI("ECONNREFUSED|refused") ->
                             InstallerError("Samsung TV refused the direct connection. Check that Developer Mode is enabled and the TV IP is correct.")
@@ -359,6 +361,14 @@ class SamsungTransport private constructor(val client: AdbClient, val target: St
         try { step(header("QUIT", 0), 3000) } catch (_: Exception) {}
         client.post { client.forget(stream) }
     }
+}
+
+/** "ready", "other" (answers but is not a Vega device open to this installer) or "closed". */
+suspend fun vegaStatus(ip: String): String = try {
+    SamsungTransport.connect({ _, _ -> }, ip, vega = true).close()
+    "ready"
+} catch (error: InstallerError) {
+    if (error.code == "NOT_VEGA") "other" else "closed"
 }
 
 suspend fun runVega(config: InstallerConfig, emit: Emit, action: String, options: Map<String, Any?>) {

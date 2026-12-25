@@ -95,7 +95,7 @@ class MainActivity : ComponentActivity() {
         }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                webView.evaluateJavascript("(()=>{const b=document.getElementById('nav-back');if(b&&!b.classList.contains('hidden')){b.click();return true}return false})()") {
+                webView.evaluateJavascript("(()=>{const d=document.querySelector('dialog[open]');if(d){d.dispatchEvent(new Event('cancel'));return true}const b=document.getElementById('nav-back');if(b&&!b.classList.contains('hidden')){b.click();return true}return false})()") {
                     if (it != "true") finish()
                 }
             }
@@ -206,6 +206,15 @@ class MainActivity : ComponentActivity() {
                 t.shell(::emit, listOf("loggingctl log -v com.nuvio.tv | tail -c 131072"), SamsungTransport.ShellOptions(logOutput = false))
             } finally { t.close() }
         }
+        "vegaStatus" -> vegaStatus(args.firstOrNull().str())
+        "findVega" -> Discovery.findVega()
+        "keepAwake" -> withContext(Dispatchers.Main) {
+            val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+            if (args.firstOrNull() == true) window.addFlags(flag) else window.clearFlags(flag)
+            null
+        }
+        "amazonRequest" -> Http.amazon(args.firstOrNull().asMap())
+        "openAmazon" -> openAmazon(args.firstOrNull().str())
         "startSamsungLogs" -> try {
             samsung.startLogs(requireTvIp(args.firstOrNull().str()))
         } catch (error: Exception) {
@@ -226,6 +235,22 @@ class MainActivity : ComponentActivity() {
         "selectFile" -> selectFile()
         "updateSelf" -> updateSelf(args.firstOrNull().asMap())
         else -> throw InstallerError("Unknown method $method")
+    }
+
+    /** An empty address means the browser is no longer needed: bring the installer back. */
+    private suspend fun openAmazon(url: String): Any? = withContext(Dispatchers.Main) {
+        if (url.isEmpty()) {
+            startActivity(Intent(this@MainActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+        } else {
+            val uri = Uri.parse(url)
+            if (uri.scheme != "https" || uri.host !in setOf("amazon.com", "www.amazon.com", "developer.amazon.com")) throw InstallerError("Unsupported Amazon page")
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, uri))
+            } catch (_: android.content.ActivityNotFoundException) {
+                throw InstallerError("No browser is installed. Open this address on another device: $url")
+            }
+        }
+        null
     }
 
     // MARK: Self update

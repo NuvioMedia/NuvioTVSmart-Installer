@@ -30,6 +30,7 @@ final class AdbClient {
     /// Max payload announced by the TV in its CNXN reply.
     var peerMaxData = 4096
     var onVega: ((Bool) -> Void)?
+    var onAuth: (() -> Void)?
 
     var onConnect: (() -> Void)?
     var onError: ((Error) -> Void)?
@@ -124,6 +125,7 @@ final class AdbClient {
                 stream.ended = true
                 stream.onEnd?()
             }
+        case .AUTH: onAuth?()
         default: break
         }
     }
@@ -162,7 +164,8 @@ final class SamsungTransport {
             }
             client.queue.asyncAfter(deadline: .now() + 6) { finish(InstallerError("Timed out while opening direct TV connection.")) }
             if vega {
-                client.onVega = { ok in finish(ok ? nil : InstallerError("Expected a Vega device")) }
+                client.onVega = { ok in finish(ok ? nil : InstallerError("Expected a Vega device", code: "NOT_VEGA")) }
+                client.onAuth = { finish(InstallerError("VDA requires authorization. Connect with the Vega SDK.", code: "NOT_VEGA")) }
             } else {
                 client.onConnect = { client.queue.asyncAfter(deadline: .now() + 0.8) { finish(nil) } }
             }
@@ -362,6 +365,16 @@ final class SamsungTransport {
                 t.resume()
             }
         }
+    }
+}
+
+/// "ready", "other" (answers but is not a Vega device open to this installer) or "closed".
+func vegaStatus(_ ip: String) async -> String {
+    do {
+        try await SamsungTransport.connect({ _, _ in }, ip: ip, vega: true).close()
+        return "ready"
+    } catch {
+        return (error as? InstallerError)?.code == "NOT_VEGA" ? "other" : "closed"
     }
 }
 

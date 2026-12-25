@@ -23,7 +23,7 @@ const { quoteShellArgument } = require("./shell-command");
 const { compareTizenVersions } = require("./tizen-version");
 const { assessSamsungInstall, requireTvIp, samsungSigningRejectedAdvice } = require("./install-guidance");
 const { needsDeviceProfilePermit, isTizenNeedingDeviceProfile, isDeviceProfileXml } = require("./samsung-device-profile");
-const { discoverDevices } = require("./device-discovery");
+const { discoverDevices, findVega } = require("./device-discovery");
 
 const configPath = path.join(__dirname, "..", "installer.config.json");
 const config = JSON.parse(fs.readFileSync(configPath, "utf8"));
@@ -3119,6 +3119,24 @@ ipcMain.handle("installer:deleteLgDevice", async (event, deviceName) => {
 
   await deleteLgDevice(event, normalizedName);
   return { ok: true };
+});
+
+ipcMain.handle("installer:vegaStatus", async (_event, ip) => require("./vega").status(String(ip || "")));
+
+ipcMain.handle("installer:findVega", async () => findVega(getLocalIPv4Addresses()));
+
+ipcMain.handle("installer:amazonRequest", async (_event, request) => require("./vega").amazonRequest(request));
+
+// An empty address means the browser is no longer needed: bring the installer back.
+ipcMain.handle("installer:openAmazon", async (event, url) => {
+  if (!url) {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    if (win?.isMinimized()) win.restore();
+    win?.show();
+    return;
+  }
+  if (!require("./vega").isAmazonPage(url)) throw new Error("Unsupported Amazon page");
+  await shell.openExternal(url);
 });
 
 ipcMain.handle("installer:vegaLogs", async (_event, ip) => require("./vega").logs(ip));
