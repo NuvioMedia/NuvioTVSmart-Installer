@@ -178,6 +178,23 @@ final class InstallerViewController: UIViewController, WKScriptMessageHandlerWit
             var flags = SamsungTransport.ShellOptions()
             flags.logOutput = false
             return try await t.shell(emit, ["loggingctl log -v com.nuvio.tv | tail -c 131072"], flags)
+        case "vegaStatus":
+            return await vegaStatus(LG.str(args.first))
+        case "findVega":
+            return await Discovery.findVega()
+        case "keepAwake":
+            UIApplication.shared.isIdleTimerDisabled = args.first as? Bool ?? false
+            return nil
+        case "amazonRequest":
+            return try await HTTP.amazon(args.first as? [String: Any] ?? [:])
+        case "openAmazon":
+            // An empty address closes the in-app browser.
+            let url = LG.str(args.first)
+            if url.isEmpty { safari?.dismiss(animated: true); return nil }
+            guard let page = URL(string: url), page.scheme == "https",
+                  ["amazon.com", "www.amazon.com", "developer.amazon.com"].contains(page.host ?? "") else { throw InstallerError("Unsupported Amazon page") }
+            showBrowser(page)
+            return nil
         case "startSamsungLogs":
             do {
                 return try await samsung.startLogs(try requireTvIp(args.first as? String))
@@ -273,13 +290,18 @@ final class InstallerViewController: UIViewController, WKScriptMessageHandlerWit
         return try await server.wait { [weak self] in
             guard let self else { return }
             self.emit("info", "Opening Samsung login. Complete sign-in in the browser, then return to the installer.")
-            let vc = SFSafariViewController(url: URL(string: SamsungAuthServer.authUrl)!)
-            vc.preferredControlTintColor = .white
-            vc.preferredBarTintColor = .black
-            vc.delegate = self
-            self.safari = vc
-            self.presenter.present(vc, animated: true)
+            self.showBrowser(URL(string: SamsungAuthServer.authUrl)!)
         }
+    }
+
+    @MainActor
+    private func showBrowser(_ url: URL) {
+        let vc = SFSafariViewController(url: url)
+        vc.preferredControlTintColor = .white
+        vc.preferredBarTintColor = .black
+        vc.delegate = self
+        safari = vc
+        presenter.present(vc, animated: true)
     }
 }
 

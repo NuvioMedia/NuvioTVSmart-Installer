@@ -157,6 +157,34 @@ object Http {
         }
     }
 
+    private val amazonEndpoints = setOf(
+        "POST https://api.amazon.com/auth/o2/create/codepair",
+        "POST https://api.amazon.com/auth/o2/token",
+        "GET https://developer.amazon.com/developer-mode/api/vendors",
+        "PUT https://developer.amazon.com/developer-mode/api/devices/registration"
+    )
+
+    /** The page cannot call Amazon itself (no CORS), so the app forwards these requests and nothing else. */
+    fun amazon(request: Map<String, Any?>): Map<String, Any?> {
+        val method = request["method"].str()
+        val url = request["url"].str()
+        if ("$method $url" !in amazonEndpoints) throw InstallerError("Unsupported Amazon request")
+        val c = open(url, request["headers"].asMap().mapValues { it.value.str() }, 30_000)
+        try {
+            c.instanceFollowRedirects = false
+            c.requestMethod = method
+            request["body"]?.let { body ->
+                c.doOutput = true
+                c.outputStream.use { it.write(body.str().toByteArray()) }
+            }
+            val status = c.responseCode
+            val stream = if (status in 200..399) c.inputStream else c.errorStream
+            return mapOf("status" to status, "body" to (stream?.use { it.readBytes() } ?: ByteArray(0)).toString(Charsets.UTF_8))
+        } finally {
+            c.disconnect()
+        }
+    }
+
     fun statusText(code: Int): String = when (code) {
         400 -> "Bad Request"; 401 -> "Unauthorized"; 403 -> "Forbidden"; 404 -> "Not Found"
         429 -> "Too Many Requests"; 500 -> "Internal Server Error"; 502 -> "Bad Gateway"; 503 -> "Service Unavailable"

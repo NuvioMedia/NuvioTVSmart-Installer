@@ -196,7 +196,21 @@ async function discoverDevices({ timeoutMs = 3500 } = {}) {
   return sortDevices(devices.filter(Boolean));
 }
 
+// Fire TV devices ready for an install. Scans port 5555 because Vega OS may not answer SSDP.
+// shortcut: only the /24 of each local address is scanned; wider subnets need a manual IP.
+async function findVega(addresses) {
+  const own = new Set(addresses);
+  const subnets = new Set(addresses.map((address) => address.split(".").slice(0, 3).join(".")));
+  const found = await Promise.all([...subnets].flatMap((subnet) => Array.from({ length: 254 }, async (_, index) => {
+    const ip = `${subnet}.${index + 1}`;
+    if (own.has(ip) || !await tcpOpen(ip, 5555, 1200)) return null;
+    return await require("./vega").status(ip) === "ready" ? { ip } : null;
+  })));
+  return found.filter(Boolean);
+}
+
 module.exports = {
+  findVega,
   buildSearchMessage,
   parseSsdpMessage,
   parseDescription,

@@ -860,3 +860,61 @@ input:checked + .toggle-slider:before {
   cursor: pointer;
 }
 .update-banner button:disabled { opacity: 0.6; cursor: default; }
+
+/* Guided Fire TV setup */
+.vega-setup {
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 28px;
+  overflow-y: auto;
+  background: #1a1a1a;
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+.vega-setup::backdrop { background: rgba(0, 0, 0, 0.75); }
+.vega-setup h2 { outline: none; margin-bottom: 12px; }
+.vega-setup p, .vega-setup li, .vega-setup label { font-size: 15px; line-height: 1.5; color: var(--text-secondary); }
+.vega-setup .field-help { font-size: 13px; color: var(--text-secondary); }
+.vega-top { display: flex; justify-content: space-between; align-items: center; min-height: 32px; margin-bottom: 8px; }
+.vega-setup .vega-progress { font-size: 13px; }
+.vega-close { background: transparent; color: var(--text-secondary); padding: 8px 12px; margin-inline-end: -12px; font-size: 14px; }
+.vega-close:hover { color: var(--text-primary); }
+.vega-setup button:focus-visible, .vega-setup input:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }
+.vega-content { display: flex; flex-direction: column; gap: 14px; margin-bottom: 24px; }
+.vega-setup .btn-group { flex-wrap: wrap; }
+.vega-setup .btn-group:empty { display: none; }
+.vega-steps { padding-inline-start: 22px; display: flex; flex-direction: column; gap: 8px; }
+.vega-code {
+  display: block;
+  width: 100%;
+  padding: 14px;
+  border: 1px solid var(--border-active);
+  border-radius: var(--radius-sm);
+  background: rgba(0, 0, 0, 0.4);
+  color: var(--text-primary);
+  font: 600 26px/1.3 ui-monospace, Menlo, Consolas, monospace;
+  letter-spacing: 6px;
+  text-align: center;
+  user-select: text;
+  -webkit-user-select: text;
+}
+input.vega-code { text-transform: uppercase; font-size: 26px !important; }
+.vega-setup .device-picker-row { margin: 8px 0 12px; }
+.vega-setup .device-picker-row input {
+  padding: 14px;
+  border: 1px solid var(--border-active);
+  border-radius: var(--radius-sm);
+  background: rgba(0, 0, 0, 0.4);
+  color: var(--text-primary);
+  font: inherit;
+}
+.vega-status { display: flex; align-items: center; gap: 10px; }
+.vega-status .button-spinner { flex: 0 0 16px; border-color: rgba(255, 255, 255, 0.25); border-top-color: var(--text-primary); }
+.vega-setup .vega-error { color: #f8a5b3; }
+.vega-setup .vega-success { color: var(--success); }
+.vega-choices { display: flex; flex-direction: column; gap: 8px; }
+.vega-choices:empty { display: none; }
+.vega-help { border-top: 1px solid var(--border); padding-top: 14px; }
+.vega-help p { margin-bottom: 12px; }

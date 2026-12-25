@@ -52,6 +52,17 @@ enum Discovery {
         }
     }
 
+    /// Fire TV devices ready for an install.
+    static func findVega() async -> [[String: Any]] {
+        guard let subnet = localSubnet() else { return [] }
+        var devices: [[String: Any]] = []
+        let own = localIPv4Addresses()
+        for ip in await scan(subnet, port: 5555, deadline: Date().addingTimeInterval(8)) where !own.contains(ip) {
+            if await vegaStatus(ip) == "ready" { devices.append(["ip": ip]) }
+        }
+        return devices
+    }
+
     private static func localSubnet() -> String? {
         var result: String?
         var ifaddr: UnsafeMutablePointer<ifaddrs>?

@@ -100,8 +100,13 @@ The magnifier next to `TV IP Address` searches the local network and lists the S
 
 ### Amazon Fire TV Stick · Vega OS
 
-1. Update to Vega OS 2.0. Follow Amazon's [Developer Mode setup](https://developer.amazon.com/docs/vega/2.0/developer-mode) and [TCP/IP instructions](https://developer.amazon.com/docs/vega/0.22/vda-over-tcpip). Note the Stick's IP address before switching Connection Mode to TCP/IP on port 5555.
-2. On the same trusted network, open Nuvio TV Installer on Windows, macOS, Linux, Android, iPhone or iPad. Select **Vega OS**, enter the IP and choose a GitHub version or a local ARMv7 `.vpkg`. Choose **Install**, then **Launch**. If the release has no Vega package, use a local build. Discovery checks VDA on local SSDP devices (desktop and Android) or the local subnet (iOS). Enter the IP manually if the Stick is missing. **Logs** exports the last 128 KiB of available Nuvio logs using Amazon loggingctl. Review the file before sharing it.
+1. Update to Vega OS 2.0. On the same trusted network, open Nuvio TV Installer on Windows, macOS, Linux, Android, iPhone or iPad, select **Vega OS** and choose a GitHub version or a local ARMv7 `.vpkg`. The IP address is optional. If the release has no Vega package, use a local build.
+2. Choose **Install**. If the Stick is ready, the installation starts at once. Otherwise a guided setup opens, without the Vega SDK:
+   - sign in on Amazon's page with a free [Amazon developer account](https://developer.amazon.com/dashboard) whose registration is complete, and allow the request, which Amazon calls "Vega Authentication Test". The installer asks only for the Developer Mode permission and keeps the session in memory until the setup closes;
+   - open the Developer Mode menu on the TV and type the six characters it shows. The installer turns on Developer Mode and the TV restarts;
+   - set **Connection Mode** to TCP/IP on port 5555 on the TV. The installer finds the Stick on the `/24` of this device, installs Nuvio TV and opens it.
+
+   Amazon limits each developer account to 20 devices. The sign-in uses Amazon's Vega CLI service, which is not a documented API and may change. If it stops working, follow Amazon's [Developer Mode setup](https://developer.amazon.com/docs/vega/latest/developer-mode.html) and [TCP/IP instructions](https://developer.amazon.com/docs/vega/2.0/vda-over-tcpip), then choose **Install** again. **Logs** exports the last 128 KiB of available Nuvio logs using Amazon loggingctl. Review the file before sharing it.
 3. For updates, install the newer package over the existing app. Uninstalling first can erase local data. Disable network debugging after use. Never forward port 5555 to the internet.
 
 In multi-OS mode, select **Vega OS**, choose a discovered Fire TV or open a local `.vpkg`. Check the platform and IP before launching or uninstalling.

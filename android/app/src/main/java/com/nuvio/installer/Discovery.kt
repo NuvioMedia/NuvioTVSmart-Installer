@@ -42,12 +42,19 @@ object Discovery {
         )
     }
 
-    private suspend fun vega(ip: String): Map<String, Any?>? {
-        return try {
-            val transport = SamsungTransport.connect({ _, _ -> }, ip, vega = true)
-            transport.close()
-            mapOf("brand" to "vega", "name" to "Fire TV", "model" to "Vega OS", "ip" to ip, "devMode" to true)
-        } catch (_: InstallerError) { null }
+    private suspend fun vega(ip: String): Map<String, Any?>? =
+        if (vegaStatus(ip) != "ready") null
+        else mapOf("brand" to "vega", "name" to "Fire TV", "model" to "Vega OS", "ip" to ip, "devMode" to true)
+
+    /**
+     * Fire TV devices ready for an install. Scans port 5555 because Vega OS may not answer SSDP.
+     * shortcut: only the /24 of each local address is scanned; wider subnets need a manual IP.
+     */
+    suspend fun findVega(): List<Map<String, Any?>> = withContext(Dispatchers.IO) {
+        val own = localIPv4Addresses()
+        val candidates = own.map { it.substringBeforeLast('.') }.distinct()
+            .flatMap { subnet -> (1..254).map { "$subnet.$it" } }.filter { it !in own }
+        candidates.map { ip -> async { if (tcpOpen(ip, 5555, 500)) vega(ip) else null } }.awaitAll().filterNotNull()
     }
 
     private fun ssdpSearch(context: Context, timeoutMs: Long): Map<String, List<Entry>> {
