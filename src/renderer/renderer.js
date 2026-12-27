@@ -245,7 +245,12 @@ async function refreshLgDevices(selectedName) {
   }
 }
 
+for (const input of [lgDevicePicker, document.getElementById('ip'), document.getElementById('deviceName')]) {
+  input.addEventListener('input', () => { document.getElementById('lgResolution').value = 'auto'; });
+}
+
 lgDevicePicker.addEventListener('change', () => {
+  document.getElementById('lgResolution').value = 'auto';
   const device = getSelectedLgDevice();
   document.getElementById('deviceName').value = device?.name || '';
   document.getElementById('ip').value = device?.host || '';
@@ -458,6 +463,7 @@ function setupInstallerUI() {
   if (platform === 'vega') clearDiscoverResults();
   releaseFields.classList.toggle('hidden', !isSimple || isMulti);
   lgFields.classList.toggle('hidden', !isLg && !isMulti);
+  document.getElementById('lg-resolution-field').classList.toggle('hidden', !isSimple);
   customFields.classList.toggle('hidden', isSimple);
   
   // Custom Tizen options
@@ -625,6 +631,7 @@ async function runAction(action) {
     mode: state.mode,
     deviceName,
     lgPassphrase,
+    lgResolution: state.mode === 'simple' ? document.getElementById('lgResolution').value : 'auto',
     packagePath,
     releaseId,
     downgradeAcknowledged: Boolean(downgradeAck?.checked),
@@ -825,6 +832,7 @@ function discoverDeviceRow(device) {
 
   row.addEventListener('click', () => {
     choosePlatform(device.brand);
+    document.getElementById('lgResolution').value = 'auto';
     document.getElementById('ip').value = device.ip;
     clearDiscoverResults();
   });
