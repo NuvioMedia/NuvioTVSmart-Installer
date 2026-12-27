@@ -250,9 +250,8 @@ enum Releases {
         let (url, id) = try releaseUrl(config, releaseId)
         let release = (try await HTTP.fetchJson(url)) as? [String: Any] ?? [:]
         let pc = platformConfig(config, platform)!
-        // Releases before the Full HD package only have the default one.
         let fullHdAsset = fullHd ? pc.fullHdAssetPattern.flatMap { assetFor(release, pattern: $0) } : nil
-        guard let asset = fullHdAsset ?? assetFor(release, pattern: pc.assetPattern) else {
+        guard let asset = fullHd ? fullHdAsset : assetFor(release, pattern: pc.assetPattern) else {
             let tag = (release["tag_name"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? (id.isEmpty ? "latest" : id)
             throw InstallerError("No \(platform) package was found in GitHub release \(tag).")
         }
@@ -261,7 +260,7 @@ enum Releases {
         let target = Paths.userData.appendingPathComponent("packages").appendingPathComponent(cacheKey)
             .appendingPathComponent(asset["name"] as? String ?? "package")
         func verified() throws -> Bool {
-            if platform != "vega" { return true }
+            if platform != "vega" && platform != "webos" { return true }
             let digest = sha256Hex(try Data(contentsOf: target))
             return asset["digest"] as? String == "sha256:" + digest
         }
@@ -269,7 +268,7 @@ enum Releases {
             emit("info", "Using already downloaded package: \(target.path)")
         } else {
             try await HTTP.downloadFile(emit, asset["browser_download_url"] as? String ?? "", to: target)
-            guard try verified() else { throw InstallerError("Vega package SHA-256 mismatch") }
+            guard try verified() else { throw InstallerError("Package SHA-256 mismatch") }
         }
         return target
     }

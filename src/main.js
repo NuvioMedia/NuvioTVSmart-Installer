@@ -400,8 +400,7 @@ function releaseAssetForPlatform(release, platform, fullHd = false) {
       ? release.assets.find((item) => matcher.test(item.name))
       : null;
   };
-  // Releases before the Full HD package only have the default one.
-  return (fullHd && find(platformConfig.fullHdAssetPattern)) || find(platformConfig.assetPattern);
+  return find(fullHd ? platformConfig.fullHdAssetPattern : platformConfig.assetPattern) || null;
 }
 
 function normalizeReleasePlatform(platform) {
@@ -455,7 +454,7 @@ async function resolveReleaseAsset(event, platform, releaseId, fullHd = false) {
   try {
     cachedBytes = (await fsp.stat(targetPath)).size;
   } catch {}
-  const verified = async () => platform !== "vega" ||
+  const verified = async () => (platform !== "vega" && platform !== "webos") ||
     asset.digest === "sha256:" + crypto.createHash("sha256").update(await fsp.readFile(targetPath)).digest("hex");
   if (cachedBytes && (!expectedBytes || cachedBytes === expectedBytes) && await verified()) {
     emit(event, { type: "info", text: `Using already downloaded package: ${targetPath}` });
@@ -464,7 +463,7 @@ async function resolveReleaseAsset(event, platform, releaseId, fullHd = false) {
       emit(event, { type: "info", text: `The previously downloaded package is incomplete; downloading ${asset.name} again.` });
     }
     await downloadFile(event, asset.browser_download_url, targetPath);
-    if (!await verified()) throw new Error("Vega package SHA-256 mismatch");
+    if (!await verified()) throw new Error("Package SHA-256 mismatch");
   }
 
   return targetPath;
@@ -577,10 +576,13 @@ async function readLgDevModeToken(event, device) {
 // Full HD and HD LG TVs draw apps on a 1280x720 plane and show a 1920x1080 package only in the
 // top-left corner, so they need the release's Full HD package.
 function parseLgFullHd(systemInfo) {
-  return /"UHD"\s*:\s*"?false/i.test(String(systemInfo || ""));
+  const match = /"UHD"\s*:\s*"?(true|false)"?\s*[,}]/i.exec(String(systemInfo || ""));
+  return match ? match[1].toLowerCase() === "false" : null;
 }
 
-async function isLgFullHdTv(event, device) {
+async function isLgFullHdTv(event, device, resolution = "auto") {
+  if (resolution === "720" || resolution === "1080") return resolution === "720";
+  if (resolution !== "auto") throw new Error("Invalid LG resolution. Choose auto, 720 or 1080.");
   try {
     const { stdout } = await captureCommand(
       event,
@@ -588,10 +590,12 @@ async function isLgFullHdTv(event, device) {
       ["--device", device, "--run", `/usr/bin/luna-send-pub -n 1 -f luna://com.webos.service.tv.systemproperty/getSystemInfo '{"keys":["UHD"]}'`],
       { logOutput: false, quiet: true, timeoutMs: 8000 }
     );
-    return parseLgFullHd(stdout);
+    const detected = parseLgFullHd(stdout);
+    if (detected !== null) return detected;
   } catch {
-    return false;
+    // Let the user select the graphics plane when the TV cannot report it.
   }
+  throw new Error("Cannot detect LG resolution. Select 720 (HD / Full HD) or 1080 (UHD).");
 }
 
 async function lgDevModeRequest(endpoint, token) {
@@ -784,7 +788,7 @@ async function runLg(event, action, options) {
   }
 
   const packagePath = options.packagePath ||
-    await resolveReleaseAsset(event, "webos", options.releaseId, await isLgFullHdTv(event, device));
+    await resolveReleaseAsset(event, "webos", options.releaseId, await isLgFullHdTv(event, device, options.lgResolution));
   try {
     await runCommand(event, aresInstall, ["--device", device, packagePath]);
   } catch (error) {
@@ -3174,4 +3178,4 @@ ipcMain.handle("installer:copyText", async (_event, text) => {
   return true;
 });
 
-module.exports = { runVega, runSamsung, runLg, getRecentReleases, listRegisteredLgDevices, migrateLegacySamsungCertificateStore, parseAresListFullVersion, parseLgDevModeToken, parseLgFullHd, releaseAssetForPlatform, findLgInspectorTarget, lgInspectorWsUrl, downloadFile, getBundledSamsungCertificateAuthorities, ensureSamsungCertificateAuthorities };
+module.exports = { runVega, runSamsung, runLg, getRecentReleases, listRegisteredLgDevices, migrateLegacySamsungCertificateStore, parseAresListFullVersion, parseLgDevModeToken, parseLgFullHd, isLgFullHdTv, releaseAssetForPlatform, findLgInspectorTarget, lgInspectorWsUrl, downloadFile, getBundledSamsungCertificateAuthorities, ensureSamsungCertificateAuthorities };

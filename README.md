@@ -191,6 +191,8 @@ Before using the installer:
 4. Copy the passphrase shown by the Developer Mode app.
 5. Select `LG TV` in the installer, enter the TV IP and passphrase, then press `Install / Update`.
 
+Leave **LG webOS · UI** on **Auto** to select the graphics resolution from the TV's UHD capability. HD and Full HD sets use **1280 × 720** and UHD sets use **1920 × 1080**. This changes the app interface only. If detection fails, select the resolution manually or pass `--lg-resolution 720` or `--lg-resolution 1080` on the command line. The installer stops if the release lacks the matching package. A local IPK uses the resolution built into that file.
+
 The device name is optional. The installer creates or updates a local webOS device profile and uses the official commands provided by `@webos-tools/cli`:
 
 ```text
@@ -298,8 +300,8 @@ The default `installer.config.json` points to the Nuvio TV release assets:
   "installerRepo": "NuvioMedia/NuvioTVSmart-Installer",
   "webos": {
     "appId": "space.nuvio.webos",
-    "assetPattern": "^(?!NuvioTV-webOS-FullHD-).*\\.ipk$",
-    "fullHdAssetPattern": "^NuvioTV-webOS-FullHD-.*\\.ipk$"
+    "assetPattern": "^NuvioTV-webOS-v?[0-9]+[.][0-9]+[.][0-9]+\\.ipk$",
+    "fullHdAssetPattern": "^NuvioTV-webOS-FullHD-v?[0-9]+[.][0-9]+[.][0-9]+\\.ipk$"
   },
   "tizen": {
     "appId": "NuvioTV001.NuvioTV",

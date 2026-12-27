@@ -3,8 +3,8 @@
   "installerRepo": "NuvioMedia/NuvioTVSmart-Installer",
   "webos": {
     "appId": "space.nuvio.webos",
-    "assetPattern": "^(?!NuvioTV-webOS-FullHD-).*\\.ipk$",
-    "fullHdAssetPattern": "^NuvioTV-webOS-FullHD-.*\\.ipk$"
+    "assetPattern": "^NuvioTV-webOS-v?[0-9]+[.][0-9]+[.][0-9]+\\.ipk$",
+    "fullHdAssetPattern": "^NuvioTV-webOS-FullHD-v?[0-9]+[.][0-9]+[.][0-9]+\\.ipk$"
   },
   "tizen": {
     "appId": "NuvioTV001.NuvioTV",

@@ -296,18 +296,16 @@ object Releases {
         val release = Http.fetchJson(url).asMap()
         val pc = platformConfig(config, platform)!!
         val tag = release["tag_name"].str().ifEmpty { id.ifEmpty { "latest" } }
-        // Releases before the Full HD package only have the default one.
-        val asset = (if (fullHd) assetFor(release, pc.fullHdAssetPattern) else null)
-            ?: assetFor(release, pc.assetPattern)
+        val asset = assetFor(release, if (fullHd) pc.fullHdAssetPattern else pc.assetPattern)
             ?: throw InstallerError("No $platform package was found in GitHub release $tag.")
         val cacheKey = tag.replace(Regex("[^a-z0-9._-]+", RegexOption.IGNORE_CASE), "-")
         val target = File(File(File(Paths.userData, "packages"), cacheKey), asset["name"].str())
-        fun verified() = platform != "vega" || asset["digest"] == "sha256:" + sha256Hex(target.readBytes())
+        fun verified() = (platform != "vega" && platform != "webos") || asset["digest"] == "sha256:" + sha256Hex(target.readBytes())
         if (target.canRead() && verified()) {
             emit("info", "Using already downloaded package: ${target.path}")
         } else {
             Http.downloadFile(emit, asset["browser_download_url"].str(), target)
-            if (!verified()) throw InstallerError("Vega package SHA-256 mismatch")
+            if (!verified()) throw InstallerError("Package SHA-256 mismatch")
         }
         return target
     }

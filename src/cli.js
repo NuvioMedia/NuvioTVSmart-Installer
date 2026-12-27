@@ -14,6 +14,7 @@ Options:
   --release <tag|id>         Release to install (default: latest)
   --file <path>              Install a local .wgt/.ipk/.vpkg instead of downloading (install only)
   --device-name <name>       LG: webOS device name
+  --lg-resolution <value>    LG: auto, 720 (HD/Full HD) or 1080 (UHD)
   --passphrase <code>        LG: Developer Mode passphrase (first install only)
   --cert-profile <name>      Samsung: use an existing Tizen Studio security profile
   --author-cert <path>       Samsung: author certificate (.p12)
@@ -41,6 +42,7 @@ function parse(argv) {
       release: { type: "string" },
       file: { type: "string" },
       "device-name": { type: "string" },
+      "lg-resolution": { type: "string" },
       passphrase: { type: "string" },
       "cert-profile": { type: "string" },
       "author-cert": { type: "string" },
@@ -109,6 +111,7 @@ async function main(argv) {
     ip: values.ip,
     mode: values.file ? "advanced" : "simple",
     deviceName: values["device-name"] || "",
+    lgResolution: values["lg-resolution"] || "auto",
     lgPassphrase: values.passphrase || "",
     packagePath: values.file ? path.resolve(values.file) : "",
     releaseId: await resolveReleaseId(installer, platform, values.release),

@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { parseLgDevModeToken, parseLgFullHd, releaseAssetForPlatform, findLgInspectorTarget, lgInspectorWsUrl } = require("../src/main.js");
+const { parseLgDevModeToken, parseLgFullHd, isLgFullHdTv, releaseAssetForPlatform, findLgInspectorTarget, lgInspectorWsUrl } = require("../src/main.js");
 
 const TOKEN = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
@@ -18,13 +18,23 @@ test("only a TV that reports UHD false takes the Full HD package", () => {
   assert.equal(parseLgFullHd('[Info] Set target device : tv\n{\n  "UHD": "false",\n  "returnValue": true\n}'), true);
   assert.equal(parseLgFullHd('{"UHD":false}'), true);
   assert.equal(parseLgFullHd('{"UHD": "true"}'), false);
-  assert.equal(parseLgFullHd(""), false);
+  assert.equal(parseLgFullHd(""), null);
 
   const uhd = { name: "NuvioTV-webOS-1.9.0.ipk" };
   const fullHd = { name: "NuvioTV-webOS-FullHD-1.9.0.ipk" };
   assert.equal(releaseAssetForPlatform({ assets: [fullHd, uhd] }, "webos"), uhd);
   assert.equal(releaseAssetForPlatform({ assets: [uhd, fullHd] }, "webos", true), fullHd);
-  assert.equal(releaseAssetForPlatform({ assets: [uhd] }, "webos", true), uhd);
+  assert.equal(releaseAssetForPlatform({ assets: [uhd] }, "webos", true), null);
+  assert.equal(releaseAssetForPlatform({ assets: [fullHd] }, "webos"), null);
+  assert.equal(releaseAssetForPlatform({ assets: [{ name: "test.ipk" }] }, "webos"), null);
+  assert.equal(parseLgFullHd('{"UHD":null}'), null);
+  assert.equal(parseLgFullHd('{"UHD":"falsehood"}'), null);
+});
+
+test("manual LG resolution skips device detection", async () => {
+  assert.equal(await isLgFullHdTv(null, null, "720"), true);
+  assert.equal(await isLgFullHdTv(null, null, "1080"), false);
+  await assert.rejects(isLgFullHdTv(null, null, "4k"), /Invalid LG resolution/);
 });
 
 test("finds the Nuvio page and points the websocket at the TV", () => {

@@ -225,7 +225,7 @@ object LG {
         }
 
         val packagePathOption = options["packagePath"].str()
-        val packageFile = if (packagePathOption.isEmpty()) Releases.resolveAsset(config, emit, "webos", options["releaseId"].str(), isFullHdTv(profile)) else File(packagePathOption)
+        val packageFile = if (packagePathOption.isEmpty()) Releases.resolveAsset(config, emit, "webos", options["releaseId"].str(), isFullHdTv(profile, options["lgResolution"].str())) else File(packagePathOption)
         command(emit, "ares-install", listOf("--device", device, packageFile.path))
         try {
             withSession(profile, "ares-install", emit) { s -> install(s, emit, packageFile) }
@@ -480,12 +480,16 @@ object LG {
      * Full HD and HD TVs draw apps on a 1280x720 plane and show a 1920x1080 package only in the
      * top-left corner, so they need the release's Full HD package.
      */
-    private fun isFullHdTv(profile: ResolvedDevice): Boolean = try {
-        withSession(profile, "ares-novacom", { _, _ -> }, quiet = true, connectTimeoutMs = 5_000) { s ->
-            exec(s, "/usr/bin/luna-send-pub -n 1 -f luna://com.webos.service.tv.systemproperty/getSystemInfo ${sh("""{"keys":["UHD"]}""")}")
-        }.matchesI("\"UHD\"\\s*:\\s*\"?false")
-    } catch (_: Exception) {
-        false
+    private fun isFullHdTv(profile: ResolvedDevice, resolution: String): Boolean {
+        if (resolution == "720" || resolution == "1080") return resolution == "720"
+        val info = try {
+            withSession(profile, "ares-novacom", { _, _ -> }, quiet = true, connectTimeoutMs = 5_000) { s ->
+                exec(s, "/usr/bin/luna-send-pub -n 1 -f luna://com.webos.service.tv.systemproperty/getSystemInfo ${sh("""{"keys":["UHD"]}""")}")
+            }
+        } catch (_: Exception) { "" }
+        if (info.matchesI(""""UHD"\s*:\s*"?false"?\s*[,}]""")) return true
+        if (info.matchesI(""""UHD"\s*:\s*"?true"?\s*[,}]""")) return false
+        throw InstallerError("Cannot detect LG resolution. Select 720 (HD / Full HD) or 1080 (UHD).")
     }
 
     private fun listedVersion(output: String, appId: String): String =
