@@ -1,8 +1,8 @@
 {
   "name": "nuvio-tv-installer",
-  "version": "2.2.1",
+  "version": "2.3.0",
   "private": true,
-  "description": "Desktop and mobile installer for Nuvio TV on Samsung Tizen, LG webOS and Amazon Vega OS.",
+  "description": "Desktop and mobile installer for Nuvio TV on Samsung Tizen, LG webOS, Amazon Vega OS and Hisense VIDAA.",
   "author": "NuvioMedia",
   "homepage": "https://nuvio.tv",
   "main": "src/main.js",

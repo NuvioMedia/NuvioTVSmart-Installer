@@ -70,7 +70,7 @@ The Android app has the same screens and actions as the desktop installer. Insta
 
 To build it, run `npm ci` and then `android/build-apk.sh <version> dist/NuvioTVSmart-Installer-Android-<version>.apk` (JDK 17 and the Android SDK). Release builds are signed with the key given in `NUVIO_ANDROID_KEYSTORE`, `NUVIO_ANDROID_KEYSTORE_PASSWORD`, `NUVIO_ANDROID_KEY_ALIAS` and `NUVIO_ANDROID_KEY_PASSWORD`; set `NUVIO_ANDROID_DEBUG_SIGNING=1` for a local test build.
 
-The installer reads the release configuration from `installer.config.json`, downloads the matching `.wgt`, `.ipk` or ARMv7 `.vpkg` asset from the Nuvio TV repository, and provides these actions:
+The installer reads the release configuration from `installer.config.json`, downloads the matching `.wgt`, `.ipk`, `.vpkg` or VIDAA `.zip` asset from the Nuvio TV repository, and provides these actions (VIDAA uses the guided **Install Nuvio TV / Remove from TV** page):
 
 - `Install / Update`
 - `Launch`
@@ -93,7 +93,7 @@ The interface follows the device language automatically on Windows, macOS, Linux
 
 ### Find the TV on the network
 
-The magnifier next to `TV IP Address` searches the local network and lists the Samsung Tizen, LG webOS and Vega OS devices it finds. Pick one to fill the IP, then continue as usual.
+The magnifier next to `TV IP Address` searches the local network and lists the Samsung Tizen, LG webOS, Vega OS and VIDAA devices it finds. Pick one to fill the IP, then continue as usual (a VIDAA row opens its guided dialog, where the TV is also shown automatically after the UDP `36671` / TCP `36669` search).
 
 - Windows, macOS and Android apps use SSDP and show each TV's name and model. A Samsung row also shows the TV's `Host PC IP`, so a mismatch with this device is visible before starting an install.
 - The iOS app cannot send SSDP without Apple's multicast entitlement, which sideloaded builds do not carry, so it scans the phone's `/24` over TCP instead. The scan takes a few seconds, needs Local Network access (allow it when iOS asks), and can only list TVs in the same address block as the phone.
@@ -150,7 +150,7 @@ physical TVs, starting with the M2SE Pro report in issue #790.
    Amazon limits each developer account to 20 devices. The sign-in uses Amazon's Vega CLI service, which is not a documented API and may change. If it stops working, follow Amazon's [Developer Mode setup](https://developer.amazon.com/docs/vega/latest/developer-mode.html) and [TCP/IP instructions](https://developer.amazon.com/docs/vega/2.0/vda-over-tcpip), then choose **Install** again. **Logs** exports the last 128 KiB of available Nuvio logs using Amazon loggingctl. Review the file before sharing it.
 3. For updates, install the newer package over the existing app. Uninstalling first can erase local data. Disable network debugging after use. Never forward port 5555 to the internet.
 
-In multi-OS mode, select **Vega OS**, choose a discovered Fire TV or open a local `.vpkg`. Check the platform and IP before launching or uninstalling.
+In multi-OS mode, select **Vega OS**, choose a discovered Fire TV or open a local `.vpkg`, or select **VIDAA** to open its guided dialog. Check the platform and IP before launching or uninstalling.
 
 After the first installation, enable **Install updates automatically** in Nuvio TV under **Settings → About** to download compatible interface updates while idle and apply them at the next launch. The app checks the GitHub digest and rolls back a failed startup. A change to the native player, engine or update loader requires a new ARMv7 `.vpkg`. Install it over the existing app. The UI ZIP is for the in-app updater only. Installing an older native version pauses automatic updates on builds with this protection. See [Vega updates](https://github.com/NuvioMedia/NuvioTVSmart/blob/main/docs/vega-updates.md).
 
