@@ -140,8 +140,10 @@ jobs:
   build-mac:
     needs: metadata
     if: needs.metadata.outputs.skip != 'true' && needs.metadata.outputs.mode != 'dry-run'
-    # Build each architecture natively so Electron and bundled .node modules
-    # are produced for the same CPU architecture.
+    # The app has no architecture-specific native modules in its bundle; electron-builder
+    # cross-builds the arm64 Electron app from the Intel runner and the architecture check
+    # below still verifies every binary. This keeps both macOS artifacts available when
+    # GitHub's arm64 runner queue is saturated.
     strategy:
       fail-fast: false
       matrix:
@@ -149,7 +151,7 @@ jobs:
           - runner: macos-15-intel
             arch: x64
             binary_arch: x86_64
-          - runner: macos-15
+          - runner: macos-15-intel
             arch: arm64
             binary_arch: arm64
     runs-on: ${{ matrix.runner }}
@@ -275,7 +277,9 @@ jobs:
   build-ios:
     needs: metadata
     if: needs.metadata.outputs.skip != 'true' && needs.metadata.outputs.mode != 'dry-run'
-    runs-on: macos-latest
+    # Xcode on the Intel runner cross-compiles the generic iOS device app; this avoids
+    # depending on the saturated arm64 macOS runner queue.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
         with:
