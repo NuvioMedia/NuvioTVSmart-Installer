@@ -184,5 +184,9 @@
   "vega.err.enable": "„Amazon“ nepavyko įjungti kūrėjo režimo ({{detail}}). Vienai kūrėjo paskyrai leidžiama ne daugiau kaip 20 įrenginių.",
   "vega.err.ip": "Įveskite tinkamą IP adresą, pvz., 192.168.1.50.",
   "vega.err.closed": "Adresu {{ip}} neatsakė joks „Fire TV“. Patikrinkite adresą ir ar „Connection Mode“ nustatytas į TCP/IP su 5555 prievadu.",
-  "vega.err.notVega": "Įrenginys adresu {{ip}} nenaudoja „Vega OS“ arba atmeta ryšį. „Fire OS“ įrenginiams naudokite „Nuvio“, skirtą „Android TV“."
+  "vega.err.notVega": "Įrenginys adresu {{ip}} nenaudoja „Vega OS“ arba atmeta ryšį. „Fire OS“ įrenginiams naudokite „Nuvio“, skirtą „Android TV“.",
+  "os.vidaa": "VIDAA",
+  "os.vidaaDesc": "Hisense VIDAA TVs",
+  "platform.vidaa": "VIDAA",
+  "notice.vidaa": "Press Install to open the guided VIDAA step. The Installer verifies the package, shows one TV Browser address and a TV page button; no root, DNS or router change is needed."
 }

@@ -8,6 +8,10 @@ const usage = `Nuvio TV Installer CLI
 Usage:
   nuvio-tv-installer <samsung|lg|vega> <install|update|launch|uninstall> --ip <TV IP> [options]
   nuvio-tv-installer <samsung|lg|vega> releases
+  nuvio-tv-installer vidaa-local <install|update|verify> --file <trusted runtime directory>
+  nuvio-tv-installer vidaa-local <launch|status|logs|rollback|uninstall>
+
+VIDAA local actions run on the current Node host only. Launch runs in the foreground until Ctrl+C.
 
 Options:
   --ip <address>             TV IP address (required for install/update/launch/uninstall)
@@ -90,6 +94,14 @@ async function main(argv) {
   }
 
   const [platform, action] = positionals;
+  if (platform === "vidaa-local") {
+    if (values.ip || values.release || positionals.length !== 2) fail("VIDAA local actions accept no remote target.");
+    const print = data => process.stdout.write((values.json ? JSON.stringify(data) : Object.entries(data).map(([k,v])=>k+"="+v).join(" "))+"\n");
+    const result = await require("./vidaa-local").run(action,{file:values.file && path.resolve(values.file),log:url=>print({url})});
+    if (action === "logs") result.events.forEach(print);
+    else print(result);
+    return 0;
+  }
   if (!["samsung", "lg", "vega"].includes(platform)) fail(`Unknown platform "${platform}".`);
   if (!["install", "update", "launch", "uninstall", "releases"].includes(action)) fail(`Unknown action "${action}".`);
 

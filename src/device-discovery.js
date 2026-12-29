@@ -1,10 +1,10 @@
-// Finds Samsung Tizen and LG webOS TVs on the local network over SSDP, then verifies every
-// candidate before it reaches the picker, so unrelated UPnP devices (routers, printers, NAS)
-// are never listed. Only the desktop build uses this module: Android has its own SSDP port and
-// iOS cannot send multicast without Apple's restricted entitlement, so it scans TCP ports.
+// Finds Samsung Tizen and LG webOS TVs over SSDP, Amazon Vega OS on port 5555 and VIDAA TVs
+// with the UDP 36671 discovery reply plus a TCP 36669 probe, verifying candidates before they
+// reach the picker. Android and iOS use their own native discovery with the same ports.
 
 const dgram = require("node:dgram");
 const net = require("node:net");
+const os = require("node:os");
 
 const SSDP_ADDRESS = "239.255.255.250";
 const SSDP_PORT = 1900;
@@ -178,8 +178,120 @@ function tcpOpen(ip, port, timeoutMs = 800) {
   });
 }
 
+
+const VIDAA_DISCOVERY_PORT = 36671;
+const VIDAA_MQTT_PORT = 36669;
+const VIDAA_DISCOVERY_MESSAGES = [
+  JSON.stringify({ request: "discover" }),
+  JSON.stringify({ request: "discover", device: "phone", version: "1.0" }),
+  "HiSmart:discover"
+];
+
+function parseVidaaUdpMessage(text, ip) {
+  if (!net.isIPv4(ip) || ip.startsWith("127.")) return null;
+  let value;
+  try {
+    value = JSON.parse(String(text || ""));
+  } catch {
+    return null;
+  }
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const name = String(value.devicename || value.name || value.device_name || "").trim();
+  const model = String(value.model || value.model_name || "").trim();
+  const mac = String(value.mac || value.macaddress || "").trim();
+  if (!name && !model) return null;
+  return { brand: "vidaa", name: name || "VIDAA TV", model, mac, ip, devMode: true };
+}
+
+function vidaaUdpSearch(timeoutMs = 1800) {
+  return new Promise((resolve) => {
+    const socket = dgram.createSocket({ type: "udp4", reuseAddr: true });
+    const found = new Map();
+    let done = false;
+    let interval = null;
+    let timer = null;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      if (interval) clearInterval(interval);
+      if (timer) clearTimeout(timer);
+      try { socket.close(); } catch {}
+      resolve([...found.values()]);
+    };
+    socket.on("message", (message, rinfo) => {
+      const device = parseVidaaUdpMessage(message.toString("utf8"), rinfo?.address);
+      if (device) found.set(device.ip, device);
+    });
+    const send = () => {
+      if (done) return;
+      for (const text of VIDAA_DISCOVERY_MESSAGES) {
+        try {
+          socket.send(Buffer.from(text), VIDAA_DISCOVERY_PORT, "255.255.255.255", () => {});
+        } catch {}
+      }
+    };
+    const ready = () => {
+      try { socket.setBroadcast(true); } catch {}
+      socket.on("error", finish);
+      send();
+      interval = setInterval(send, 600);
+      timer = setTimeout(finish, timeoutMs);
+    };
+    const bind = (port) => {
+      const onError = (error) => {
+        if (port === VIDAA_DISCOVERY_PORT && (error.code === "EADDRINUSE" || error.code === "EACCES")) {
+          try {
+            socket.removeListener("error", onError);
+            socket.bind(0, "0.0.0.0", ready);
+            return;
+          } catch {}
+        }
+        finish();
+      };
+      socket.once("error", onError);
+      try { socket.bind(port, "0.0.0.0", () => {
+        socket.removeListener("error", onError);
+        ready();
+      }); } catch { finish(); }
+    };
+    bind(VIDAA_DISCOVERY_PORT);
+  });
+}
+
+async function findVidaa(addresses = null, timeoutMs = 1200) {
+  const own = new Set(addresses || Object.values(os.networkInterfaces()).flat()
+    .filter((entry) => entry && entry.family === "IPv4" && !entry.internal)
+    .map((entry) => entry.address));
+  const subnets = new Set([...own].map((address) => address.split(".").slice(0, 3).join(".")));
+  const found = await Promise.all([...subnets].flatMap((subnet) => Array.from({ length: 254 }, async (_, index) => {
+    const ip = `${subnet}.${index + 1}`;
+    if (own.has(ip)) return null;
+    return await tcpOpen(ip, VIDAA_MQTT_PORT, timeoutMs)
+      ? { brand: "vidaa", name: "VIDAA TV", model: "", ip, devMode: true }
+      : null;
+  })));
+  return found.filter(Boolean);
+}
+
+async function discoverVidaa({ timeoutMs = 2500 } = {}) {
+  const [udp, tcp] = await Promise.all([
+    vidaaUdpSearch(Math.min(timeoutMs, 2000)).catch(() => []),
+    findVidaa(null, Math.min(timeoutMs, 900)).catch(() => [])
+  ]);
+  const merged = new Map();
+  for (const device of [...tcp, ...udp]) {
+    const existing = merged.get(device.ip);
+    if (!existing) merged.set(device.ip, device);
+    else merged.set(device.ip, { ...existing, ...device, name: device.name || existing.name, model: device.model || existing.model });
+  }
+  return [...merged.values()];
+}
+
 async function discoverDevices({ timeoutMs = 3500 } = {}) {
-  const responses = await ssdpSearch(timeoutMs);
+  const [responses, vidaa] = await Promise.all([
+    ssdpSearch(timeoutMs),
+    discoverVidaa({ timeoutMs: Math.min(timeoutMs, 2500) })
+  ]);
   const candidates = new Map();
   for (const entry of responses) {
     const entries = candidates.get(entry.ip) || [];
@@ -193,8 +305,13 @@ async function discoverDevices({ timeoutMs = 3500 } = {}) {
     if (lg) return lg;
     return require("./vega").discover(ip);
   }));
-  return sortDevices(devices.filter(Boolean));
+  const merged = devices.filter(Boolean);
+  for (const device of vidaa) {
+    if (!merged.some((item) => item.ip === device.ip)) merged.push(device);
+  }
+  return sortDevices(merged);
 }
+
 
 // Fire TV devices ready for an install. Scans port 5555 because Vega OS may not answer SSDP.
 // shortcut: only the /24 of each local address is scanned; wider subnets need a manual IP.
@@ -211,6 +328,10 @@ async function findVega(addresses) {
 
 module.exports = {
   findVega,
+  findVidaa,
+  discoverVidaa,
+  vidaaUdpSearch,
+  parseVidaaUdpMessage,
   buildSearchMessage,
   parseSsdpMessage,
   parseDescription,

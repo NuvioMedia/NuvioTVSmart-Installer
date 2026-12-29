@@ -1,0 +1,314 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const fsp = require("node:fs/promises");
+const os = require("node:os");
+const path = require("node:path");
+const crypto = require("node:crypto");
+const JSZip = require("jszip");
+const { createSession, verifyPackageZip } = require("../src/vidaa-install");
+
+const sha256 = (data) => crypto.createHash("sha256").update(data).digest("hex");
+const REQUIRED = {
+  "service.cjs": "service",
+  "engine.cjs": "engine",
+  "engine-worker.cjs": "worker",
+  "usenet-worker.cjs": "usenet-worker",
+  "usenet-provider-tune.cjs": "tune",
+  "web/index.html": "<!doctype html><html><head></head><body>Nuvio</body></html>",
+  "web/nuvio.env.js": "window.__NUVIO_ENV__ = {};",
+  "web/app.bundle.js": "console.log('nuvio')",
+  "web/assets/images/tizenIcon.png": "png"
+};
+
+async function makeZip(file, version, extra = {}) {
+  const files = { ...REQUIRED, ...extra };
+  const hashes = {};
+  const zip = new JSZip();
+  for (const [name, content] of Object.entries(files)) {
+    if (name === "web/preview.js") continue;
+    const data = Buffer.from(content);
+    hashes[name] = sha256(data);
+    zip.file(name, data);
+  }
+  if (extra["web/preview.js"]) {
+    zip.file("web/preview.js", Buffer.from(extra["web/preview.js"]));
+  }
+  const manifest = {
+    application: "com.nuvio.tv",
+    platform: "vidaa",
+    format: 1,
+    version,
+    entry: "service.cjs",
+    files: hashes
+  };
+  zip.file("vidaa.json", JSON.stringify(manifest, null, 2));
+  await fsp.writeFile(file, await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" }));
+  return file;
+}
+
+async function makeTv(t, tag) {
+  const dir = await fsp.mkdtemp(path.join(os.tmpdir(), "vidaa-tv-" + tag + "-"));
+  t.after(() => fsp.rm(dir, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(dir, "APPS", "pkgs"), { recursive: true });
+  fs.mkdirSync(path.join(dir, "APPS", "websdk"), { recursive: true });
+  const serviceinfo = {
+    format: 1,
+    other: { type: "ExtJSService", subType: "normal", main: "/APPS/pkgs/other.js" },
+    autoStart: ["other"]
+  };
+  const appinfo = {
+    AppInfo: [{ Id: "other-app", AppName: "Other", Title: "Other", URL: "http://127.0.0.1:1/" }]
+  };
+  fs.writeFileSync(
+    path.join(dir, "APPS", "pkgs", "serviceinfo.json"),
+    JSON.stringify(serviceinfo, null, 2)
+  );
+  fs.writeFileSync(
+    path.join(dir, "APPS", "websdk", "Appinfo.json"),
+    JSON.stringify(appinfo, null, 2)
+  );
+  return dir;
+}
+
+test("VIDAA installer package verifier accepts the runtime and rejects previews and corruption", async (t) => {
+  const dir = await fsp.mkdtemp(path.join(os.tmpdir(), "vidaa-pkg-"));
+  t.after(() => fsp.rm(dir, { recursive: true, force: true }));
+  const good = await makeZip(path.join(dir, "good.zip"), "1.8.3");
+  const verified = await verifyPackageZip(good);
+  assert.equal(verified.version, "1.8.3");
+  assert.equal(verified.sha256, sha256(await fsp.readFile(good)));
+  const preview = await makeZip(path.join(dir, "preview.zip"), "1.8.3", {
+    "web/preview.js": "preview"
+  });
+  await assert.rejects(verifyPackageZip(preview), /preview/i);
+  const bad = path.join(dir, "bad.zip");
+  await fsp.writeFile(bad, "not a zip");
+  await assert.rejects(verifyPackageZip(bad), /Invalid package archive/);
+});
+
+test("VIDAA LAN session serves a token URL, package and live state; wrong token is refused", async (t) => {
+  const dir = await fsp.mkdtemp(path.join(os.tmpdir(), "vidaa-session-"));
+  t.after(() => fsp.rm(dir, { recursive: true, force: true }));
+  const zip = await makeZip(path.join(dir, "pkg.zip"), "1.8.3");
+  const logs = [];
+  const session = createSession({
+    ip: "127.0.0.1",
+    packagePath: zip,
+    emit: (type, text) => logs.push({ type, text })
+  });
+  const started = await session.start();
+  t.after(() => session.stop());
+  assert.match(started.url, /^http:\/\/127\.0\.0\.1:\d+\/n\/[a-f0-9]{6}\/$/);
+  const base = started.url;
+  const config = await (await fetch(base + "api/config")).json();
+  assert.equal(config.action, "install");
+  assert.equal(config.version, "1.8.3");
+  assert.equal(config.packageSha256, sha256(await fsp.readFile(zip)));
+  assert.match(await (await fetch(base)).text(), /Nuvio TV/);
+  assert.match(await (await fetch(base + "tv.js")).text(), /module\.exports/);
+  assert.equal(
+    (await fetch(base.replace(/[a-f0-9]{6}/, "000000") + "api/config")).status,
+    404
+  );
+  const pkg = Buffer.from(await (await fetch(base + "package.zip")).arrayBuffer());
+  assert.deepEqual(pkg, await fsp.readFile(zip));
+  const event = await fetch(base + "api/event", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ stage: "downloading", message: "Download 50%", percent: 50 })
+  });
+  assert.equal(event.status, 200);
+  let state = await (await fetch(base + "api/state")).json();
+  assert.equal(state.phase, "working");
+  assert.equal(state.percent, 50);
+  assert.equal(state.message, "Download 50%");
+  assert.ok(logs.some((line) => line.text.includes("50%")));
+  await fetch(base + "api/event", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ stage: "done", done: true, version: "1.8.3", message: "Fatto", needsRestart: true })
+  });
+  state = await (await fetch(base + "api/state")).json();
+  assert.equal(state.phase, "done");
+  assert.equal(state.done, true);
+  assert.equal(state.needsRestart, true);
+});
+
+test("TV module installs, updates, preserves unrelated registries and removes cleanly", async (t) => {
+  process.env.NUVIO_VIDAA_TEST = "1";
+  t.after(() => delete process.env.NUVIO_VIDAA_TEST);
+  const dir = await fsp.mkdtemp(path.join(os.tmpdir(), "vidaa-module-"));
+  t.after(() => fsp.rm(dir, { recursive: true, force: true }));
+  const tv = await makeTv(t, "install");
+  const zip1 = await makeZip(path.join(dir, "1.8.3.zip"), "1.8.3");
+  const zip2 = await makeZip(path.join(dir, "1.8.4.zip"), "1.8.4");
+  const tvModule = require("../src/vidaa-install/tv.js");
+
+  const session1 = createSession({ ip: "127.0.0.1", packagePath: zip1 });
+  const start1 = await session1.start();
+  const result1 = await tvModule({ base: start1.url, testRoot: tv });
+  session1.stop();
+  assert.equal(result1.ok, true, result1.error);
+  assert.equal(result1.version, "1.8.3");
+  const root = path.join(tv, "APPS", "nuvio-app");
+  assert.equal(fs.lstatSync(path.join(root, "current")).isSymbolicLink(), true);
+  assert.ok(fs.existsSync(path.join(root, "current", "web", "index.html")));
+  assert.equal(fs.readFileSync(path.join(root, "current", "service.cjs"), "utf8"), "service");
+  const active1 = JSON.parse(fs.readFileSync(path.join(root, "active.json"), "utf8"));
+  assert.equal(active1.version, "1.8.3");
+  let serviceinfo = JSON.parse(fs.readFileSync(path.join(tv, "APPS", "pkgs", "serviceinfo.json"), "utf8"));
+  assert.deepEqual(serviceinfo.other, { type: "ExtJSService", subType: "normal", main: "/APPS/pkgs/other.js" });
+  assert.deepEqual(serviceinfo["nuvio-tv"], {
+    type: "ExtJSService",
+    subType: "normal",
+    main: "/APPS/nuvio-app/current/service.cjs"
+  });
+  assert.deepEqual(serviceinfo.autoStart, ["other", "nuvio-tv"]);
+  let appinfo = JSON.parse(fs.readFileSync(path.join(tv, "APPS", "websdk", "Appinfo.json"), "utf8"));
+  assert.equal(appinfo.AppInfo.length, 2);
+  assert.deepEqual(appinfo.AppInfo[0], {
+    Id: "other-app",
+    AppName: "Other",
+    Title: "Other",
+    URL: "http://127.0.0.1:1/"
+  });
+  const tile = appinfo.AppInfo[1];
+  assert.equal(tile.Id, "nuvio-tv");
+  assert.equal(tile.AppName, "Nuvio");
+  assert.equal(tile.Title, "Nuvio");
+  assert.equal(tile.URL, "http://127.0.0.1:8810/");
+  assert.equal(tile.IconURL, "http://127.0.0.1:8810/assets/images/tizenIcon.png");
+  assert.ok(fs.readdirSync(path.join(root, "backups")).length >= 2);
+
+  const session2 = createSession({ ip: "127.0.0.1", packagePath: zip2 });
+  const start2 = await session2.start();
+  const result2 = await tvModule({ base: start2.url, testRoot: tv });
+  session2.stop();
+  assert.equal(result2.ok, true, result2.error);
+  assert.equal(result2.version, "1.8.4");
+  const active2 = JSON.parse(fs.readFileSync(path.join(root, "active.json"), "utf8"));
+  assert.equal(active2.version, "1.8.4");
+  assert.equal(active2.previous, active1.id);
+  assert.ok(fs.existsSync(path.join(root, "versions", active1.id, "service.cjs")));
+  serviceinfo = JSON.parse(fs.readFileSync(path.join(tv, "APPS", "pkgs", "serviceinfo.json"), "utf8"));
+  assert.deepEqual(serviceinfo.autoStart, ["other", "nuvio-tv"]);
+  appinfo = JSON.parse(fs.readFileSync(path.join(tv, "APPS", "websdk", "Appinfo.json"), "utf8"));
+  assert.equal(appinfo.AppInfo.length, 2);
+
+  const session3 = createSession({ ip: "127.0.0.1", action: "uninstall" });
+  const start3 = await session3.start();
+  const result3 = await tvModule({ base: start3.url, testRoot: tv });
+  session3.stop();
+  assert.equal(result3.ok, true, result3.error);
+  assert.equal(fs.existsSync(root), false);
+  serviceinfo = JSON.parse(fs.readFileSync(path.join(tv, "APPS", "pkgs", "serviceinfo.json"), "utf8"));
+  assert.equal(serviceinfo["nuvio-tv"], undefined);
+  assert.deepEqual(serviceinfo.other, { type: "ExtJSService", subType: "normal", main: "/APPS/pkgs/other.js" });
+  assert.deepEqual(serviceinfo.autoStart, ["other"]);
+  appinfo = JSON.parse(fs.readFileSync(path.join(tv, "APPS", "websdk", "Appinfo.json"), "utf8"));
+  assert.deepEqual(appinfo.AppInfo, [
+    { Id: "other-app", AppName: "Other", Title: "Other", URL: "http://127.0.0.1:1/" }
+  ]);
+});
+
+test("TV module rolls back current and registries when a registry write fails", async (t) => {
+  process.env.NUVIO_VIDAA_TEST = "1";
+  t.after(() => delete process.env.NUVIO_VIDAA_TEST);
+  const dir = await fsp.mkdtemp(path.join(os.tmpdir(), "vidaa-rollback-"));
+  t.after(() => fsp.rm(dir, { recursive: true, force: true }));
+  const tv = await makeTv(t, "rollback");
+  const zip1 = await makeZip(path.join(dir, "1.8.3.zip"), "1.8.3");
+  const zip2 = await makeZip(path.join(dir, "1.8.4.zip"), "1.8.4");
+  const tvModule = require("../src/vidaa-install/tv.js");
+  const s1 = createSession({ ip: "127.0.0.1", packagePath: zip1 });
+  const u1 = await s1.start();
+  assert.equal((await tvModule({ base: u1.url, testRoot: tv })).ok, true);
+  s1.stop();
+  const root = path.join(tv, "APPS", "nuvio-app");
+  const activeBefore = fs.readFileSync(path.join(root, "active.json"), "utf8");
+  const linkBefore = fs.readlinkSync(path.join(root, "current"));
+  const serviceBefore = fs.readFileSync(path.join(tv, "APPS", "pkgs", "serviceinfo.json"), "utf8");
+  const appBefore = fs.readFileSync(path.join(tv, "APPS", "websdk", "Appinfo.json"), "utf8");
+  const websdk = path.join(tv, "APPS", "websdk");
+  fs.chmodSync(websdk, 0o555);
+  let result;
+  const s2 = createSession({ ip: "127.0.0.1", packagePath: zip2 });
+  const u2 = await s2.start();
+  try {
+    result = await tvModule({ base: u2.url, testRoot: tv });
+  } finally {
+    s2.stop();
+    fs.chmodSync(websdk, 0o755);
+  }
+  assert.equal(result.ok, false);
+  assert.equal(fs.readFileSync(path.join(root, "active.json"), "utf8"), activeBefore);
+  assert.equal(fs.readlinkSync(path.join(root, "current")), linkBefore);
+  assert.equal(fs.readFileSync(path.join(tv, "APPS", "pkgs", "serviceinfo.json"), "utf8"), serviceBefore);
+  assert.equal(fs.readFileSync(path.join(tv, "APPS", "websdk", "Appinfo.json"), "utf8"), appBefore);
+  assert.equal(
+    fs.readdirSync(root).some((name) => name.startsWith(".staging-") || name.startsWith(".incoming-")),
+    false
+  );
+});
+
+test("TV module reports errors without changing the installed version", async (t) => {
+  process.env.NUVIO_VIDAA_TEST = "1";
+  t.after(() => delete process.env.NUVIO_VIDAA_TEST);
+  const dir = await fsp.mkdtemp(path.join(os.tmpdir(), "vidaa-fail-"));
+  t.after(() => fsp.rm(dir, { recursive: true, force: true }));
+  const tv = await makeTv(t, "fail");
+  const zip1 = await makeZip(path.join(dir, "1.8.3.zip"), "1.8.3");
+  const zip2 = await makeZip(path.join(dir, "1.8.4.zip"), "1.8.4");
+  const tvModule = require("../src/vidaa-install/tv.js");
+  const session = createSession({ ip: "127.0.0.1", packagePath: zip1 });
+  const started = await session.start();
+  assert.equal((await tvModule({ base: started.url, testRoot: tv })).ok, true);
+  session.stop();
+  const root = path.join(tv, "APPS", "nuvio-app");
+  const activeBefore = fs.readFileSync(path.join(root, "active.json"), "utf8");
+  const linkBefore = fs.readlinkSync(path.join(root, "current"));
+  const servicesBefore = fs.readFileSync(path.join(tv, "APPS", "pkgs", "serviceinfo.json"), "utf8");
+  const appsBefore = fs.readFileSync(path.join(tv, "APPS", "websdk", "Appinfo.json"), "utf8");
+
+  const http = require("node:http");
+  const zipBytes = await fsp.readFile(zip2);
+  const server = http.createServer((req, res) => {
+    if (req.url === "/n/x/api/config") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      return res.end(
+        JSON.stringify({
+          action: "install",
+          version: "1.8.4",
+          packageSha256: "0".repeat(64),
+          packageSize: zipBytes.length
+        })
+      );
+    }
+    if (req.url === "/n/x/package.zip") {
+      res.writeHead(200, { "Content-Type": "application/zip" });
+      return res.end(zipBytes);
+    }
+    if (req.url === "/n/x/api/event") {
+      req.resume();
+      res.writeHead(200);
+      return res.end("{}");
+    }
+    res.writeHead(404).end();
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => server.close());
+  const bad = await tvModule({
+    base: "http://127.0.0.1:" + server.address().port + "/n/x/",
+    testRoot: tv
+  });
+  assert.equal(bad.ok, false);
+  assert.match(bad.error, /hash/i);
+  assert.equal(fs.readFileSync(path.join(root, "active.json"), "utf8"), activeBefore);
+  assert.equal(fs.readlinkSync(path.join(root, "current")), linkBefore);
+  assert.equal(fs.readFileSync(path.join(tv, "APPS", "pkgs", "serviceinfo.json"), "utf8"), servicesBefore);
+  assert.equal(fs.readFileSync(path.join(tv, "APPS", "websdk", "Appinfo.json"), "utf8"), appsBefore);
+  const serviceinfo = JSON.parse(fs.readFileSync(path.join(tv, "APPS", "pkgs", "serviceinfo.json"), "utf8"));
+  assert.equal(serviceinfo["nuvio-tv"].main, "/APPS/nuvio-app/current/service.cjs");
+  assert.deepEqual(serviceinfo.autoStart, ["other", "nuvio-tv"]);
+});

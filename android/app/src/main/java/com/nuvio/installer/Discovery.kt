@@ -7,6 +7,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
@@ -24,6 +25,13 @@ object Discovery {
     private const val SSDP_PORT = 1900
     private const val SAMSUNG_PORT = 8001
     private const val LG_DEV_MODE_PORT = 9922
+    private const val VIDAA_DISCOVERY_PORT = 36671
+    private const val VIDAA_MQTT_PORT = 36669
+    private val VIDA_DISCOVERY_MESSAGES = listOf(
+        "{\"request\":\"discover\"}",
+        "{\"request\":\"discover\",\"device\":\"phone\",\"version\":\"1.0\"}",
+        "HiSmart:discover"
+    )
     private val SEARCH_TARGETS = listOf(
         "urn:samsung.com:device:RemoteControlReceiver:1",
         "urn:lge-com:service:webos-second-screen:1",
@@ -34,12 +42,120 @@ object Discovery {
     private class Entry(val ip: String, val location: String, val st: String, val usn: String)
 
     suspend fun discover(context: Context, timeoutMs: Long = 3500): List<Map<String, Any?>> = withContext(Dispatchers.IO) {
-        val responses = ssdpSearch(context.applicationContext, timeoutMs)
         coroutineScope {
-            responses.map { (ip, entries) -> async { samsung(ip) ?: lg(entries) ?: vega(ip) } }.awaitAll()
-        }.filterNotNull().sortedWith(
-            compareBy<Map<String, Any?>> { if (it["brand"] == "samsung") 0 else 1 }.thenBy { ipValue(it["ip"].str()) }
-        )
+            val responsesDeferred = async { ssdpSearch(context.applicationContext, timeoutMs) }
+            val vidaaDeferred = async { discoverVidaa(context.applicationContext, minOf(timeoutMs, 2500L)) }
+            val responses = responsesDeferred.await()
+            val devices = responses.map { (ip, entries) -> async { samsung(ip) ?: lg(entries) ?: vega(ip) } }
+                .awaitAll().filterNotNull().toMutableList()
+            for (device in vidaaDeferred.await()) {
+                if (devices.none { it["ip"] == device["ip"] }) devices.add(device)
+            }
+            devices.sortedWith(
+                compareBy<Map<String, Any?>> { if (it["brand"] == "samsung") 0 else 1 }.thenBy { ipValue(it["ip"].str()) }
+            )
+        }
+    }
+
+    private suspend fun discoverVidaa(context: Context, timeoutMs: Long): List<Map<String, Any?>> = coroutineScope {
+        val udp = async(Dispatchers.IO) { vidaaUdp(context, minOf(timeoutMs, 1800L)) }
+        val tcp = async(Dispatchers.IO) { findVidaaDevices(minOf(timeoutMs, 900L)) }
+        val merged = linkedMapOf<String, Map<String, Any?>>()
+        for (device in tcp.await()) merged[device["ip"].str()] = device
+        for (device in udp.await()) {
+            val ip = device["ip"].str()
+            val previous = merged[ip]
+            merged[ip] = if (previous == null) device else previous + device + mapOf(
+                "name" to device["name"].str().ifEmpty { previous["name"].str() }
+            )
+        }
+        merged.values.toList()
+    }
+
+    private fun vidaaUdp(context: Context, timeoutMs: Long): List<Map<String, Any?>> {
+        val wifi = context.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+        val lock = wifi?.createMulticastLock("nuvio-vidaa-discovery")?.apply {
+            setReferenceCounted(false)
+            acquire()
+        }
+        val found = linkedMapOf<String, Map<String, Any?>>()
+        try {
+            DatagramSocket(null).use { socket ->
+                socket.reuseAddress = true
+                socket.broadcast = true
+                socket.soTimeout = 250
+                socket.bind(InetSocketAddress(0))
+                val address = InetAddress.getByName("255.255.255.255")
+                val deadline = System.currentTimeMillis() + timeoutMs
+                var lastSend = 0L
+                val buffer = ByteArray(8192)
+                while (System.currentTimeMillis() < deadline) {
+                    if (System.currentTimeMillis() - lastSend >= 600L) {
+                        lastSend = System.currentTimeMillis()
+                        for (text in VIDA_DISCOVERY_MESSAGES) {
+                            try {
+                                val data = text.toByteArray()
+                                socket.send(DatagramPacket(data, data.size, address, VIDAA_DISCOVERY_PORT))
+                            } catch (_: Exception) {}
+                        }
+                    }
+                    val packet = DatagramPacket(buffer, buffer.size)
+                    try {
+                        socket.receive(packet)
+                    } catch (_: SocketTimeoutException) {
+                        continue
+                    }
+                    val ip = packet.address?.hostAddress.orEmpty()
+                    if (ip.isEmpty() || ip.startsWith("127.")) continue
+                    val json = try {
+                        JSONObject(String(packet.data, 0, packet.length))
+                    } catch (_: Exception) {
+                        continue
+                    }
+                    val name = listOf("devicename", "name", "device_name").firstNotNullOfOrNull { key ->
+                        json.optString(key).takeIf { it.isNotBlank() }
+                    } ?: ""
+                    val model = listOf("model", "model_name").firstNotNullOfOrNull { key ->
+                        json.optString(key).takeIf { it.isNotBlank() }
+                    } ?: ""
+                    if (name.isEmpty() && model.isEmpty()) continue
+                    found[ip] = mapOf(
+                        "brand" to "vidaa",
+                        "name" to name.ifEmpty { "VIDAA TV" },
+                        "model" to model,
+                        "mac" to listOf("mac", "macaddress").firstNotNullOfOrNull { key ->
+                            json.optString(key).takeIf { it.isNotBlank() }
+                        }.orEmpty(),
+                        "ip" to ip,
+                        "devMode" to true
+                    )
+                }
+            }
+        } catch (_: Exception) {
+        } finally {
+            try { lock?.release() } catch (_: Exception) {}
+        }
+        return found.values.toList()
+    }
+
+    private suspend fun findVidaaDevices(timeoutMs: Long): List<Map<String, Any?>> {
+        val own = localIPv4Addresses()
+        val candidates = own.map { it.substringBeforeLast('.') }.distinct()
+            .flatMap { subnet -> (1..254).map { "$subnet.$it" } }.filter { it !in own }
+        return coroutineScope {
+            candidates.map { ip ->
+                async(Dispatchers.IO) {
+                    if (!tcpOpen(ip, VIDAA_MQTT_PORT, timeoutMs.toInt())) null
+                    else mapOf(
+                        "brand" to "vidaa",
+                        "name" to "VIDAA TV",
+                        "model" to "",
+                        "ip" to ip,
+                        "devMode" to true
+                    )
+                }
+            }.awaitAll().filterNotNull()
+        }
     }
 
     private suspend fun vega(ip: String): Map<String, Any?>? =

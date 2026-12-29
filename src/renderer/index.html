@@ -56,8 +56,14 @@
           <h3 data-i18n="os.vega">Vega OS</h3>
           <p data-i18n="os.vegaDesc">Fire TV Stick with Vega OS</p>
         </div>
+        <div class="select-card" data-os="vidaa">
+          <div class="logo-wrapper"><img src="../../logo/vidaa.svg" alt="VIDAA" /></div>
+          <h3 data-i18n="os.vidaa">VIDAA</h3>
+          <p data-i18n="os.vidaaDesc">Hisense VIDAA TVs</p>
+        </div>
       </div>
       
+      <button id="vidaa-open" type="button" class="secondary">VIDAA Lab</button>
       <div class="bottom-link" id="btn-multi-os" data-i18n="os.multi">
         I want to use more than one OS
       </div>
@@ -117,6 +123,7 @@
                 <option value="samsung" data-i18n="os.samsung">Samsung Tizen</option>
                 <option value="lg" data-i18n="os.lg">LG webOS</option>
                 <option value="vega" data-i18n="os.vega">Vega OS</option>
+                <option value="vidaa" data-i18n="os.vidaa">VIDAA</option>
               </select>
             </div>
             <div class="form-group hidden" id="release-fields">
@@ -257,9 +264,36 @@
     
   </div>
 
+  <dialog id="vidaa-dialog">
+    <h2>VIDAA Lab</h2>
+    <p id="vidaa-help"></p>
+    <select id="vidaa-ip" aria-label="LAN IP"></select>
+    <button id="vidaa-start" type="button"></button>
+    <output id="vidaa-status" aria-live="polite"></output>
+    <div id="vidaa-remote" hidden>
+      <button type="button" data-key="6" aria-label="Back">↶</button>
+      <button type="button" data-key="1" aria-label="Up">▲</button>
+      <button type="button" data-key="7" aria-label="Play / Pause">⏯</button>
+      <button type="button" data-key="2" aria-label="Left">◀</button>
+      <button type="button" data-key="5">OK</button>
+      <button type="button" data-key="3" aria-label="Right">▶</button>
+      <button type="button" data-key="8" aria-label="Rewind">⏪</button>
+      <button type="button" data-key="4" aria-label="Down">▼</button>
+      <button type="button" data-key="9" aria-label="Fast forward">⏩</button>
+    </div>
+    <pre id="vidaa-log" role="log" aria-label="VIDAA Lab"></pre>
+    <div id="vidaa-actions">
+      <button id="vidaa-copy" type="button" class="secondary" data-i18n="btn.copyLogShort">Copy log</button>
+      <button id="vidaa-save" type="button" class="secondary"></button>
+    </div>
+    <output id="vidaa-notice" aria-live="polite"></output>
+    <button id="vidaa-close" type="button" class="secondary"></button>
+  </dialog>
   <script src="i18n-data.js"></script>
   <script src="i18n.js"></script>
   <script src="vega-setup.js"></script>
+  <script src="vidaa-install.js"></script>
   <script src="renderer.js"></script>
+  <script src="vidaa-lab.js"></script>
 </body>
 </html>

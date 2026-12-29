@@ -184,5 +184,9 @@
   "vega.err.enable": "Amazon tidak dapat mengaktifkan mode pengembang ({{detail}}). Setiap akun pengembang dibatasi 20 perangkat.",
   "vega.err.ip": "Masukkan alamat IP yang valid, seperti 192.168.1.50.",
   "vega.err.closed": "Tidak ada Fire TV yang merespons di {{ip}}. Periksa alamatnya dan pastikan Connection Mode diatur ke TCP/IP pada port 5555.",
-  "vega.err.notVega": "Perangkat di {{ip}} tidak menggunakan Vega OS atau menolak koneksi. Untuk Fire OS, gunakan Nuvio untuk Android TV."
+  "vega.err.notVega": "Perangkat di {{ip}} tidak menggunakan Vega OS atau menolak koneksi. Untuk Fire OS, gunakan Nuvio untuk Android TV.",
+  "os.vidaa": "VIDAA",
+  "os.vidaaDesc": "Hisense VIDAA TVs",
+  "platform.vidaa": "VIDAA",
+  "notice.vidaa": "Press Install to open the guided VIDAA step. The Installer verifies the package, shows one TV Browser address and a TV page button; no root, DNS or router change is needed."
 }

@@ -27,6 +27,7 @@ struct InstallerConfig: Decodable {
     let webos: Platform
     let vega: Platform
     let tizen: Platform
+    let vidaa: Platform
 }
 
 enum Paths {
@@ -219,7 +220,7 @@ enum Releases {
     }
 
     static func platformConfig(_ config: InstallerConfig, _ platform: String) -> InstallerConfig.Platform? {
-        switch platform { case "webos": return config.webos; case "tizen": return config.tizen; case "vega": return config.vega; default: return nil }
+        switch platform { case "webos": return config.webos; case "tizen": return config.tizen; case "vega": return config.vega; case "vidaa": return config.vidaa; default: return nil }
     }
 
     static func recent(_ config: InstallerConfig, platform: String, limit: Int = 3) async throws -> [[String: Any]] {
@@ -260,7 +261,7 @@ enum Releases {
         let target = Paths.userData.appendingPathComponent("packages").appendingPathComponent(cacheKey)
             .appendingPathComponent(asset["name"] as? String ?? "package")
         func verified() throws -> Bool {
-            if platform != "vega" && platform != "webos" { return true }
+            if platform != "vega" && platform != "webos" && platform != "vidaa" { return true }
             let digest = sha256Hex(try Data(contentsOf: target))
             return asset["digest"] as? String == "sha256:" + digest
         }

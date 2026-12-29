@@ -918,3 +918,50 @@ input.vega-code { text-transform: uppercase; font-size: 26px !important; }
 .vega-choices:empty { display: none; }
 .vega-help { border-top: 1px solid var(--border); padding-top: 14px; }
 .vega-help p { margin-bottom: 12px; }
+
+#vidaa-open { margin-top: 12px; padding: 8px 18px; width: auto; }
+#vidaa-dialog {
+  color: #f5f8ff; background: #161a23; border: 1px solid #474f60;
+  width: min(460px, 94vw); margin: auto; border-radius: 20px; padding: 24px;
+  max-height: 88vh; overflow-y: auto;
+}
+#vidaa-install-dialog {
+  color: #f5f8ff; background: #161a23; border: 1px solid #474f60;
+  width: min(620px, 94vw); margin: auto; border-radius: 20px; padding: 24px;
+  max-height: 92vh; overflow-y: auto;
+}
+#vidaa-install-dialog::backdrop { background: rgba(0,0,0,.72); }
+.vidaa-install-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.vidaa-install-head h2 { margin: 0; }
+.vidaa-install-head button { width: auto; margin: 0; padding: 8px 14px; }
+.vidaa-install-help { color: var(--text-secondary); line-height: 1.5; margin-bottom: 14px; font-size: 14px; }
+.vidaa-install-row { margin: 10px 0; }
+.vidaa-install-row label, .vidaa-install-url-label { display: block; font-size: 13px; color: var(--text-secondary); margin-bottom: 6px; }
+.vidaa-install-package { display: flex; gap: 8px; align-items: center; }
+.vidaa-install-package select { flex: 1; }
+.vidaa-install-package button { width: auto; white-space: nowrap; }
+#vidaa-install-file { display: block; margin-top: 6px; font-size: 12px; color: #a4ead8; overflow-wrap: anywhere; }
+.vidaa-install-tvs { min-height: 18px; margin: 4px 0 10px; font-size: 13px; line-height: 1.45; color: #a4ead8; overflow-wrap: anywhere; }
+#vidaa-install-dialog select { width: 100%; padding: 10px; margin: 0; }
+#vidaa-install-url-box { background: #0d1220; border: 1px solid #303b50; border-radius: 12px; padding: 14px; margin: 14px 0; text-align: center; }
+.vidaa-install-url { font: 600 22px/1.4 monospace; color: #8ff0dc; overflow-wrap: anywhere; margin: 6px 0 10px; user-select: text; }
+.vidaa-install-bar { height: 8px; background: #26344a; border-radius: 6px; overflow: hidden; margin: 12px 0; }
+.vidaa-install-bar i { display: block; height: 100%; width: 0%; background: #60e6cf; transition: width .3s; }
+.vidaa-install-status { min-height: 22px; color: #a4ead8; line-height: 1.5; margin: 8px 0; overflow-wrap: anywhere; }
+.vidaa-install-steps { color: #dbe4f0; line-height: 1.55; margin: 8px 0; font-size: 14px; }
+.vidaa-install-error { color: #ffb4b4; line-height: 1.5; margin: 8px 0; font-size: 14px; overflow-wrap: anywhere; }
+.vidaa-install-actions { display: flex; gap: 10px; margin-top: 14px; }
+.vidaa-install-actions button { flex: 1; width: auto; }
+
+#vidaa-dialog::backdrop { background: rgba(0,0,0,.72); }
+#vidaa-dialog p, #vidaa-status { display: block; line-height: 1.5; margin: 16px 0; }
+#vidaa-status { color: #a4ead8; overflow-wrap: anywhere; }
+#vidaa-dialog select, #vidaa-dialog button { width: 100%; padding: 10px; margin: 4px 0; }
+#vidaa-log { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 20vh; overflow: auto; font: 12px/1.6 monospace; background: #10131b; border-radius: 8px; padding: 10px; }
+#vidaa-log:empty { display: none; }
+#vidaa-actions { display: flex; gap: 8px; }
+#vidaa-notice { display: block; overflow-wrap: anywhere; }
+#vidaa-remote:not([hidden]) { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; max-width: 290px; margin: 8px auto; }
+#vidaa-remote button { margin: 0; border-radius: 12px; font-size: 17px; min-height: 42px; color: #eef5ff; background: #28364b; touch-action: manipulation; }
+#vidaa-remote button[data-key="5"] { background: #86ead2; color: #0c2123; }
+#vidaa-remote button:active { background: #42638c; }

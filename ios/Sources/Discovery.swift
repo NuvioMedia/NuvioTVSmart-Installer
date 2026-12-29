@@ -1,7 +1,7 @@
 import Foundation
 import Network
 
-/// Finds Samsung Tizen, LG webOS and Amazon Vega OS devices on the phone's network.
+/// Finds Samsung Tizen, LG webOS, Amazon Vega OS and VIDAA devices on the phone's network.
 ///
 /// iOS blocks SSDP multicast without Apple's restricted multicast entitlement, which a sideloaded
 /// build cannot carry, so this scans the phone's /24 over TCP instead: 8001 is the Samsung REST
@@ -11,6 +11,7 @@ enum Discovery {
     private static let samsungPort: UInt16 = 8001
     private static let lgDevModePort: UInt16 = 9922
     private static let lgRemotePort: UInt16 = 3001
+    private static let vidaaPort: UInt16 = 36669
     private static let batchSize = 48
     private static let probeTimeoutMs = 280
     private static let queue = DispatchQueue(label: "com.nuvio.installer.discovery", attributes: .concurrent)
@@ -20,7 +21,7 @@ enum Discovery {
         guard let subnet = localSubnet() else { return [] }
         let deadline = Date().addingTimeInterval(Double(timeoutMs) / 1000)
         var hits: [String: Set<UInt16>] = [:]
-        for port in [samsungPort, lgDevModePort, lgRemotePort, 5555] {
+        for port in [samsungPort, lgDevModePort, lgRemotePort, 5555, vidaaPort] {
             for ip in await scan(subnet, port: port, deadline: deadline) {
                 hits[ip, default: []].insert(port)
             }
@@ -41,6 +42,14 @@ enum Discovery {
                     "model": "",
                     "ip": ip,
                     "devMode": ports.contains(lgDevModePort)
+                ])
+            } else if ports.contains(vidaaPort) {
+                devices.append([
+                    "brand": "vidaa",
+                    "name": "VIDAA TV",
+                    "model": "",
+                    "ip": ip,
+                    "devMode": true
                 ])
             }
         }

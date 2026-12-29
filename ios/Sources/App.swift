@@ -24,6 +24,12 @@ final class InstallerViewController: UIViewController, WKScriptMessageHandlerWit
     private var webView: WKWebView!
     private let config: InstallerConfig
     private var pickerContinuation: CheckedContinuation<[URL]?, Never>?
+    private lazy var vidaaLab = VidaaLab(root: Bundle.main.bundleURL.appendingPathComponent("web/app/vidaa-probe")) { [weak self] code in
+        self?.emit("vidaa", code)
+    }
+    private lazy var vidaaInstall = VidaaInstall(root: Bundle.main.bundleURL.appendingPathComponent("web/app/vidaa-install")) { [weak self] type, text in
+        self?.emit(type, text)
+    }
     private var authServer: SamsungAuthServer?
     private weak var safari: SFSafariViewController?
 
@@ -148,6 +154,35 @@ final class InstallerViewController: UIViewController, WKScriptMessageHandlerWit
                 emit("error", errorMessage(error))
                 return ["ok": false, "error": errorMessage(error)]
             }
+        case "vidaaKey": return vidaaLab.remote(args.first as? Int ?? 0)
+        case "vidaaLab":
+            let ip = args.first as? String ?? ""
+            if ip.isEmpty { vidaaLab.stop(); return 0 }
+            guard localIPv4Addresses().contains(ip) else { throw InstallerError("Choose a local network address.") }
+            return try await vidaaLab.start(ip: ip)
+        case "vidaaStart":
+            let options = args.first as? [String: Any] ?? [:]
+            let ip = options["ip"] as? String ?? ""
+            #if targetEnvironment(simulator)
+            let simulatorLoopback = ip == "127.0.0.1"
+            #else
+            let simulatorLoopback = false
+            #endif
+            guard localIPv4Addresses().contains(ip) || simulatorLoopback else { throw InstallerError("Choose one of this device's local network addresses.") }
+            let action = (options["action"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "install"
+            var package: URL?
+            if action == "install" {
+                let local = options["packagePath"] as? String ?? ""
+                package = local.isEmpty
+                    ? try await Releases.resolveAsset(config, { [weak self] type, text in self?.emit(type, text) }, platform: "vidaa", releaseId: options["releaseId"] as? String)
+                    : URL(fileURLWithPath: local)
+            }
+            return try await vidaaInstall.start(ip: ip, requestedAction: action, package: package)
+        case "vidaaState":
+            return vidaaInstall.stateSnapshot()
+        case "vidaaStop":
+            vidaaInstall.stop()
+            return true
         case "getConfig":
             return ["repo": config.githubRepo, "webosAppId": config.webos.appId, "tizenAppId": config.tizen.appId,
                     "platform": "ios", "localIps": localIPv4Addresses(),

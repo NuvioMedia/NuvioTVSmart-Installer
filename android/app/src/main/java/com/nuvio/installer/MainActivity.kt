@@ -38,6 +38,13 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /** Hosts the desktop renderer (index.html/styles.css/renderer.js) and implements the preload.js API natively. */
 class MainActivity : ComponentActivity() {
+    private val vidaaLab by lazy { VidaaLab(assets) { emit("vidaa", it) } }
+    private val vidaaInstall by lazy { VidaaInstall(assets, ::emit) }
+    override fun onDestroy() {
+        vidaaLab.configure("")
+        vidaaInstall.stop()
+        super.onDestroy()
+    }
     private lateinit var webView: WebView
     private lateinit var config: InstallerConfig
     private val coreSeq = AtomicInteger()
@@ -182,6 +189,21 @@ class MainActivity : ComponentActivity() {
                 withContext(Dispatchers.Main) { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
             }
         }
+        "vidaaKey" -> vidaaLab.remote((args.firstOrNull() as? Number)?.toInt() ?: 0)
+        "vidaaLab" -> vidaaLab.configure(args.getOrNull(0).str())
+        "vidaaStart" -> {
+            val options = args.firstOrNull().asMap()
+            val ip = options["ip"].str()
+            if (ip !in localIPv4Addresses()) throw InstallerError("Choose one of this device's local network addresses.")
+            val action = options["action"].str().ifEmpty { "install" }
+            val localPath = options["packagePath"].str()
+            val pkg = if (action == "install") {
+                if (localPath.isNotEmpty()) File(localPath) else Releases.resolveAsset(config, ::emit, "vidaa", options["releaseId"].str())
+            } else null
+            vidaaInstall.start(ip, action, pkg)
+        }
+        "vidaaState" -> vidaaInstall.state()
+        "vidaaStop" -> { vidaaInstall.stop(); true }
         "getConfig" -> mapOf("repo" to config.githubRepo, "webosAppId" to config.webos.appId, "tizenAppId" to config.tizen.appId,
             "platform" to "android", "localIps" to localIPv4Addresses(),
             "appVersion" to packageManager.getPackageInfo(packageName, 0).versionName, "installerRepo" to config.installerRepo)

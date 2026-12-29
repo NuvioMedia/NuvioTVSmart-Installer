@@ -184,5 +184,9 @@
   "vega.err.enable": "Amazon nie mógł włączyć trybu programisty ({{detail}}). Każde konto programisty ma limit 20 urządzeń.",
   "vega.err.ip": "Wpisz prawidłowy adres IP, np. 192.168.1.50.",
   "vega.err.closed": "Żaden Fire TV nie odpowiedział pod adresem {{ip}}. Sprawdź adres i czy Connection Mode jest ustawiony na TCP/IP z portem 5555.",
-  "vega.err.notVega": "Urządzenie pod adresem {{ip}} nie działa na Vega OS lub odrzuca połączenie. W przypadku Fire OS użyj Nuvio dla Android TV."
+  "vega.err.notVega": "Urządzenie pod adresem {{ip}} nie działa na Vega OS lub odrzuca połączenie. W przypadku Fire OS użyj Nuvio dla Android TV.",
+  "os.vidaa": "VIDAA",
+  "os.vidaaDesc": "Hisense VIDAA TVs",
+  "platform.vidaa": "VIDAA",
+  "notice.vidaa": "Press Install to open the guided VIDAA step. The Installer verifies the package, shows one TV Browser address and a TV page button; no root, DNS or router change is needed."
 }

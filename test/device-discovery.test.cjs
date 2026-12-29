@@ -102,3 +102,47 @@ test("Fire TV discovery validates VDA without opening a shell, logs use the Nuvi
   assert.equal(await vega.logs(ip),"Nuvio test");
   assert.deepEqual(commands,["shell:loggingctl log -v com.nuvio.tv | tail -c 131072"]);
 });
+
+test("VIDAA UDP discovery parses broadcast answers and ignores unrelated payloads", async (t) => {
+  const dgram = require("node:dgram");
+  const { EventEmitter } = require("node:events");
+  const parsed = discovery.parseVidaaUdpMessage(
+    JSON.stringify({ devicename: "Salotto", model: "55U7KQ", mac: "aa:bb:cc:dd:ee:ff" }),
+    "192.168.1.77"
+  );
+  assert.deepEqual(parsed, {
+    brand: "vidaa",
+    name: "Salotto",
+    model: "55U7KQ",
+    mac: "aa:bb:cc:dd:ee:ff",
+    ip: "192.168.1.77",
+    devMode: true
+  });
+  assert.equal(discovery.parseVidaaUdpMessage("not json", "192.168.1.77"), null);
+  assert.equal(discovery.parseVidaaUdpMessage(JSON.stringify({ model: "x" }), "127.0.0.1"), null);
+  assert.equal(discovery.parseVidaaUdpMessage(JSON.stringify({}), "192.168.1.77"), null);
+
+  const fake = new EventEmitter();
+  fake.bound = null;
+  fake.closed = false;
+  fake.bind = (port, address, callback) => {
+    fake.bound = { port, address };
+    setImmediate(callback);
+  };
+  fake.setBroadcast = () => {};
+  fake.send = (message, port, address, callback) => {
+    if (!fake.sent) {
+      fake.sent = message.toString();
+      setImmediate(() => fake.emit("message", Buffer.from(JSON.stringify({ name: "TV VIDAA", model: "M2SE" })), { address: "192.168.1.77" }));
+    }
+    callback?.();
+  };
+  fake.close = () => { fake.closed = true; };
+  t.mock.method(dgram, "createSocket", () => fake);
+  const found = await discovery.vidaaUdpSearch(120);
+  assert.equal(fake.bound.port, 36671);
+  assert.equal(fake.closed, true);
+  assert.deepEqual(found, [
+    { brand: "vidaa", name: "TV VIDAA", model: "M2SE", mac: "", ip: "192.168.1.77", devMode: true }
+  ]);
+});
