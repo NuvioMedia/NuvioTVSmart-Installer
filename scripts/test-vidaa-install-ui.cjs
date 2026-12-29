@@ -95,17 +95,23 @@ async function makeZip(file, version) {
         vidaaStart: (options) => window.startSession(options),
         vidaaState: () => window.sessionState(),
         vidaaStop: () => window.stopSession(),
-        selectFile: async () => null,
+        selectFile: async () => "/tmp/vidaa.zip",
         copyText: async () => true,
         getLgDevices: async () => [],
         onLog: (cb) => { window.__emitLog = cb; }
       };
     });
     await installer.goto(pathToFileURL(path.resolve(__dirname, "../src/renderer/index.html")).href);
+    await installer.setViewportSize({ width: 390, height: 844 });
+    await installer.addStyleTag({ path: path.resolve(__dirname, "../ios/web/ios.css") });
+    assert.equal(await installer.locator("#view-os #vidaa-open").count(), 0);
     await installer.click('.select-card[data-os="vidaa"]');
-    await installer.waitForSelector("#vidaa-install-dialog[open]");
+    await installer.click('[data-mode="simple"]');
+    await installer.waitForSelector("#view-vidaa.active");
     await installer.waitForFunction(() => document.querySelector("#vidaa-install-ip").value === "192.168.1.10");
     await installer.waitForFunction(() => document.querySelector("#vidaa-install-tvs").textContent.includes("TV Test"));
+    assert.equal(await installer.locator("#vidaa-install-browse").isHidden(), true);
+    assert.ok(await installer.locator("#view-vidaa").evaluate(view => view.scrollWidth <= view.clientWidth));
     await installer.click("#vidaa-install-run");
     await installer.waitForFunction(() => !document.querySelector("#vidaa-install-url-box").hidden);
     const sessionUrl = await installer.textContent("#vidaa-install-url");
@@ -144,7 +150,7 @@ async function makeZip(file, version) {
     await tv.goto(sessionUrl);
     await tv.waitForFunction(() => !document.querySelector("#go").disabled);
     await tv.click("#go");
-    await tv.waitForFunction(() => document.body.innerText.includes("Riavvia la TV"), null, { timeout: 10000 });
+    await tv.waitForFunction(() => document.body.innerText.includes("Restart the TV"), null, { timeout: 10000 });
     await installer.waitForFunction(() => document.querySelector("#vidaa-install-steps").textContent.includes("Riavvia la TV"), null, { timeout: 10000 });
     assert.equal(session.state.phase, "done");
     assert.equal(session.state.version, "1.8.3");
@@ -154,14 +160,20 @@ async function makeZip(file, version) {
     let appinfo = JSON.parse(fs.readFileSync(path.join(tvRoot, "APPS", "websdk", "Appinfo.json"), "utf8"));
     assert.equal(appinfo.AppInfo.length, 2);
     assert.equal(appinfo.AppInfo[1].Title, "Nuvio");
-    assert.ok(logs.some((line) => line.text.includes("Nuvio TV 1.8.3 installato")));
+    assert.ok(logs.some((line) => line.text.includes("Nuvio TV 1.8.3 installed")));
     await tv.close();
 
-    await installer.click("#vidaa-install-close");
-    await installer.waitForFunction(() => !document.querySelector("#vidaa-install-dialog").open);
-    await installer.click('.select-card[data-os="vidaa"]');
-    await installer.waitForSelector("#vidaa-install-dialog[open]");
+    await installer.click("#nav-back");
+    await installer.waitForSelector("#view-mode.active");
+    await installer.click('[data-mode="custom"]');
+    await installer.waitForSelector("#vidaa-install-browse");
+    assert.equal(await installer.locator("#vidaa-install-release").isHidden(), true);
+    await installer.waitForSelector("#view-vidaa.active");
     await installer.waitForFunction(() => !document.querySelector("#vidaa-install-remove").disabled);
+    assert.ok(await installer.isDisabled("#vidaa-install-run"));
+    await installer.click("#vidaa-install-browse");
+    assert.equal(await installer.textContent("#vidaa-install-file"), "vidaa.zip");
+    assert.ok(await installer.isEnabled("#vidaa-install-run"));
     await installer.click("#vidaa-install-remove");
     await installer.waitForFunction(() => document.querySelector("#vidaa-install-remove").textContent.includes("Conferma"));
     await installer.click("#vidaa-install-remove");
@@ -174,7 +186,7 @@ async function makeZip(file, version) {
     await tvRemove.goto(removeUrl);
     await tvRemove.waitForFunction(() => !document.querySelector("#go").disabled);
     await tvRemove.click("#go");
-    await tvRemove.waitForFunction(() => document.body.innerText.includes("Riavvia la TV"), null, { timeout: 10000 });
+    await tvRemove.waitForFunction(() => document.body.innerText.includes("Restart the TV"), null, { timeout: 10000 });
     await installer.waitForFunction(() => document.querySelector("#vidaa-install-steps").textContent.includes("Riavvia la TV"), null, { timeout: 10000 });
     assert.equal(fs.existsSync(path.join(tvRoot, "APPS", "nuvio-app")), false);
     serviceinfo = JSON.parse(fs.readFileSync(path.join(tvRoot, "APPS", "pkgs", "serviceinfo.json"), "utf8"));
@@ -182,16 +194,18 @@ async function makeZip(file, version) {
     assert.deepEqual(serviceinfo.autoStart, ["other"]);
     appinfo = JSON.parse(fs.readFileSync(path.join(tvRoot, "APPS", "websdk", "Appinfo.json"), "utf8"));
     assert.deepEqual(appinfo.AppInfo.map((entry) => entry.Id), ["other"]);
-    await installer.click("#vidaa-install-close");
+    await installer.click("#nav-back");
+    await installer.waitForSelector("#view-mode.active");
+    await installer.click("#nav-back");
     await installer.click("#btn-multi-os");
     await installer.selectOption("#multi-platform", "vidaa");
     assert.equal(await installer.locator("#btn-launch").isHidden(), true);
     assert.equal(await installer.locator("#btn-uninstall").isHidden(), true);
     assert.equal(await installer.locator("#ip").isHidden(), true);
     await installer.click("#btn-install");
-    await installer.waitForSelector("#vidaa-install-dialog[open]");
-    await installer.click("#vidaa-install-close");
-    console.log("VIDAA installer dialog, discovery hint, multi-OS entry, TV page, staged module, progress, install and removal state OK");
+    await installer.waitForSelector("#view-vidaa.active");
+    await installer.click("#nav-back");
+    console.log("VIDAA installer view, discovery hint, multi-OS entry, TV page, staged module, progress, install and removal state OK");
   } finally {
     session?.stop();
     await browser.close();

@@ -11,6 +11,7 @@ window.NuvioI18n?.localizeDocument();
 const views = {
   os: document.getElementById('view-os'),
   mode: document.getElementById('view-mode'),
+  vidaa: document.getElementById('view-vidaa'),
   installer: document.getElementById('view-installer')
 };
 
@@ -352,8 +353,32 @@ async function loadRecentReleases(platform) {
 }
 
 // Navigation
+let vidaaReturnView;
+function showVidaa(mode) {
+  vidaaReturnView = state.view;
+  setView('vidaa');
+  views.vidaa.scrollTop = 0;
+  window.NuvioVidaaInstall.open(mode);
+}
+
 function setView(newView) {
-  Object.values(views).forEach(v => v.classList.remove('active'));
+  if (newView === 'mode') {
+    const vidaa = state.os === 'vidaa';
+    document.getElementById('vidaa-open').classList.toggle('hidden', !vidaa);
+    const it = document.documentElement.lang.startsWith('it');
+    const descriptions = {
+      simple: it ? 'Scegli una versione di Nuvio TV per VIDAA da GitHub.' : 'Choose a Nuvio TV release for VIDAA from GitHub.',
+      custom: it ? 'Usa un pacchetto ZIP per VIDAA salvato su questo dispositivo.' : 'Use a VIDAA ZIP package saved on this device.'
+    };
+    modeCards.forEach(card => {
+      const description = card.querySelector('p');
+      description.textContent = vidaa ? descriptions[card.dataset.mode] : t(description.dataset.i18n);
+    });
+  }
+  Object.values(views).forEach(view => {
+    view.inert = view !== views[newView];
+    view.classList.remove('active');
+  });
   views[newView].classList.add('active');
   state.view = newView;
   
@@ -364,7 +389,12 @@ function setView(newView) {
   }
 }
 
-navBack.addEventListener('click', () => {
+navBack.addEventListener('click', async () => {
+  if (state.view === 'vidaa') {
+    await window.NuvioVidaaInstall.close();
+    setView(vidaaReturnView);
+    return;
+  }
   if (state.view === 'installer') {
     if (state.os === 'multi') setView('os');
     else setView('mode');
@@ -376,10 +406,6 @@ navBack.addEventListener('click', () => {
 // OS Selection
 osCards.forEach(card => {
   card.addEventListener('click', () => {
-    if (card.dataset.os === 'vidaa') {
-      window.NuvioVidaaInstall?.open?.();
-      return;
-    }
     state.os = card.dataset.os;
     setView('mode');
   });
@@ -397,6 +423,7 @@ btnMultiOs.addEventListener('click', () => {
 modeCards.forEach(card => {
   card.addEventListener('click', () => {
     state.mode = card.dataset.mode;
+    if (state.os === 'vidaa') return showVidaa(state.mode);
     setupInstallerUI();
     setView('installer');
     if (state.mode === 'simple') {
@@ -612,7 +639,7 @@ async function runAction(action) {
     return;
   }
   if (targetOs === 'vidaa') {
-    window.NuvioVidaaInstall?.open?.();
+    showVidaa('multi');
     return;
   }
   if (action === 'install' && packagePath && packagePlatform(packagePath) !== targetOs) {
@@ -851,7 +878,7 @@ function discoverDeviceRow(device) {
 
   row.addEventListener('click', () => {
     if (device.brand === 'vidaa') {
-      window.NuvioVidaaInstall?.open?.();
+      showVidaa('multi');
       clearDiscoverResults();
       return;
     }

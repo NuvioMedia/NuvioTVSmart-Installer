@@ -63,14 +63,13 @@
         </div>
       </div>
       
-      <button id="vidaa-open" type="button" class="secondary">VIDAA Lab</button>
       <div class="bottom-link" id="btn-multi-os" data-i18n="os.multi">
         I want to use more than one OS
       </div>
     </div>
 
     <!-- VIEW 2: Mode Selection -->
-    <div class="view" id="view-mode">
+    <div class="view" id="view-mode" inert>
       <h1 data-i18n="mode.title">Installation Mode</h1>
       <p class="subtitle" data-i18n="mode.subtitle">Choose how you want to install Nuvio TV on your device.</p>
       
@@ -87,10 +86,13 @@
           <p data-i18n="mode.customDesc">Provide your own IPK or WGT package. Includes support for custom certificates and the Sign-in with Samsung account option.</p>
         </div>
       </div>
+      <button id="vidaa-open" type="button" class="bottom-link hidden">VIDAA Lab</button>
     </div>
 
+    <div class="view" id="view-vidaa" inert></div>
+
     <!-- VIEW 3: Main Installer -->
-    <div class="view" id="view-installer">
+    <div class="view" id="view-installer" inert>
       <div class="installer-layout">
         
         <div class="glass-panel installer-sidebar">
@@ -264,7 +266,7 @@
     
   </div>
 
-  <dialog id="vidaa-dialog">
+  <dialog id="vidaa-dialog" class="glass-panel form-group">
     <h2>VIDAA Lab</h2>
     <p id="vidaa-help"></p>
     <select id="vidaa-ip" aria-label="LAN IP"></select>

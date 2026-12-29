@@ -58,6 +58,7 @@ const lab = require("../src/vidaa-lab");
         await page.addStyleTag({
           path: path.resolve(__dirname, "../ios/web/ios.css"),
         });
+      await page.click('[data-os="vidaa"]');
       await page.click("#vidaa-open");
       await page.click("#vidaa-start");
       await page.waitForFunction(() =>

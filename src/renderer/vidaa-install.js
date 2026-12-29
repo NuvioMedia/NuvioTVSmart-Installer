@@ -1,17 +1,18 @@
 (() => {
   const tr = (en, it) =>
     document.documentElement.lang.startsWith("it") ? it : en;
-  let dialog = null;
+  let panel = null;
+  let generation = 0;
   let pollTimer = null;
   let busy = false;
   let removeArmed = null;
   let localFile = "";
   let currentUrl = "";
 
-  const el = (id) => dialog.querySelector("#" + id);
+  const el = (id) => panel.querySelector("#" + id);
 
   function setStatus(text, percent) {
-    if (!dialog) return;
+    if (!panel) return;
     el("vidaa-install-status").textContent = text || "";
     const bar = el("vidaa-install-bar");
     if (typeof percent === "number") {
@@ -25,9 +26,9 @@
 
   function setBusy(value) {
     busy = value;
-    if (!dialog) return;
+    if (!panel) return;
     el("vidaa-install-run").disabled =
-      value || !el("vidaa-install-ip").value;
+      value || !el("vidaa-install-ip").value || (!localFile && !el("vidaa-install-release").value);
     el("vidaa-install-remove").disabled =
       value || !el("vidaa-install-ip").value;
     el("vidaa-install-browse").disabled = value;
@@ -42,7 +43,7 @@
     busy = false;
     localFile = "";
     currentUrl = "";
-    if (!dialog) return;
+    if (!panel) return;
     el("vidaa-install-url-box").hidden = true;
     el("vidaa-install-steps").hidden = true;
     el("vidaa-install-file").textContent = "";
@@ -57,7 +58,7 @@
   }
 
   function updateRemoveButton() {
-    if (!dialog) return;
+    if (!panel) return;
     el("vidaa-install-remove").textContent = removeArmed
       ? tr("Confirm removal", "Conferma rimozione")
       : tr("Remove from TV", "Rimuovi dalla TV");
@@ -71,8 +72,9 @@
   async function pollState() {
     if (!window.installer?.vidaaState) return;
     try {
+      const request = generation;
       const state = await window.installer.vidaaState();
-      if (!state || !busy) return;
+      if (request !== generation || !state || !busy) return;
       if (state.phase === "error" || state.error) {
         busy = false;
         stopPolling();
@@ -97,11 +99,12 @@
         );
       }
     } catch {
-      // Keep polling while the server is still up; a closed dialog stops it.
+      // Keep polling while the server is still up; a closed panel stops it.
     }
   }
 
   async function start(action) {
+    const request = generation;
     if (busy) return;
     const ip = el("vidaa-install-ip").value;
     const releaseId = el("vidaa-install-release").value;
@@ -136,6 +139,7 @@
         releaseId: localFile ? "" : releaseId,
         packagePath: localFile || "",
       });
+      if (request !== generation) return;
       if (!started?.url) throw new Error("Installer did not return an address");
       currentUrl = started.url;
       setStatus(
@@ -150,9 +154,11 @@
         "On the TV open the TV Browser and type this exact address. The TV page shows one big button: press it and keep both screens open. No DNS, router, root or account changes are needed.",
         "Sulla TV apri TV Browser e digita esattamente questo indirizzo. La pagina sulla TV mostra un solo grande pulsante: premilo e tieni aperti entrambi gli schermi. Non servono modifiche a DNS, router, root o account.",
       );
+      el("vidaa-install-url-box").scrollIntoView({ block: "nearest" });
       pollTimer = setInterval(pollState, 600);
       pollState();
     } catch (error) {
+      if (request !== generation) return;
       busy = false;
       setBusy(false);
       setStatus("");
@@ -161,22 +167,19 @@
     }
   }
 
-  function createDialog() {
-    const node = document.createElement("dialog");
+  function createPanel() {
+    const node = document.createElement("section");
     node.id = "vidaa-install-dialog";
-    node.className = "vidaa-install-dialog";
+    node.className = "glass-panel";
     node.innerHTML = `
-      <div class="vidaa-install-head">
-        <h2>Nuvio TV · VIDAA</h2>
-        <button type="button" id="vidaa-install-close" class="secondary"></button>
-      </div>
+      <h2>VIDAA</h2>
       <p id="vidaa-install-help" class="vidaa-install-help"></p>
-      <div class="vidaa-install-row">
+      <div class="vidaa-install-row form-group">
         <label for="vidaa-install-ip" data-vidaa-label="ip"></label>
         <select id="vidaa-install-ip"></select>
       </div>
       <p id="vidaa-install-tvs" class="vidaa-install-tvs"></p>
-      <div class="vidaa-install-row">
+      <div class="vidaa-install-row form-group">
         <label for="vidaa-install-release" data-vidaa-label="release"></label>
         <div class="vidaa-install-package">
           <select id="vidaa-install-release"></select>
@@ -198,15 +201,11 @@
         <button type="button" id="vidaa-install-remove" class="danger"></button>
       </div>
     `;
-    document.body.appendChild(node);
+    document.getElementById("view-vidaa").appendChild(node);
 
     node.querySelector("#vidaa-install-help").textContent = tr(
-      "Nuvio TV stays on the TV: after this one-time step it needs no computer, phone, root, DNS or router change. Keep the TV on the same home network as this device.",
-      "Nuvio TV resta dentro la TV: dopo questo passaggio una tantum non serve più computer, telefono, root, DNS o router. Tieni la TV sulla stessa rete di casa di questo dispositivo.",
-    );
-    node.querySelector("#vidaa-install-close").textContent = tr(
-      "Close",
-      "Chiudi",
+      "Connect this device and your TV to the same network. After installation, Nuvio TV runs directly on the TV.",
+      "Collega questo dispositivo e la TV alla stessa rete. Dopo l’installazione Nuvio TV funziona direttamente sulla TV.",
     );
     node.querySelector('[data-vidaa-label="ip"]').textContent = tr(
       "This device’s network address",
@@ -236,60 +235,73 @@
     return node;
   }
 
-  async function open() {
-    if (!dialog) {
-      dialog = createDialog();
+  async function open(mode) {
+    const request = ++generation;
+    if (!panel) {
+      panel = createPanel();
       init();
     }
     reset();
-    dialog.showModal();
+    panel.querySelector("h2").textContent = mode === "multi" ? "VIDAA" : "VIDAA · " + window.NuvioI18n.t("mode." + mode);
+    el("vidaa-install-browse").hidden = mode === "simple";
+    el("vidaa-install-release").hidden = mode === "custom";
+    panel.querySelector('[data-vidaa-label="release"]').hidden = mode === "custom";
+    setBusy(true);
     const ipSelect = el("vidaa-install-ip");
     const releaseSelect = el("vidaa-install-release");
     ipSelect.replaceChildren();
     releaseSelect.replaceChildren();
+    if (mode !== "custom") releaseSelect.add(new Option(window.NuvioI18n.t("field.versionLoading"), ""));
     try {
       const config = await window.installer.getConfig();
+      if (request !== generation) return;
       for (const ip of new Set(config.localIps || [])) {
         if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip))
           ipSelect.add(new Option(ip, ip));
       }
     } catch {}
+    if (request !== generation) return;
     if (!ipSelect.options.length) {
       ipSelect.add(
         new Option(tr("Connect to Wi-Fi", "Connetti al Wi-Fi"), ""),
       );
     }
-    try {
-      const releases = (await window.installer.getRecentReleases?.("vidaa")) || [];
-      const stable = releases.find((r) => !r.prerelease);
-      for (const release of releases) {
-        const label = release.name && release.name !== release.tagName
-          ? `${release.tagName} — ${release.name}`
-          : release.tagName;
-        const option = new Option(label, String(release.id));
-        option.selected = release === stable;
-        releaseSelect.add(option);
-      }
-      if (!releases.length) {
+    if (mode !== "custom") {
+      try {
+        const releases = (await window.installer.getRecentReleases?.("vidaa")) || [];
+        if (request !== generation) return;
+        releaseSelect.replaceChildren();
+        const stable = releases.find((r) => !r.prerelease);
+        for (const release of releases) {
+          const label = release.name && release.name !== release.tagName
+            ? `${release.tagName} — ${release.name}`
+            : release.tagName;
+          const option = new Option(label, String(release.id));
+          option.selected = release === stable;
+          releaseSelect.add(option);
+        }
+        if (!releases.length) {
+          releaseSelect.add(
+            new Option(
+              tr("No release published yet", "Nessuna release pubblicata"),
+              "",
+            ),
+          );
+        }
+      } catch (error) {
+        if (request !== generation) return;
+        releaseSelect.replaceChildren();
         releaseSelect.add(
           new Option(
-            tr("No release published yet", "Nessuna release pubblicata"),
+            tr("Releases unavailable", "Release non disponibili"),
             "",
           ),
         );
+        el("vidaa-install-error").textContent = String(
+          error?.message || error,
+        );
       }
-    } catch (error) {
-      releaseSelect.add(
-        new Option(
-          tr("Releases unavailable", "Release non disponibili"),
-          "",
-        ),
-      );
-      el("vidaa-install-error").textContent = String(
-        error?.message || error,
-      );
     }
-    setStatus(tr("Ready.", "Pronto."));
     setBusy(false);
     if (window.installer?.discoverDevices) {
       const tvs = el("vidaa-install-tvs");
@@ -300,7 +312,7 @@
       window.installer
         .discoverDevices()
         .then((devices) => {
-          if (!dialog || !dialog.open) return;
+          if (request !== generation) return;
           const found = (devices || []).filter((device) => device?.brand === "vidaa");
           if (found.length) {
             tvs.textContent =
@@ -320,13 +332,13 @@
           }
         })
         .catch(() => {
-          if (dialog?.open) tvs.textContent = "";
+          if (request === generation) tvs.textContent = "";
         });
     }
   }
 
   function init() {
-    if (!dialog) return;
+    if (!panel) return;
     el("vidaa-install-run").onclick = () => start("install");
     el("vidaa-install-remove").onclick = () => {
       if (busy) return;
@@ -347,9 +359,11 @@
     };
     el("vidaa-install-browse").onclick = async () => {
       if (busy) return;
+      const request = generation;
       const file = await window.installer.selectFile?.();
-      if (!file) return;
+      if (!file || request !== generation) return;
       localFile = file;
+      setBusy(false);
       el("vidaa-install-file").textContent =
         String(file).split(/[\\/]/).pop() || file;
       el("vidaa-install-error").textContent = "";
@@ -359,26 +373,20 @@
         localFile = "";
         el("vidaa-install-file").textContent = "";
       }
+      setBusy(false);
     };
     el("vidaa-install-copy").onclick = async () => {
       if (currentUrl && window.installer.copyText)
         await window.installer.copyText(currentUrl).catch(() => {});
     };
-    const close = async () => {
-      stopPolling();
-      clearTimeout(removeArmed?.timer);
-      removeArmed = null;
-      busy = false;
-      if (window.installer?.vidaaStop)
-        await window.installer.vidaaStop().catch(() => {});
-      dialog.close();
-    };
-    el("vidaa-install-close").onclick = close;
-    dialog.oncancel = (event) => {
-      event.preventDefault();
-      close();
-    };
   }
 
-  window.NuvioVidaaInstall = { open };
+  async function close() {
+    generation++;
+    reset();
+    if (window.installer?.vidaaStop)
+      await window.installer.vidaaStop().catch(() => {});
+  }
+
+  window.NuvioVidaaInstall = { open, close };
 })();
