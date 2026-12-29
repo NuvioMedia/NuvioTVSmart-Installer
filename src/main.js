@@ -78,7 +78,11 @@ function createWindow() {
     }
   });
 
-  win.on("closed", () => vidaaLab?.stop());
+  win.on("closed", () => {
+    vidaaLab?.stop();
+    vidaaSession?.stop();
+    vidaaSession = null;
+  });
   win.loadFile(path.join(__dirname, "renderer", "index.html"));
 }
 
@@ -455,7 +459,7 @@ async function resolveReleaseAsset(event, platform, releaseId, fullHd = false) {
   try {
     cachedBytes = (await fsp.stat(targetPath)).size;
   } catch {}
-  const verified = async () => (platform !== "vega" && platform !== "webos") ||
+  const verified = async () => (platform !== "vega" && platform !== "webos" && platform !== "vidaa") ||
     asset.digest === "sha256:" + crypto.createHash("sha256").update(await fsp.readFile(targetPath)).digest("hex");
   if (cachedBytes && (!expectedBytes || cachedBytes === expectedBytes) && await verified()) {
     emit(event, { type: "info", text: `Using already downloaded package: ${targetPath}` });
@@ -3063,7 +3067,7 @@ ipcMain.handle("installer:selectFile", async () => {
   const { canceled, filePaths } = await dialog.showOpenDialog({
     properties: ['openFile'],
     filters: [
-      { name: 'TV Packages and Certificates', extensions: ['wgt', 'ipk', 'vpkg', 'p12', 'pfx'] },
+      { name: 'TV Packages and Certificates', extensions: ['wgt', 'ipk', 'vpkg', 'zip', 'p12', 'pfx'] },
       { name: 'All Files', extensions: ['*'] }
     ]
   });
@@ -3094,7 +3098,43 @@ ipcMain.handle("installer:updateSelf", async () => {
 ipcMain.handle("installer:getRecentReleases", async (_event, platform) => getRecentReleases(platform));
 
 let vidaaLab;
+let vidaaSession = null;
 ipcMain.handle("installer:vidaaKey", (_event, code) => vidaaLab?.remote(code) || false);
+ipcMain.handle("installer:vidaaStart", async (event, request = {}) => {
+  const action = request.action === "uninstall" ? "uninstall" : "install";
+  const ip = String(request.ip || "").trim();
+  if (!getLocalIPv4Addresses().includes(ip)) {
+    throw new Error("Choose one of this device's local network addresses.");
+  }
+  vidaaSession?.stop();
+  vidaaSession = null;
+  let packagePath = null;
+  if (action === "install") {
+    const localPackage = String(request.packagePath || "").trim();
+    packagePath = localPackage
+      ? path.resolve(localPackage)
+      : await resolveReleaseAsset(event, "vidaa", request.releaseId);
+    if (!packagePath) throw new Error("Download Nuvio TV for VIDAA from GitHub, or choose a local .zip package.");
+  }
+  const { createSession } = require("./vidaa-install");
+  const session = createSession({
+    ip,
+    action,
+    packagePath,
+    emit: (type, text) => {
+      if (!event.sender.isDestroyed()) emit(event, { type, text });
+    }
+  });
+  const started = await session.start();
+  vidaaSession = session;
+  return { ok: true, ...started };
+});
+ipcMain.handle("installer:vidaaState", () => (vidaaSession ? { ...vidaaSession.state } : null));
+ipcMain.handle("installer:vidaaStop", () => {
+  vidaaSession?.stop();
+  vidaaSession = null;
+  return true;
+});
 ipcMain.handle("installer:vidaaLab", async (_event, ip) => {
   if (!ip) return vidaaLab?.stop();
   if (!getLocalIPv4Addresses().includes(ip)) throw new Error("Choose a local network address.");

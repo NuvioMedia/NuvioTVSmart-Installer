@@ -1,0 +1,604 @@
+"use strict";
+// Runs inside the TV's Node service process after the TV Browser page stages it.
+// All writes stay under /APPS/nuvio-app and the two VIDAA registries, with backups.
+const http = require("http");
+const https = require("https");
+const fs = require("fs");
+const path = require("path");
+const crypto = require("crypto");
+const zlib = require("zlib");
+const { URL } = require("url");
+
+const APP_ID = "nuvio-tv";
+const TILE_ID = "nuvio-tv";
+const ORIGIN = "http://127.0.0.1:8810";
+const ICON = ORIGIN + "/assets/images/tizenIcon.png";
+const REQUIRED = [
+  "service.cjs",
+  "engine.cjs",
+  "engine-worker.cjs",
+  "usenet-worker.cjs",
+  "usenet-provider-tune.cjs",
+  "web/index.html",
+  "web/nuvio.env.js",
+  "web/app.bundle.js"
+];
+const sha256 = (data) => crypto.createHash("sha256").update(data).digest("hex");
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function locations(args) {
+  if (args && args.testRoot && process.env.NUVIO_VIDAA_TEST === "1") {
+    const base = args.testRoot;
+    return {
+      apps: path.join(base, "APPS"),
+      root: path.join(base, "APPS", "nuvio-app"),
+      serviceinfo: path.join(base, "APPS", "pkgs", "serviceinfo.json"),
+      appinfo: path.join(base, "APPS", "websdk", "Appinfo.json"),
+      main: "/APPS/nuvio-app/current/service.cjs"
+    };
+  }
+  return {
+    apps: "/APPS",
+    root: "/APPS/nuvio-app",
+    serviceinfo: "/APPS/pkgs/serviceinfo.json",
+    appinfo: "/APPS/websdk/Appinfo.json",
+    main: "/APPS/nuvio-app/current/service.cjs"
+  };
+}
+
+function request(url, options = {}) {
+  return new Promise((resolve, reject) => {
+    let target;
+    try {
+      target = new URL(url);
+    } catch {
+      reject(new Error("Invalid URL"));
+      return;
+    }
+    if (!["http:", "https:"].includes(target.protocol)) {
+      reject(new Error("Unsupported URL"));
+      return;
+    }
+    const lib = target.protocol === "https:" ? https : http;
+    const req = lib.request(
+      target,
+      {
+        method: options.method || "GET",
+        headers: options.headers || {},
+        timeout: options.timeout || 30000
+      },
+      (res) => resolve(res)
+    );
+    req.on("timeout", () => req.destroy(new Error("Request timeout")));
+    req.on("error", reject);
+    if (options.body) req.write(options.body);
+    req.end();
+  });
+}
+
+async function readJson(url, timeout = 10000) {
+  const res = await request(url, { timeout });
+  if (res.statusCode !== 200) {
+    res.resume();
+    throw new Error("HTTP " + res.statusCode);
+  }
+  const chunks = [];
+  for await (const chunk of res) {
+    chunks.push(chunk);
+    if (chunks.reduce((n, c) => n + c.length, 0) > 1024 * 1024) throw new Error("Response too large");
+  }
+  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+}
+
+async function postEvent(base, event, wait = false) {
+  const body = Buffer.from(JSON.stringify(event));
+  const send = async () => {
+    const res = await request(base + "api/event", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Content-Length": body.length },
+      body,
+      timeout: 4000
+    });
+    await new Promise((resolve) => {
+      res.once("end", resolve);
+      res.once("error", resolve);
+      res.resume();
+    });
+  };
+  if (!wait) {
+    send().catch(() => {});
+    return;
+  }
+  try {
+    await send();
+  } catch {
+    await sleep(300);
+    await send().catch(() => {});
+  }
+}
+
+async function download(url, target, onProgress) {
+  let res = await request(url, { timeout: 30000 });
+  for (let redirects = 0; res.statusCode >= 300 && res.statusCode < 400 && redirects < 5; redirects++) {
+    const location = res.headers.location;
+    res.resume();
+    if (!location) throw new Error("Invalid redirect");
+    res = await request(new URL(location, url).href, { timeout: 30000 });
+  }
+  if (res.statusCode !== 200) {
+    res.resume();
+    throw new Error("Download failed: HTTP " + res.statusCode);
+  }
+  await fs.promises.mkdir(path.dirname(target), { recursive: true });
+  const out = fs.createWriteStream(target, { mode: 0o644 });
+  let received = 0;
+  let lastReport = 0;
+  await new Promise((resolve, reject) => {
+    res.on("data", (chunk) => {
+      received += chunk.length;
+      const now = Date.now();
+      if (now - lastReport >= 300) {
+        lastReport = now;
+        onProgress?.(received, Number(res.headers["content-length"]) || 0);
+      }
+    });
+    res.on("error", reject);
+    out.on("error", reject);
+    out.on("finish", resolve);
+    res.pipe(out);
+  });
+  onProgress?.(received, received);
+  return received;
+}
+
+function validPath(name) {
+  if (typeof name !== "string" || !name || name.includes("\\") || name.startsWith("/")) return false;
+  return name.split("/").every((part) => part && part !== "." && part !== "..");
+}
+
+function readZip(buffer) {
+  if (!Buffer.isBuffer(buffer) || buffer.length < 22) throw new Error("Invalid archive");
+  let eocd = -1;
+  const start = Math.max(0, buffer.length - 22 - 65535);
+  for (let i = buffer.length - 22; i >= start; i--) {
+    if (buffer.readUInt32LE(i) === 0x06054b50) {
+      eocd = i;
+      break;
+    }
+  }
+  if (eocd < 0) throw new Error("Invalid archive: no end record");
+  if (buffer.readUInt16LE(eocd + 4) !== 0 || buffer.readUInt16LE(eocd + 6) !== 0) {
+    throw new Error("Multi-disk archives are not supported");
+  }
+  const count = buffer.readUInt16LE(eocd + 10);
+  const size = buffer.readUInt32LE(eocd + 12);
+  const offset = buffer.readUInt32LE(eocd + 16);
+  if (offset + size > buffer.length || count > 10000) throw new Error("Invalid archive directory");
+  const entries = [];
+  const seen = new Set();
+  let p = offset;
+  for (let i = 0; i < count; i++) {
+    if (p + 46 > buffer.length || buffer.readUInt32LE(p) !== 0x02014b50) throw new Error("Invalid archive entry");
+    const flags = buffer.readUInt16LE(p + 8);
+    if (flags & 1) throw new Error("Encrypted archive entries are not supported");
+    const method = buffer.readUInt16LE(p + 10);
+    const compressedSize = buffer.readUInt32LE(p + 20);
+    const uncompressedSize = buffer.readUInt32LE(p + 24);
+    const nameLength = buffer.readUInt16LE(p + 28);
+    const extraLength = buffer.readUInt16LE(p + 30);
+    const commentLength = buffer.readUInt16LE(p + 32);
+    const localOffset = buffer.readUInt32LE(p + 42);
+    const end = p + 46 + nameLength + extraLength + commentLength;
+    if (end > buffer.length) throw new Error("Invalid archive entry");
+    const name = buffer.toString("utf8", p + 46, p + 46 + nameLength);
+    p = end;
+    if (name.endsWith("/")) continue;
+    if (!validPath(name)) throw new Error("Unsafe archive path: " + name);
+    if (seen.has(name)) throw new Error("Duplicate archive path: " + name);
+    seen.add(name);
+    if (compressedSize > 128 * 1024 * 1024 || uncompressedSize > 128 * 1024 * 1024) {
+      throw new Error("Archive entry too large: " + name);
+    }
+    if (localOffset + 30 > buffer.length || buffer.readUInt32LE(localOffset) !== 0x04034b50) {
+      throw new Error("Invalid archive entry header");
+    }
+    const localName = buffer.readUInt16LE(localOffset + 26);
+    const localExtra = buffer.readUInt16LE(localOffset + 28);
+    const dataStart = localOffset + 30 + localName + localExtra;
+    const dataEnd = dataStart + compressedSize;
+    if (dataEnd > buffer.length) throw new Error("Truncated archive entry: " + name);
+    const compressed = buffer.subarray(dataStart, dataEnd);
+    let data;
+    if (method === 0) data = Buffer.from(compressed);
+    else if (method === 8) data = zlib.inflateRawSync(compressed);
+    else throw new Error("Unsupported archive compression for " + name);
+    if (data.length !== uncompressedSize) throw new Error("Archive entry size mismatch: " + name);
+    entries.push({ name, data });
+  }
+  return entries;
+}
+
+function validatePackage(entries) {
+  const byName = new Map(entries.map((entry) => [entry.name, entry.data]));
+  if (byName.has("web/preview.js")) throw new Error("Guest preview cannot be installed");
+  const manifestBytes = byName.get("vidaa.json");
+  if (!manifestBytes) throw new Error("Missing vidaa.json");
+  let manifest;
+  try {
+    manifest = JSON.parse(manifestBytes.toString("utf8"));
+  } catch {
+    throw new Error("Invalid vidaa.json");
+  }
+  if (
+    manifest.platform !== "vidaa" ||
+    manifest.application !== "com.nuvio.tv" ||
+    manifest.format !== 1 ||
+    manifest.entry !== "service.cjs" ||
+    !/^\d+\.\d+\.\d+$/.test(String(manifest.version || "")) ||
+    !manifest.files ||
+    typeof manifest.files !== "object"
+  ) {
+    throw new Error("Invalid VIDAA package manifest");
+  }
+  for (const name of REQUIRED) {
+    if (!Object.prototype.hasOwnProperty.call(manifest.files, name)) {
+      throw new Error("Missing VIDAA runtime file: " + name);
+    }
+  }
+  for (const name of Object.keys(manifest.files)) {
+    if (!validPath(name) || name === "vidaa.json") throw new Error("Invalid manifest path");
+    const data = byName.get(name);
+    if (!data) throw new Error("Missing package file: " + name);
+    if (sha256(data) !== manifest.files[name]) throw new Error("File hash mismatch: " + name);
+  }
+  for (const entry of entries) {
+    if (entry.name !== "vidaa.json" && !Object.prototype.hasOwnProperty.call(manifest.files, entry.name)) {
+      throw new Error("Unexpected package file: " + entry.name);
+    }
+  }
+  return { manifest, manifestBytes, byName };
+}
+
+function writeAtomic(file, text) {
+  const temp = file + ".nuvio-" + crypto.randomBytes(4).toString("hex");
+  fs.writeFileSync(temp, text, { mode: 0o644 });
+  fs.renameSync(temp, file);
+  if (fs.readFileSync(file, "utf8") !== text) throw new Error("Readback failed for " + file);
+}
+
+function readRegistry(file, fallback = null) {
+  const stat = fs.lstatSync(file);
+  if (!stat.isFile()) throw new Error("Registry is not a regular file: " + file);
+  return fs.readFileSync(file, "utf8");
+}
+
+function backup(backups, name, original) {
+  if (original === null) return;
+  fs.mkdirSync(backups, { recursive: true, mode: 0o755 });
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const target = path.join(backups, name + "." + stamp + "." + crypto.randomBytes(3).toString("hex") + ".json");
+  fs.writeFileSync(target, original, { mode: 0o644, flag: "wx" });
+}
+
+function updateServiceInfo(original, mainPath) {
+  const data = original === null ? { format: 1 } : JSON.parse(original);
+  if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("Invalid serviceinfo.json");
+  if (data.format === undefined) data.format = 1;
+  data[APP_ID] = { type: "ExtJSService", subType: "normal", main: mainPath };
+  const auto = Array.isArray(data.autoStart) ? data.autoStart.filter((id) => typeof id === "string") : [];
+  if (!auto.includes(APP_ID)) auto.push(APP_ID);
+  data.autoStart = auto;
+  return JSON.stringify(data);
+}
+
+function updateAppInfo(original) {
+  if (original === null) throw new Error("Appinfo.json is missing");
+  const data = JSON.parse(original);
+  if (!data || !Array.isArray(data.AppInfo)) throw new Error("Invalid Appinfo.json");
+  data.AppInfo = data.AppInfo.filter((entry) => !entry || entry.Id !== TILE_ID);
+  data.AppInfo.push({
+    Id: TILE_ID,
+    AppName: "Nuvio",
+    Title: "Nuvio",
+    URL: ORIGIN + "/",
+    StartCommand: ORIGIN + "/",
+    IconURL: ICON,
+    Icon_96: ICON,
+    Image: ICON,
+    Thumb: ICON,
+    Type: "Browser",
+    StoreType: "custom",
+    InstallTime: new Date().toISOString().slice(0, 10),
+    RunTimes: 0,
+    PreInstall: false
+  });
+  return JSON.stringify(data);
+}
+
+function removeServiceInfo(original) {
+  if (original === null) return null;
+  const data = JSON.parse(original);
+  if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("Invalid serviceinfo.json");
+  delete data[APP_ID];
+  if (Array.isArray(data.autoStart)) {
+    data.autoStart = data.autoStart.filter((id) => id !== APP_ID);
+    if (!data.autoStart.length) delete data.autoStart;
+  }
+  return JSON.stringify(data);
+}
+
+function removeAppInfo(original) {
+  if (original === null) return null;
+  const data = JSON.parse(original);
+  if (!data || !Array.isArray(data.AppInfo)) throw new Error("Invalid Appinfo.json");
+  data.AppInfo = data.AppInfo.filter((entry) => !entry || entry.Id !== TILE_ID);
+  return JSON.stringify(data);
+}
+
+function applyRegistries(loc, next) {
+  const originals = {};
+  for (const [key, file, fallback] of [
+    ["serviceinfo", loc.serviceinfo, null],
+    ["appinfo", loc.appinfo, null]
+  ]) {
+    try {
+      originals[key] = readRegistry(file);
+    } catch (error) {
+      if (error.code === "ENOENT") originals[key] = fallback;
+      else throw error;
+    }
+  }
+  const backups = path.join(loc.root, "backups");
+  backup(backups, "serviceinfo", originals.serviceinfo);
+  backup(backups, "Appinfo", originals.appinfo);
+  try {
+    if (next.serviceinfo !== undefined) {
+      if (next.serviceinfo === null) fs.rmSync(loc.serviceinfo, { force: true });
+      else writeAtomic(loc.serviceinfo, next.serviceinfo);
+    }
+    if (next.appinfo !== undefined) {
+      if (next.appinfo === null) fs.rmSync(loc.appinfo, { force: true });
+      else writeAtomic(loc.appinfo, next.appinfo);
+    }
+  } catch (error) {
+    restoreRegistries(loc, originals);
+    throw error;
+  }
+  return originals;
+}
+
+function restoreRegistries(loc, originals) {
+  if (!originals) return;
+  for (const [key, file] of [
+    ["serviceinfo", loc.serviceinfo],
+    ["appinfo", loc.appinfo]
+  ]) {
+    try {
+      if (originals[key] === null) fs.rmSync(file, { force: true });
+      else fs.writeFileSync(file, originals[key], { mode: 0o644 });
+    } catch {}
+  }
+}
+
+async function install(loc, base, config, args) {
+  const rand = crypto.randomBytes(6).toString("hex");
+  await fs.promises.mkdir(loc.root, { recursive: true, mode: 0o755 });
+  const incoming = path.join(loc.root, ".incoming-" + rand + ".zip");
+  const staging = path.join(loc.root, ".staging-" + rand);
+  let linkTemp = null;
+  let registryOriginals = null;
+  let previousLink = null;
+  let previousActive = null;
+  let switched = false;
+  let activeTouched = false;
+  const current = path.join(loc.root, "current");
+  const activeFile = path.join(loc.root, "active.json");
+  try {
+    await postEvent(base, {
+      stage: "downloading",
+      message: "Download Nuvio TV " + (config.version || ""),
+      percent: 0
+    });
+    await download(base + "package.zip", incoming, (received, total) => {
+      const percent = total ? Math.min(100, Math.floor((received / total) * 100)) : 0;
+      postEvent(base, {
+        stage: "downloading",
+        message: "Download Nuvio TV" + (config.version ? " " + config.version : ""),
+        percent
+      });
+    });
+    if (config.packageSha256 && sha256(await fs.promises.readFile(incoming)) !== config.packageSha256) {
+      throw new Error("Downloaded package hash does not match");
+    }
+    await postEvent(base, { stage: "verifying", message: "Verifica pacchetto", percent: 100 });
+    const entries = readZip(await fs.promises.readFile(incoming));
+    const { manifest, manifestBytes } = validatePackage(entries);
+    await postEvent(base, { stage: "installing", message: "Installazione Nuvio TV " + manifest.version });
+    await fs.promises.mkdir(staging, { recursive: true, mode: 0o755 });
+    for (const entry of entries) {
+      const target = path.join(staging, entry.name);
+      await fs.promises.mkdir(path.dirname(target), { recursive: true, mode: 0o755 });
+      await fs.promises.writeFile(target, entry.data, { mode: 0o644 });
+    }
+    const id = manifest.version + "-" + sha256(manifestBytes).slice(0, 12);
+    const versions = path.join(loc.root, "versions");
+    await fs.promises.mkdir(versions, { recursive: true, mode: 0o755 });
+    const destination = path.join(versions, id);
+    fs.rmSync(destination, { recursive: true, force: true });
+    fs.renameSync(staging, destination);
+    try {
+      const stat = fs.lstatSync(current);
+      if (stat.isSymbolicLink()) previousLink = fs.readlinkSync(current);
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+    try {
+      previousActive = fs.readFileSync(activeFile, "utf8");
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+    switched = true;
+    try {
+      const stat = fs.lstatSync(current);
+      if (stat.isSymbolicLink() || stat.isFile()) fs.unlinkSync(current);
+      else fs.rmSync(current, { recursive: true, force: true });
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+    linkTemp = path.join(loc.root, ".current-" + rand);
+    fs.symlinkSync(path.join("versions", id), linkTemp, "dir");
+    fs.renameSync(linkTemp, current);
+    linkTemp = null;
+    const previous = (() => {
+      try {
+        return JSON.parse(previousActive || "{}").id || null;
+      } catch {
+        return null;
+      }
+    })();
+    const serviceOriginal = (() => {
+      try {
+        return readRegistry(loc.serviceinfo);
+      } catch (error) {
+        if (error.code === "ENOENT") return null;
+        throw error;
+      }
+    })();
+    const appOriginal = readRegistry(loc.appinfo);
+    const serviceNext = updateServiceInfo(serviceOriginal, loc.main);
+    const appNext = updateAppInfo(appOriginal);
+    registryOriginals = applyRegistries(loc, { serviceinfo: serviceNext, appinfo: appNext });
+    activeTouched = true;
+    fs.writeFileSync(
+      activeFile,
+      JSON.stringify({ version: manifest.version, id, installedAt: new Date().toISOString(), previous, files: manifest.files }, null, 2),
+      { mode: 0o644 }
+    );
+    fs.rmSync(incoming, { force: true });
+    await postEvent(
+      base,
+      {
+        stage: "done",
+        done: true,
+        version: manifest.version,
+        needsRestart: true,
+        message: "Nuvio TV " + manifest.version + " installato. Riavvia la TV per attivare il servizio e la tile."
+      },
+      true
+    );
+    return { ok: true, version: manifest.version, needsRestart: true };
+  } catch (error) {
+    if (linkTemp) fs.rmSync(linkTemp, { force: true });
+    if (registryOriginals) restoreRegistries(loc, registryOriginals);
+    if (switched) {
+      try {
+        if (previousLink) {
+          fs.rmSync(current, { force: true });
+          fs.symlinkSync(previousLink, current, "dir");
+        } else if (fs.existsSync(current) && fs.lstatSync(current).isSymbolicLink()) {
+          fs.unlinkSync(current);
+        }
+      } catch {}
+    }
+    if (activeTouched) {
+      try {
+        if (previousActive !== null) fs.writeFileSync(activeFile, previousActive, { mode: 0o644 });
+        else fs.rmSync(activeFile, { force: true });
+      } catch {}
+    }
+    fs.rmSync(staging, { recursive: true, force: true });
+    fs.rmSync(incoming, { force: true });
+    throw error;
+  }
+}
+
+async function uninstall(loc, base) {
+  const serviceOriginal = (() => {
+    try {
+      return readRegistry(loc.serviceinfo);
+    } catch (error) {
+      if (error.code === "ENOENT") return null;
+      throw error;
+    }
+  })();
+  const appOriginal = (() => {
+    try {
+      return readRegistry(loc.appinfo);
+    } catch (error) {
+      if (error.code === "ENOENT") return null;
+      throw error;
+    }
+  })();
+  await postEvent(base, { stage: "removing", message: "Rimozione Nuvio TV" });
+  const originals = applyRegistries(loc, {
+    serviceinfo: removeServiceInfo(serviceOriginal),
+    appinfo: removeAppInfo(appOriginal)
+  });
+  try {
+    fs.rmSync(loc.root, { recursive: true, force: true });
+  } catch (error) {
+    restoreRegistries(loc, originals);
+    throw error;
+  }
+  await postEvent(
+    base,
+    {
+      stage: "done",
+      done: true,
+      version: null,
+      needsRestart: true,
+      message: "Nuvio TV rimosso. Riavvia la TV per aggiornare la schermata iniziale."
+    },
+    true
+  );
+  return { ok: true, needsRestart: true };
+}
+
+function acquireLock(loc) {
+  fs.mkdirSync(loc.root, { recursive: true, mode: 0o755 });
+  const lock = path.join(loc.root, ".install.lock");
+  try {
+    const stat = fs.statSync(lock);
+    if (Date.now() - stat.mtimeMs > 10 * 60 * 1000) fs.rmSync(lock, { force: true });
+    else return null;
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+  try {
+    fs.writeFileSync(lock, String(process.pid), { flag: "wx", mode: 0o644 });
+    return lock;
+  } catch (error) {
+    if (error.code === "EEXIST") return null;
+    throw error;
+  }
+}
+
+module.exports = async function tvInstall(args = {}) {
+  const loc = locations(args);
+  const base = String(args.base || "");
+  if (!/^https?:\/\/[^/]+\//.test(base)) return { ok: false, error: "Invalid installer URL" };
+  if (!args.testRoot) {
+    try {
+      fs.unlinkSync(__filename);
+    } catch {}
+  }
+  let lock = null;
+  try {
+    lock = acquireLock(loc);
+    if (!lock) return { ok: false, skipped: true, error: "Installer already running" };
+    const config = await readJson(base + "api/config");
+    if (config.action === "uninstall") return await uninstall(loc, base);
+    if (config.action !== "install") throw new Error("Unsupported action");
+    return await install(loc, base, config, args);
+  } catch (error) {
+    const message = String((error && error.message) || error);
+    await postEvent(base, { stage: "error", error: message, done: false, message }, true).catch(() => {});
+    return { ok: false, error: message };
+  } finally {
+    if (lock) {
+      try {
+        fs.rmSync(lock, { force: true });
+      } catch {}
+    }
+  }
+};

@@ -43,6 +43,7 @@ class InstallerConfig(json: JSONObject) {
     val webos = Platform(json.getJSONObject("webos"))
     val vega = Platform(json.getJSONObject("vega"))
     val tizen = Platform(json.getJSONObject("tizen"))
+    val vidaa = Platform(json.getJSONObject("vidaa"))
 }
 
 /** Equivalent of Electron app.getPath("userData") and os.homedir(). */
@@ -266,7 +267,7 @@ object Releases {
     }
 
     private fun platformConfig(config: InstallerConfig, platform: String) = when (platform) {
-        "webos" -> config.webos; "tizen" -> config.tizen; "vega" -> config.vega; else -> null
+        "webos" -> config.webos; "tizen" -> config.tizen; "vega" -> config.vega; "vidaa" -> config.vidaa; else -> null
     }
 
     fun recent(config: InstallerConfig, platform: String, limit: Int = 3): List<Map<String, Any?>> {
@@ -300,7 +301,7 @@ object Releases {
             ?: throw InstallerError("No $platform package was found in GitHub release $tag.")
         val cacheKey = tag.replace(Regex("[^a-z0-9._-]+", RegexOption.IGNORE_CASE), "-")
         val target = File(File(File(Paths.userData, "packages"), cacheKey), asset["name"].str())
-        fun verified() = (platform != "vega" && platform != "webos") || asset["digest"] == "sha256:" + sha256Hex(target.readBytes())
+        fun verified() = (platform != "vega" && platform != "webos" && platform != "vidaa") || asset["digest"] == "sha256:" + sha256Hex(target.readBytes())
         if (target.canRead() && verified()) {
             emit("info", "Using already downloaded package: ${target.path}")
         } else {

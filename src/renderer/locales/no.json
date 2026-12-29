@@ -184,5 +184,7 @@
   "vega.err.enable": "Amazon kunne ikke slå på utviklermodus ({{detail}}). Hver utviklerkonto er begrenset til 20 enheter.",
   "vega.err.ip": "Skriv inn en gyldig IP-adresse, for eksempel 192.168.1.50.",
   "vega.err.closed": "Ingen Fire TV svarte på {{ip}}. Kontroller adressen og at Connection Mode er satt til TCP/IP på port 5555.",
-  "vega.err.notVega": "Enheten på {{ip}} kjører ikke Vega OS eller avviser tilkoblingen. For Fire OS bruker du Nuvio for Android TV."
+  "vega.err.notVega": "Enheten på {{ip}} kjører ikke Vega OS eller avviser tilkoblingen. For Fire OS bruker du Nuvio for Android TV.",
+  "os.vidaa": "VIDAA",
+  "os.vidaaDesc": "Hisense VIDAA TVs"
 }

@@ -2,7 +2,7 @@ const { chromium } = require("playwright-core");
 const lab = require("../src/vidaa-lab");
 const assert = require("node:assert/strict");
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.VIDAA_CHROMIUM_PATH ? { executablePath: process.env.VIDAA_CHROMIUM_PATH } : {});
   try {
     const events = [];
     const port = await lab.start("127.0.0.1", (code) => events.push(code));

@@ -12,7 +12,6 @@ async function makePackage(root, version) {
   const files = {};
   for (const name of [
     "service.cjs",
-    "runtime.cjs",
     "engine.cjs",
     "engine-worker.cjs",
     "usenet-worker.cjs",

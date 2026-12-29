@@ -184,5 +184,7 @@
   "vega.err.enable": "Amazon nije mogao uključiti razvojni način ({{detail}}). Svaki razvojni račun ograničen je na 20 uređaja.",
   "vega.err.ip": "Unesite važeću IP adresu, na primjer 192.168.1.50.",
   "vega.err.closed": "Nijedan Fire TV nije odgovorio na {{ip}}. Provjerite adresu i je li Connection Mode postavljen na TCP/IP s portom 5555.",
-  "vega.err.notVega": "Uređaj na {{ip}} ne koristi Vega OS ili odbija vezu. Za Fire OS koristite Nuvio za Android TV."
+  "vega.err.notVega": "Uređaj na {{ip}} ne koristi Vega OS ili odbija vezu. Za Fire OS koristite Nuvio za Android TV.",
+  "os.vidaa": "VIDAA",
+  "os.vidaaDesc": "Hisense VIDAA TVs"
 }

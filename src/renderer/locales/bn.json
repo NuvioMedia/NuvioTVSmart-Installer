@@ -184,5 +184,7 @@
   "vega.err.enable": "Amazon ডেভেলপার মোড চালু করতে পারেনি ({{detail}})। প্রতিটি ডেভেলপার অ্যাকাউন্টে সর্বোচ্চ ২০টি ডিভাইস অনুমোদিত।",
   "vega.err.ip": "একটি সঠিক IP ঠিকানা লিখুন, যেমন 192.168.1.50।",
   "vega.err.closed": "{{ip}}-এ কোনো Fire TV সাড়া দেয়নি। ঠিকানা এবং Connection Mode পোর্ট 5555-সহ TCP/IP-তে সেট আছে কি না দেখুন।",
-  "vega.err.notVega": "{{ip}}-এর ডিভাইসটি Vega OS-এ চলে না বা সংযোগ প্রত্যাখ্যান করছে। Fire OS-এর জন্য Android TV-র Nuvio ব্যবহার করুন।"
+  "vega.err.notVega": "{{ip}}-এর ডিভাইসটি Vega OS-এ চলে না বা সংযোগ প্রত্যাখ্যান করছে। Fire OS-এর জন্য Android TV-র Nuvio ব্যবহার করুন।",
+  "os.vidaa": "VIDAA",
+  "os.vidaaDesc": "Hisense VIDAA TVs"
 }

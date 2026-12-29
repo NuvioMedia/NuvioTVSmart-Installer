@@ -4,7 +4,7 @@ const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const lab = require("../src/vidaa-lab");
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.VIDAA_CHROMIUM_PATH ? { executablePath: process.env.VIDAA_CHROMIUM_PATH } : {});
   try {
     for (const [width, height] of [
       [1200, 800],

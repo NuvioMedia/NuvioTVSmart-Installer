@@ -22,5 +22,9 @@
   "vega": {
     "appId": "com.nuvio.tv",
     "assetPattern": "^NuvioTV-Vega-armv7-v?\\d+\\.\\d+\\.\\d+\\.vpkg$"
+  },
+  "vidaa": {
+    "appId": "com.nuvio.tv",
+    "assetPattern": "^NuvioTV-VIDAA-v?\\d+\\.\\d+\\.\\d+\\.zip$"
   }
 }

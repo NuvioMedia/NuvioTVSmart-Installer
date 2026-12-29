@@ -184,5 +184,7 @@
   "vega.err.enable": "Amazon nemohol zapnúť vývojársky režim ({{detail}}). Každý vývojársky účet je obmedzený na 20 zariadení.",
   "vega.err.ip": "Zadajte platnú IP adresu, napríklad 192.168.1.50.",
   "vega.err.closed": "Na adrese {{ip}} neodpovedal žiadny Fire TV. Skontrolujte adresu a či je Connection Mode nastavený na TCP/IP s portom 5555.",
-  "vega.err.notVega": "Zariadenie na adrese {{ip}} nepoužíva Vega OS alebo odmieta pripojenie. Pre Fire OS použite Nuvio pre Android TV."
+  "vega.err.notVega": "Zariadenie na adrese {{ip}} nepoužíva Vega OS alebo odmieta pripojenie. Pre Fire OS použite Nuvio pre Android TV.",
+  "os.vidaa": "VIDAA",
+  "os.vidaaDesc": "Hisense VIDAA TVs"
 }

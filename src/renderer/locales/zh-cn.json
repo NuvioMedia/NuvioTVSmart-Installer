@@ -184,5 +184,7 @@
   "vega.err.enable": "Amazon 无法开启开发者模式（{{detail}}）。每个开发者账户最多 20 台设备。",
   "vega.err.ip": "请输入有效的 IP 地址，例如 192.168.1.50。",
   "vega.err.closed": "{{ip}} 上没有 Fire TV 响应。请检查地址，并确认 Connection Mode 已设为 TCP/IP，端口为 5555。",
-  "vega.err.notVega": "{{ip}} 上的设备未运行 Vega OS 或拒绝连接。Fire OS 设备请使用 Android TV 版 Nuvio。"
+  "vega.err.notVega": "{{ip}} 上的设备未运行 Vega OS 或拒绝连接。Fire OS 设备请使用 Android TV 版 Nuvio。",
+  "os.vidaa": "VIDAA",
+  "os.vidaaDesc": "Hisense VIDAA TVs"
 }

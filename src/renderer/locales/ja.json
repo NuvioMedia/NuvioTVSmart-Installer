@@ -184,5 +184,7 @@
   "vega.err.enable": "Amazonで開発者モードをオンにできませんでした（{{detail}}）。開発者アカウントごとに20台までに制限されています。",
   "vega.err.ip": "192.168.1.50のような有効なIPアドレスを入力してください。",
   "vega.err.closed": "{{ip}} で応答するFire TVがありません。アドレスと、Connection ModeがTCP/IP（ポート5555）に設定されていることを確認してください。",
-  "vega.err.notVega": "{{ip}} のデバイスはVega OSではないか、接続を拒否しています。Fire OSではAndroid TV版のNuvioを使用してください。"
+  "vega.err.notVega": "{{ip}} のデバイスはVega OSではないか、接続を拒否しています。Fire OSではAndroid TV版のNuvioを使用してください。",
+  "os.vidaa": "VIDAA",
+  "os.vidaaDesc": "Hisense VIDAA TVs"
 }

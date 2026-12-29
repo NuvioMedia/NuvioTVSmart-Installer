@@ -184,5 +184,7 @@
   "vega.err.enable": "Az Amazon nem tudta bekapcsolni a fejlesztői módot ({{detail}}). Fejlesztői fiókonként legfeljebb 20 eszköz engedélyezett.",
   "vega.err.ip": "Adj meg érvényes IP-címet, például: 192.168.1.50.",
   "vega.err.closed": "Egyetlen Fire TV sem válaszolt a(z) {{ip}} címen. Ellenőrizd a címet, és hogy a Connection Mode értéke TCP/IP, 5555-ös porttal.",
-  "vega.err.notVega": "A(z) {{ip}} címen lévő eszköz nem Vega OS-t használ, vagy elutasítja a kapcsolatot. Fire OS esetén használd a Nuvio Android TV-s változatát."
+  "vega.err.notVega": "A(z) {{ip}} címen lévő eszköz nem Vega OS-t használ, vagy elutasítja a kapcsolatot. Fire OS esetén használd a Nuvio Android TV-s változatát.",
+  "os.vidaa": "VIDAA",
+  "os.vidaaDesc": "Hisense VIDAA TVs"
 }

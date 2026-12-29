@@ -376,6 +376,10 @@ navBack.addEventListener('click', () => {
 // OS Selection
 osCards.forEach(card => {
   card.addEventListener('click', () => {
+    if (card.dataset.os === 'vidaa') {
+      window.NuvioVidaaInstall?.open?.();
+      return;
+    }
     state.os = card.dataset.os;
     setView('mode');
   });

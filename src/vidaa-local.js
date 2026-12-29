@@ -28,7 +28,6 @@ async function verify(dir, expected) {
     "engine-worker.cjs",
     "usenet-worker.cjs",
     "usenet-provider-tune.cjs",
-    "runtime.cjs",
     "web/index.html",
     "web/nuvio.env.js",
     "web/app.bundle.js",

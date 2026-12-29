@@ -184,5 +184,7 @@
   "vega.err.enable": "Amazon non è riuscita ad attivare la modalità sviluppatore ({{detail}}). Ogni account sviluppatore è limitato a 20 dispositivi.",
   "vega.err.ip": "Inserisci un indirizzo IP valido, ad esempio 192.168.1.50.",
   "vega.err.closed": "Nessuna Fire TV ha risposto all'indirizzo {{ip}}. Controlla l'indirizzo e che Connection Mode sia impostato su TCP/IP con porta 5555.",
-  "vega.err.notVega": "Il dispositivo all'indirizzo {{ip}} non usa Vega OS o rifiuta la connessione. Per Fire OS usa Nuvio per Android TV."
+  "vega.err.notVega": "Il dispositivo all'indirizzo {{ip}} non usa Vega OS o rifiuta la connessione. Per Fire OS usa Nuvio per Android TV.",
+  "os.vidaa": "VIDAA",
+  "os.vidaaDesc": "TV Hisense VIDAA"
 }

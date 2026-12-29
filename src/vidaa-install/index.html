@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nuvio TV · VIDAA</title>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #091320;
+        color: #eff6ff;
+        font: 1.6vw/1.45 Arial, sans-serif;
+        padding: 3vw;
+      }
+      main { width: 100%; max-width: 78vw; text-align: center; }
+      header { color: #60e6cf; letter-spacing: 0.16em; font-size: 1.1vw; margin-bottom: 1vw; }
+      h1 { font-size: 3.4vw; margin: 0.4vw 0; }
+      #meta { color: #adc0d6; font-size: 1.4vw; margin-bottom: 2vw; }
+      #state { font-size: 1.8vw; min-height: 3vw; margin: 1.5vw 0; }
+      #bar {
+        height: 0.8vw;
+        background: #16273c;
+        border-radius: 1vw;
+        overflow: hidden;
+        margin: 1vw auto 2vw;
+        max-width: 55vw;
+        display: none;
+      }
+      #bar i { display: block; height: 100%; width: 0%; background: #60e6cf; transition: width 0.3s; }
+      button {
+        width: 100%;
+        max-width: 58vw;
+        padding: 1.7vw 2.4vw;
+        border-radius: 1vw;
+        border: 0.3vw solid transparent;
+        background: #12675e;
+        color: #fff;
+        font: inherit;
+        font-size: 2vw;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      button:focus { outline: none; border-color: #fff; }
+      button:disabled { opacity: 0.55; }
+      #hint { color: #9fb3ca; font-size: 1.2vw; margin-top: 1.6vw; }
+      #error { color: #ffb4b4; font-size: 1.4vw; margin-top: 1.4vw; white-space: pre-wrap; }
+      .hidden { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>NUVIO TV &nbsp;/&nbsp; VIDAA</header>
+      <h1 id="title">Nuvio TV</h1>
+      <div id="meta"></div>
+      <div id="state">Preparazione…</div>
+      <div id="bar"><i id="fill"></i></div>
+      <button id="go" type="button" disabled>Attendi…</button>
+      <div id="hint"></div>
+      <div id="error" role="alert"></div>
+    </main>
+    <script>
+      (function () {
+        "use strict";
+        var it = String(navigator.language || "").toLowerCase().indexOf("it") === 0;
+        var L = function (en, italian) { return it ? italian : en; };
+        var base = new URL("./", location.href).href;
+        var title = document.getElementById("title");
+        var meta = document.getElementById("meta");
+        var stateEl = document.getElementById("state");
+        var bar = document.getElementById("bar");
+        var fill = document.getElementById("fill");
+        var button = document.getElementById("go");
+        var hint = document.getElementById("hint");
+        var errorEl = document.getElementById("error");
+        var config = null;
+        var busy = false;
+        var pollTimer = null;
+        var waitingTimer = null;
+        var lastState = null;
+
+        function setState(text, percent) {
+          stateEl.textContent = text;
+          if (typeof percent === "number") {
+            bar.style.display = "block";
+            fill.style.width = Math.max(0, Math.min(100, percent)) + "%";
+          }
+        }
+        function fail(text) {
+          busy = false;
+          button.disabled = false;
+          errorEl.textContent = text;
+          try {
+            fetch(base + "api/event", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ stage: "error", error: text })
+            }).catch(function () {});
+          } catch (e) {}
+        }
+        function hasBridge() {
+          return !!(window.vowOS && window.vowOS.service &&
+            typeof window.vowOS.service.syncExecute === "function" &&
+            typeof window.vowOS.service.execute === "function");
+        }
+        function startFetcher() {
+          return new Promise(function (resolve) {
+            var done = false;
+            var timer = setTimeout(function () { finish({ ok: false, error: "timeout" }); }, 12000);
+            function finish(value) {
+              if (done) return;
+              done = true;
+              clearTimeout(timer);
+              resolve(value);
+            }
+            try {
+              var q = vowOS.service.execute("phoenix://service/basic/fetcher", {
+                method: "start",
+                timeout: 10,
+                onComplete: function (message) { finish({ ok: true, message: message }); },
+                onError: function (message) { finish({ ok: false, error: JSON.stringify(message) }); }
+              });
+              if (q !== true) finish({ ok: false, error: "not queued" });
+            } catch (e) {
+              finish({ ok: false, error: String(e) });
+            }
+          });
+        }
+        function stageModule(url, name) {
+          var dirs = [
+            "/APPS/pkgs/tv.vidaa.jsservice.basic/CHA/functions/fetch",
+            "/APPS/pkgs/tv.vidaa.jsservice.system/current/functions/fetch",
+            "/APPS/pkgs/tv.vidaa.jsservice.system/CHA/functions/fetch"
+          ];
+          var last = "";
+          for (var i = 0; i < dirs.length; i++) {
+            try {
+              var result = vowOS.service.syncExecute("basic/fetcher", {
+                api: "fetchFile",
+                args: JSON.stringify({ url: url, directory: dirs[i] + "/" + name + ".js", permission: 420 })
+              });
+              if (result && (result.ret === true || result.ret === "true")) return { ok: true, path: dirs[i] + "/" + name + ".js" };
+              last = JSON.stringify(result);
+            } catch (e) {
+              last = String(e);
+            }
+          }
+          return { ok: false, error: last };
+        }
+        function trigger(name) {
+          var body = JSON.stringify({ base: base });
+          fetch("http://localhost:9009/function/basic/fetch/" + name, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "identifier": "" },
+            body: body
+          }).catch(function () {});
+          // Some firmware answers only on the phoenix HTTPS port; try it only if the module has not reported yet.
+          setTimeout(function () {
+            if (!busy || (lastState && lastState.phase !== "waiting")) return;
+            fetch("https://localhost:9888/function/basic/fetch/" + name, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "identifier": "" },
+              body: body
+            }).catch(function () {});
+          }, 3500);
+        }
+        function pollState() {
+          fetch(base + "api/state", { cache: "no-store" })
+            .then(function (response) { return response.json(); })
+            .then(function (state) {
+              lastState = state;
+              if (!busy) return;
+              if (state.phase === "done") {
+                busy = false;
+                clearInterval(pollTimer);
+                clearTimeout(waitingTimer);
+                setState(state.message || L("Done", "Fatto"), 100);
+                button.classList.add("hidden");
+                hint.textContent = L(
+                  "Restart the TV (power button → Restart, or unplug it briefly). Then open the Nuvio tile from the TV home screen.",
+                  "Riavvia la TV (tasto accensione → Riavvia, oppure stacca e riattacca la corrente). Poi apri la tile Nuvio dalla schermata iniziale."
+                );
+                return;
+              }
+              if (state.phase === "error" || state.error) {
+                busy = false;
+                clearInterval(pollTimer);
+                clearTimeout(waitingTimer);
+                errorEl.textContent = state.error || state.message || L("Installation failed", "Installazione non riuscita");
+                button.disabled = false;
+                button.textContent = config && config.action === "uninstall"
+                  ? L("Try removal again", "Riprova rimozione")
+                  : L("Try installation again", "Riprova installazione");
+                return;
+              }
+              if (state.message) setState(state.message, typeof state.percent === "number" ? state.percent : 0);
+            })
+            .catch(function () {});
+        }
+        function begin() {
+          if (busy || !config) return;
+          busy = true;
+          lastState = null;
+          errorEl.textContent = "";
+          button.disabled = true;
+          button.textContent = L("Working…", "Operazione in corso…");
+          setState(L("Starting…", "Avvio…"), 0);
+          startFetcher().then(function (started) {
+            if (!started.ok) throw new Error(L("Could not start the TV downloader: ", "Impossibile avviare il downloader della TV: ") + started.error);
+            setState(L("Downloading the installer module…", "Download del modulo di installazione…"), 0);
+            var name = "nuvio_setup_" + Date.now().toString(36);
+            var staged = stageModule(base + "tv.js?t=" + Date.now(), name);
+            if (!staged.ok) throw new Error(L("This TV does not expose the compatible installer interface. ", "Questa TV non espone l'interfaccia di installazione compatibile. ") + (staged.error || ""));
+            trigger(name);
+            pollTimer = setInterval(pollState, 500);
+            pollState();
+            waitingTimer = setTimeout(function () {
+              if (!busy) return;
+              fetch(base + "api/state", { cache: "no-store" })
+                .then(function (r) { return r.json(); })
+                .then(function (state) {
+                  if (busy && state.phase === "waiting") {
+                    clearInterval(pollTimer);
+                    fail(L(
+                      "The TV did not start the installer. Close this page, reopen the address and press the button again.",
+                      "La TV non ha avviato l'installer. Chiudi questa pagina, riapri l'indirizzo e premi di nuovo il pulsante."
+                    ));
+                  }
+                })
+                .catch(function () {});
+            }, 25000);
+          }).catch(function (e) { fail(String(e && e.message || e)); });
+        }
+
+        fetch(base + "api/config", { cache: "no-store" })
+          .then(function (response) { return response.json(); })
+          .then(function (value) {
+            config = value;
+            var install = config.action === "install";
+            title.textContent = install ? L("Install Nuvio TV", "Installa Nuvio TV") : L("Remove Nuvio TV", "Rimuovi Nuvio TV");
+            meta.textContent = install
+              ? (config.version ? "Nuvio TV " + config.version : "Nuvio TV")
+              : L("Nuvio TV will be removed from this TV.", "Nuvio TV verrà rimosso da questa TV.");
+            button.textContent = install ? L("Install Nuvio TV", "Installa Nuvio TV") : L("Remove Nuvio TV", "Rimuovi Nuvio TV");
+            if (!hasBridge()) {
+              setState(L("Open this address in the TV's built-in browser.", "Apri questo indirizzo nel browser integrato della TV."));
+              button.disabled = true;
+              button.textContent = L("TV browser required", "Serve il browser della TV");
+              errorEl.textContent = L(
+                "The page must be opened on the VIDAA TV itself, not on a computer or phone.",
+                "La pagina va aperta direttamente sulla TV VIDAA, non su computer o telefono."
+              );
+              return;
+            }
+            setState(install ? L("Ready to install.", "Pronto per l'installazione.") : L("Ready to remove.", "Pronto per la rimozione."), 0);
+            button.disabled = false;
+            hint.textContent = L(
+              "Keep this page open. The TV downloads files from the Installer on the local network.",
+              "Tieni questa pagina aperta. La TV scarica i file dall'Installer sulla rete locale."
+            );
+          })
+          .catch(function () {
+            setState(L("Installer connection lost.", "Connessione con l'Installer assente."));
+            errorEl.textContent = L("Keep the Installer open on the same network and reopen this address.", "Tieni l'Installer aperto sulla stessa rete e riapri questo indirizzo.");
+          });
+        button.addEventListener("click", begin);
+      })();
+    </script>
+  </body>
+</html>

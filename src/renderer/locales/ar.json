@@ -184,5 +184,7 @@
   "vega.err.enable": "تعذّر على Amazon تفعيل وضع المطور ({{detail}}). يقتصر كل حساب مطوّر على 20 جهازًا.",
   "vega.err.ip": "أدخل عنوان IP صالحًا، مثل 192.168.1.50.",
   "vega.err.closed": "لم يستجب أي جهاز Fire TV على {{ip}}. تحقق من العنوان ومن ضبط Connection Mode على TCP/IP بالمنفذ 5555.",
-  "vega.err.notVega": "الجهاز على {{ip}} لا يعمل بنظام Vega OS أو يرفض الاتصال. لنظام Fire OS استخدم Nuvio لنظام Android TV."
+  "vega.err.notVega": "الجهاز على {{ip}} لا يعمل بنظام Vega OS أو يرفض الاتصال. لنظام Fire OS استخدم Nuvio لنظام Android TV.",
+  "os.vidaa": "VIDAA",
+  "os.vidaaDesc": "Hisense VIDAA TVs"
 }

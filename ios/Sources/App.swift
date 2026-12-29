@@ -27,6 +27,9 @@ final class InstallerViewController: UIViewController, WKScriptMessageHandlerWit
     private lazy var vidaaLab = VidaaLab(root: Bundle.main.bundleURL.appendingPathComponent("web/app/vidaa-probe")) { [weak self] code in
         self?.emit("vidaa", code)
     }
+    private lazy var vidaaInstall = VidaaInstall(root: Bundle.main.bundleURL.appendingPathComponent("web/app/vidaa-install")) { [weak self] type, text in
+        self?.emit(type, text)
+    }
     private var authServer: SamsungAuthServer?
     private weak var safari: SFSafariViewController?
 
@@ -157,6 +160,24 @@ final class InstallerViewController: UIViewController, WKScriptMessageHandlerWit
             if ip.isEmpty { vidaaLab.stop(); return 0 }
             guard localIPv4Addresses().contains(ip) else { throw InstallerError("Choose a local network address.") }
             return try await vidaaLab.start(ip: ip)
+        case "vidaaStart":
+            let options = args.first as? [String: Any] ?? [:]
+            let ip = options["ip"] as? String ?? ""
+            guard localIPv4Addresses().contains(ip) else { throw InstallerError("Choose one of this device's local network addresses.") }
+            let action = (options["action"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "install"
+            var package: URL?
+            if action == "install" {
+                let local = options["packagePath"] as? String ?? ""
+                package = local.isEmpty
+                    ? try await Releases.resolveAsset(config, { [weak self] type, text in self?.emit(type, text) }, platform: "vidaa", releaseId: options["releaseId"] as? String)
+                    : URL(fileURLWithPath: local)
+            }
+            return try await vidaaInstall.start(ip: ip, requestedAction: action, package: package)
+        case "vidaaState":
+            return vidaaInstall.stateSnapshot()
+        case "vidaaStop":
+            vidaaInstall.stop()
+            return true
         case "getConfig":
             return ["repo": config.githubRepo, "webosAppId": config.webos.appId, "tizenAppId": config.tizen.appId,
                     "platform": "ios", "localIps": localIPv4Addresses(),

@@ -3,7 +3,7 @@
   <img src="logo/nuvio_wordmark.png" alt="Nuvio" width="300" />
 
   <p>
-    The desktop and mobile companion for installing Nuvio TV on Samsung Tizen, LG webOS and Amazon Vega OS.
+    The desktop and mobile companion for installing Nuvio TV on Samsung Tizen, LG webOS, Amazon Vega OS and Hisense VIDAA.
     <br />
     Download, sign, install, update, launch, and remove the TV app from one place.
   </p>
@@ -78,6 +78,7 @@ The installer reads the release configuration from `installer.config.json`, down
 
 ## Supported TVs
 
+- **Hisense VIDAA** — stock VIDAA TVs with the TV Browser and the local installer interfaces described below. No root, DNS or router changes, and no developer partner access.
 - **Amazon Fire TV Stick with Vega OS 2.0** — Fire TV Stick 4K Select (2025), Fire TV Stick HD (2nd Gen, 2026) and Fire TV Stick 4K (3rd Gen, 2026). Check **Settings → My Fire TV → About** and [Amazon's device list](https://developer.amazon.com/docs/vega/2.0/vega-release-notes). For Fire OS devices, including earlier Android-based Sticks, use [Nuvio for Android TV](https://github.com/NuvioMedia/NuvioTV).
 - **Samsung Tizen 3+** — 2017 and newer; standalone WGT installation through Developer Mode. EngineFS/P2P and plugins start at Tizen 5.
 - **LG webOS 3+** — 2016 and newer; installation through the official webOS Developer Mode tools. P2P and plugins start at webOS 5.
@@ -97,6 +98,33 @@ The magnifier next to `TV IP Address` searches the local network and lists the S
 - Windows, macOS and Android apps use SSDP and show each TV's name and model. A Samsung row also shows the TV's `Host PC IP`, so a mismatch with this device is visible before starting an install.
 - The iOS app cannot send SSDP without Apple's multicast entitlement, which sideloaded builds do not carry, so it scans the phone's `/24` over TCP instead. The scan takes a few seconds, needs Local Network access (allow it when iOS asks), and can only list TVs in the same address block as the phone.
 - The TV must be on and on the same network. Routers or access points that block multicast or isolate Wi-Fi clients can hide a TV; typing its IP manually always works.
+
+### Hisense VIDAA
+
+VIDAA has no supported LAN install API. The installer therefore guides one short page on the TV
+itself while keeping everything else automatic:
+
+1. Choose **VIDAA** on the start screen. Pick the local network address of this device, choose a
+   GitHub release (or a local `.zip` package) and press **Install Nuvio TV**. The Installer
+   verifies the package manifest and SHA-256 before serving it.
+2. Open the displayed address in the TV's built-in browser. On the TV page press the single
+   **Install Nuvio TV** button. The TV downloads the package from the Installer over the local
+   network, verifies every file, writes it under `/APPS/nuvio-app/`, registers the local service
+   for automatic start and adds the Nuvio tile. The Installer shows live progress.
+3. Restart the TV (power button → Restart, or unplug briefly). Open the **Nuvio** tile on the TV
+   home screen. After this step the TV runs the app and its local service by itself; no computer,
+   phone or external host is needed. Keep the TV connected to the network as the stock launcher
+   requires an active network link.
+
+The same page handles updates (install a newer package; local storage stays on
+`http://127.0.0.1:8810`) and **Remove from TV**. Removal restores the TV registries to the entries
+that were not Nuvio's and deletes `/APPS/nuvio-app`. A restart is required after either action.
+
+The page and TV module stay on the selected home network for at most ten minutes and stop when
+the dialog closes. Backups of the two TV registries are written under `/APPS/nuvio-app/backups`
+before any change. These VIDAA interfaces are undocumented and may change with a firmware update;
+the path is validated with local tests and browser simulation and still needs validation on
+physical TVs, starting with the M2SE Pro report in issue #790.
 
 ### Amazon Fire TV Stick · Vega OS
 
@@ -248,6 +276,7 @@ The GitHub release workflow publishes the installer input packages together:
 - `package:tizen` creates the unsigned WGT used by development and this installer;
 - `package:vega` creates `NuvioTV-Vega-armv7-<version>.vpkg` for Fire TV when Vega packaging is enabled;
 - `package:webos` creates the installable LG IPK;
+- `package:vidaa:zip` creates `NuvioTV-VIDAA-<version>.zip` for VIDAA;
 - `package:tizen:store` is a separate Samsung Seller Office build that requires an official Tizen security profile.
 
 The unsigned Samsung WGT is intentional: the installer must sign it locally with the author certificate associated with the target TV DUID. Do not replace it with a Store-signed package. Keeping the installer WGT separate preserves both local Developer Mode installation and the Store publication flow.

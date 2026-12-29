@@ -184,5 +184,7 @@
   "vega.err.enable": "Amazon couldn't turn on Developer Mode ({{detail}}). Each developer account is limited to 20 devices.",
   "vega.err.ip": "Enter a valid IP address, such as 192.168.1.50.",
   "vega.err.closed": "No Fire TV answered at {{ip}}. Check the address and that Connection Mode is set to TCP/IP on port 5555.",
-  "vega.err.notVega": "The device at {{ip}} doesn't run Vega OS or refuses the connection. For Fire OS, use Nuvio for Android TV."
+  "vega.err.notVega": "The device at {{ip}} doesn't run Vega OS or refuses the connection. For Fire OS, use Nuvio for Android TV.",
+  "os.vidaa": "VIDAA",
+  "os.vidaaDesc": "Hisense VIDAA TVs"
 }

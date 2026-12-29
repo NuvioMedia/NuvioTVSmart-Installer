@@ -184,5 +184,7 @@
   "vega.err.enable": "A Amazon não conseguiu ativar o modo de programador ({{detail}}). Cada conta de programador está limitada a 20 dispositivos.",
   "vega.err.ip": "Introduza um endereço IP válido, como 192.168.1.50.",
   "vega.err.closed": "Nenhuma Fire TV respondeu em {{ip}}. Verifique o endereço e se o Connection Mode está em TCP/IP na porta 5555.",
-  "vega.err.notVega": "O dispositivo em {{ip}} não utiliza o Vega OS ou recusa a ligação. Para Fire OS, utilize o Nuvio para Android TV."
+  "vega.err.notVega": "O dispositivo em {{ip}} não utiliza o Vega OS ou recusa a ligação. Para Fire OS, utilize o Nuvio para Android TV.",
+  "os.vidaa": "VIDAA",
+  "os.vidaaDesc": "Hisense VIDAA TVs"
 }
