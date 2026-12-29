@@ -8,7 +8,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /** Fixed, public test fixtures only. No access to installer data or installed apps. */
-class VidaaLab(private val assets: AssetManager) {
+class VidaaLab(private val assets: AssetManager, private val report: (String) -> Unit) {
     private var listener: ServerSocket? = null
     private val types = mapOf("index.html" to "text/html; charset=utf-8", "probe.js" to "text/javascript",
         "test264.mp4" to "video/mp4", "test265.mp4" to "video/mp4", "test.webm" to "video/webm")
@@ -61,6 +61,12 @@ class VidaaLab(private val assets: AssetManager) {
             out.write("HTTP/1.1 $status\r\nConnection: close\r\nCache-Control: no-store\r\n$extra\r\n".toByteArray())
         }
         if (request.size < 2 || request[0] !in listOf("GET","HEAD")) return respond("405 Method Not Allowed")
+        if (request[0] == "GET" && request[1] == "/event") {
+            val code = lines.firstOrNull { it.startsWith("X-Vidaa-Event:", true) }?.substringAfter(":")?.trim()
+            if (code == null || !Regex("[0-9]{2}").matches(code)) return respond("400 Bad Request")
+            synchronized(this) { if (listener?.localPort == socket.localPort) report(code) }
+            return respond("204 No Content")
+        }
         val name = request[1].removePrefix("/").ifEmpty { "index.html" }
         val type = types[name] ?: return respond("404 Not Found")
         val data = assets.open("web/app/vidaa-probe/$name").use { it.readBytes() }

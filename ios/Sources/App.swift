@@ -24,7 +24,9 @@ final class InstallerViewController: UIViewController, WKScriptMessageHandlerWit
     private var webView: WKWebView!
     private let config: InstallerConfig
     private var pickerContinuation: CheckedContinuation<[URL]?, Never>?
-    private let vidaaLab = VidaaLab(root: Bundle.main.bundleURL.appendingPathComponent("web/app/vidaa-probe"))
+    private lazy var vidaaLab = VidaaLab(root: Bundle.main.bundleURL.appendingPathComponent("web/app/vidaa-probe")) { [weak self] code in
+        self?.emit("vidaa", code)
+    }
     private var authServer: SamsungAuthServer?
     private weak var safari: SFSafariViewController?
 

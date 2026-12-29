@@ -9,7 +9,11 @@ import Network
     private let types = ["index.html":"text/html; charset=utf-8", "probe.js":"text/javascript",
                          "test264.mp4":"video/mp4", "test265.mp4":"video/mp4", "test.webm":"video/webm"]
 
-    init(root: URL) { self.root = root }
+    private let report: (String) -> Void
+    init(root: URL, report: @escaping (String) -> Void = { _ in }) {
+        self.root = root
+        self.report = report
+    }
     deinit { listener?.cancel() }
 
     func stop() {
@@ -86,6 +90,14 @@ import Network
         let lines = header.components(separatedBy: "\r\n")
         let request = lines[0].components(separatedBy: " ")
         guard request.count >= 2, ["GET","HEAD"].contains(request[0]) else { return reply("405 Method Not Allowed") }
+        if request[0] == "GET", request[1] == "/event" {
+            guard let field = lines.first(where: { $0.lowercased().hasPrefix("x-vidaa-event:") }),
+                  let value = field.split(separator: ":", maxSplits: 1).last else { return reply("400 Bad Request") }
+            let code = value.trimmingCharacters(in: .whitespaces)
+            guard code.utf8.count == 2, code.utf8.allSatisfy({ (48...57).contains($0) }) else { return reply("400 Bad Request") }
+            report(code)
+            return reply("204 No Content")
+        }
         let name = request[1] == "/" ? "index.html" : String(request[1].dropFirst())
         guard request[1].hasPrefix("/"), let type = types[name],
               let data = try? Data(contentsOf: root.appendingPathComponent(name)) else { return reply("404 Not Found") }

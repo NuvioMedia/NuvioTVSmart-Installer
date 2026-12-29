@@ -21,7 +21,14 @@ const files = new Map(
     },
   ]),
 );
+let report;
 const server = http.createServer((req, res) => {
+  if (req.method === "GET" && req.url === "/event") {
+    const code = req.headers["x-vidaa-event"];
+    if (!/^[0-9]{2}$/.test(code)) return res.writeHead(400).end();
+    report?.(code);
+    return res.writeHead(204, { "Cache-Control": "no-store" }).end();
+  }
   const item = files.get(req.url);
   if (!item) return res.writeHead(404).end();
   if (!["GET", "HEAD"].includes(req.method)) return res.writeHead(405).end();
@@ -55,14 +62,16 @@ const server = http.createServer((req, res) => {
 
 let expiry;
 function stop() {
+  report = null;
   clearTimeout(expiry);
   if (server.listening) {
     server.close();
     server.closeAllConnections();
   }
 }
-async function start(ip) {
+async function start(ip, onEvent) {
   stop();
+  report = onEvent;
   await new Promise((resolve, reject) => {
     server.once("error", reject);
     server.listen(0, ip, () => {

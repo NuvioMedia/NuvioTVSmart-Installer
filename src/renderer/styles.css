@@ -929,3 +929,7 @@ input.vega-code { text-transform: uppercase; font-size: 26px !important; }
 #vidaa-dialog p, #vidaa-status { display: block; line-height: 1.5; margin: 16px 0; }
 #vidaa-status { color: #a4ead8; overflow-wrap: anywhere; }
 #vidaa-dialog select, #vidaa-dialog button { width: 100%; padding: 10px; margin: 4px 0; }
+#vidaa-log { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 20vh; overflow: auto; font: 12px/1.6 monospace; background: #10131b; border-radius: 8px; padding: 10px; }
+#vidaa-log:empty { display: none; }
+#vidaa-actions { display: flex; gap: 8px; }
+#vidaa-notice { display: block; overflow-wrap: anywhere; }

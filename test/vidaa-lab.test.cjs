@@ -27,3 +27,16 @@ test("VIDAA test server exposes only fixtures and stops on demand", async (t) =>
     await assert.rejects(fetch(url));
   }
 });
+
+test("Only numeric VIDAA events reach the current log session", async (t) => {
+  t.after(lab.stop);
+  const seen = [];
+  const port = await lab.start("127.0.0.1", (code) => seen.push(code));
+  const send = (code) =>
+    fetch("http://127.0.0.1:" + port + "/event", {
+      headers: { "X-Vidaa-Event": code },
+    });
+  assert.equal((await send("18")).status, 204);
+  assert.equal((await send("not-a-result")).status, 400);
+  assert.deepEqual(seen, ["18"]);
+});

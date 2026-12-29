@@ -38,7 +38,7 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /** Hosts the desktop renderer (index.html/styles.css/renderer.js) and implements the preload.js API natively. */
 class MainActivity : ComponentActivity() {
-    private val vidaaLab by lazy { VidaaLab(assets) }
+    private val vidaaLab by lazy { VidaaLab(assets) { emit("vidaa", it) } }
     override fun onDestroy() {
         vidaaLab.configure("")
         super.onDestroy()

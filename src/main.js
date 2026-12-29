@@ -3098,7 +3098,9 @@ ipcMain.handle("installer:vidaaLab", async (_event, ip) => {
   if (!ip) return vidaaLab?.stop();
   if (!getLocalIPv4Addresses().includes(ip)) throw new Error("Choose a local network address.");
   vidaaLab ||= require("./vidaa-lab");
-  return vidaaLab.start(ip);
+  return vidaaLab.start(ip, (text) => {
+    if (!_event.sender.isDestroyed()) emit(_event, { type: "vidaa", text });
+  });
 });
 
 ipcMain.handle("installer:discoverDevices", async () => discoverDevices());
