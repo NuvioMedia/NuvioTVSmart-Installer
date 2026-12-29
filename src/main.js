@@ -3094,6 +3094,7 @@ ipcMain.handle("installer:updateSelf", async () => {
 ipcMain.handle("installer:getRecentReleases", async (_event, platform) => getRecentReleases(platform));
 
 let vidaaLab;
+ipcMain.handle("installer:vidaaKey", (_event, code) => vidaaLab?.remote(code) || false);
 ipcMain.handle("installer:vidaaLab", async (_event, ip) => {
   if (!ip) return vidaaLab?.stop();
   if (!getLocalIPv4Addresses().includes(ip)) throw new Error("Choose a local network address.");

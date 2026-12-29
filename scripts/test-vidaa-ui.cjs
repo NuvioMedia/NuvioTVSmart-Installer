@@ -30,9 +30,11 @@ const lab = require("../src/vidaa-lab");
             })
           : lab.stop(),
       );
+      await page.exposeFunction("remote", (code) => lab.remote(code));
       await page.addInitScript(() => {
         window.installer = {
           vidaaLab: window.lab,
+          vidaaKey: window.remote,
           getConfig: async () => ({ localIps: ["192.168.1.10"] }),
           getLgDevices: async () => [],
           onLog: (cb) => {
@@ -72,16 +74,16 @@ const lab = require("../src/vidaa-lab");
           .querySelector("#vidaa-log")
           .textContent.includes("HTTP Range 206 OK"),
       );
-      await tv.keyboard.press("ArrowRight");
-      await tv.keyboard.press("ArrowRight");
-      await tv.keyboard.press("Enter");
+      await page.click('#vidaa-remote button[data-key="3"]');
+      await page.click('#vidaa-remote button[data-key="3"]');
+      await page.click('#vidaa-remote button[data-key="5"]');
       await page.waitForFunction(() =>
         document
           .querySelector("#vidaa-log")
           .textContent.includes("VP9 timeline advanced"),
       );
-      await tv.keyboard.press("ArrowRight");
-      await tv.keyboard.press("Enter");
+      await page.click('#vidaa-remote button[data-key="3"]');
+      await page.click('#vidaa-remote button[data-key="5"]');
       await page.waitForFunction(() =>
         document
           .querySelector("#vidaa-log")

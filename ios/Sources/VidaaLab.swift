@@ -6,9 +6,13 @@ import Network
     private var pending: CheckedContinuation<Int, Error>?
     private var active = 0
     private let root: URL
-    private let types = ["index.html":"text/html; charset=utf-8", "probe.js":"text/javascript",
+    private let types = ["remote.js":"text/javascript", "index.html":"text/html; charset=utf-8", "probe.js":"text/javascript",
                          "test264.mp4":"video/mp4", "test265.mp4":"video/mp4", "test.webm":"video/webm"]
 
+    private lazy var preview: [String:String] = {
+        guard let data = try? Data(contentsOf: root.appendingPathComponent("smart/files.json")) else { return [:] }
+        return (try? JSONDecoder().decode([String:String].self, from:data)) ?? [:]
+    }()
     private let report: (String) -> Void
     init(root: URL, report: @escaping (String) -> Void = { _ in }) {
         self.root = root
@@ -16,7 +20,19 @@ import Network
     }
     deinit { listener?.cancel() }
 
+    private var keys: [(code: Int, expires: TimeInterval)] = []
+
+    func remote(_ code: Int) -> Bool {
+        guard listener != nil, (1...9).contains(code) else { return false }
+        let now = ProcessInfo.processInfo.systemUptime
+        keys.removeAll { $0.expires < now }
+        guard keys.count < 8 else { return false }
+        keys.append((code, now + 1.8))
+        return true
+    }
+
     func stop() {
+        keys.removeAll()
         listener?.cancel()
         listener = nil
         pending?.resume(throwing: CancellationError())
@@ -90,6 +106,13 @@ import Network
         let lines = header.components(separatedBy: "\r\n")
         let request = lines[0].components(separatedBy: " ")
         guard request.count >= 2, ["GET","HEAD"].contains(request[0]) else { return reply("405 Method Not Allowed") }
+        if request[0] == "GET", request[1] == "/remote",
+           lines.contains(where: { $0.lowercased() == "x-vidaa-poll: 1" }) {
+            let now = ProcessInfo.processInfo.systemUptime
+            keys.removeAll { $0.expires < now }
+            let code = keys.isEmpty ? 0 : keys.removeFirst().code
+            return reply("204 No Content", "X-Vidaa-Key: \(code)\r\n")
+        }
         if request[0] == "GET", request[1] == "/event" {
             guard let field = lines.first(where: { $0.lowercased().hasPrefix("x-vidaa-event:") }),
                   let value = field.split(separator: ":", maxSplits: 1).last else { return reply("400 Bad Request") }
@@ -98,8 +121,9 @@ import Network
             report(code)
             return reply("204 No Content")
         }
-        let name = request[1] == "/" ? "index.html" : String(request[1].dropFirst())
-        guard request[1].hasPrefix("/"), let type = types[name],
+        let resource = request[1].components(separatedBy: "?")[0]
+        let name = resource == "/" ? "index.html" : String(resource.dropFirst())
+        guard request[1].hasPrefix("/"), let type = types[name] ?? preview[name],
               let data = try? Data(contentsOf: root.appendingPathComponent(name)) else { return reply("404 Not Found") }
         var start = 0, end = data.count - 1
         var extra = ""

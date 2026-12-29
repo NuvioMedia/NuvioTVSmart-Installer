@@ -40,3 +40,25 @@ test("Only numeric VIDAA events reach the current log session", async (t) => {
   assert.equal((await send("not-a-result")).status, 400);
   assert.deepEqual(seen, ["18"]);
 });
+
+test("Only a running installer session can enqueue short-lived remote actions", async (t) => {
+  t.after(lab.stop);
+  assert.equal(lab.remote(5), false);
+  const poll = async (port) => {
+    const response = await fetch("http://127.0.0.1:" + port + "/remote", {
+      headers: { "X-Vidaa-Poll": "1" },
+    });
+    assert.equal(response.status, 204);
+    return response.headers.get("X-Vidaa-Key");
+  };
+  const port = await lab.start("127.0.0.1");
+  for (const bad of [0, 10, "5", 1.5]) assert.equal(lab.remote(bad), false);
+  assert.equal(lab.remote(3), true);
+  assert.equal(lab.remote(5), true);
+  assert.equal(await poll(port), "3");
+  assert.equal(await poll(port), "5");
+  assert.equal(await poll(port), "0");
+  assert.equal(lab.remote(8), true);
+  lab.stop();
+  assert.equal(await poll(await lab.start("127.0.0.1")), "0");
+});

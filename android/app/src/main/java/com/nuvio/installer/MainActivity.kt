@@ -187,6 +187,7 @@ class MainActivity : ComponentActivity() {
                 withContext(Dispatchers.Main) { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
             }
         }
+        "vidaaKey" -> vidaaLab.remote((args.firstOrNull() as? Number)?.toInt() ?: 0)
         "vidaaLab" -> vidaaLab.configure(args.getOrNull(0).str())
         "getConfig" -> mapOf("repo" to config.githubRepo, "webosAppId" to config.webos.appId, "tizenAppId" to config.tizen.appId,
             "platform" to "android", "localIps" to localIPv4Addresses(),

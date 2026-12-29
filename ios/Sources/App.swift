@@ -151,6 +151,7 @@ final class InstallerViewController: UIViewController, WKScriptMessageHandlerWit
                 emit("error", errorMessage(error))
                 return ["ok": false, "error": errorMessage(error)]
             }
+        case "vidaaKey": return vidaaLab.remote(args.first as? Int ?? 0)
         case "vidaaLab":
             let ip = args.first as? String ?? ""
             if ip.isEmpty { vidaaLab.stop(); return 0 }

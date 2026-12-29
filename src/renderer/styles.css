@@ -933,3 +933,7 @@ input.vega-code { text-transform: uppercase; font-size: 26px !important; }
 #vidaa-log:empty { display: none; }
 #vidaa-actions { display: flex; gap: 8px; }
 #vidaa-notice { display: block; overflow-wrap: anywhere; }
+#vidaa-remote:not([hidden]) { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; max-width: 290px; margin: 8px auto; }
+#vidaa-remote button { margin: 0; border-radius: 12px; font-size: 17px; min-height: 42px; color: #eef5ff; background: #28364b; touch-action: manipulation; }
+#vidaa-remote button[data-key="5"] { background: #86ead2; color: #0c2123; }
+#vidaa-remote button:active { background: #42638c; }

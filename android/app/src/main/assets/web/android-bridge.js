@@ -34,6 +34,7 @@
 
   window.installer = {
     run: (platform, action, options) => call("run", { platform, action, options }),
+    vidaaKey: (code) => call("vidaaKey",code),
     vidaaLab: (ip) => call("vidaaLab", ip),
     getConfig: () => call("getConfig"),
     getRecentReleases: (platform) => call("getRecentReleases", platform),

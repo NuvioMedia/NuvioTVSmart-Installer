@@ -200,6 +200,10 @@
   var seek = "",
     name = "";
   function play(k) {
+    if (k === 4) {
+      location.assign("/smart/index.html");
+      return;
+    }
     if (k === 3) {
       if (v.readyState < 1) {
         status("Start a video first.");
@@ -271,12 +275,22 @@
         play(k);
       };
     })(j);
+  var count = 4;
+  var preview = new XMLHttpRequest();
+  preview.open("HEAD", "/smart/index.html");
+  preview.onload = function () {
+    if (preview.status === 200) {
+      el("smart").hidden = false;
+      count = 5;
+    }
+  };
+  preview.send();
   buttons[0].focus();
   document.addEventListener("keydown", function (e) {
     var c = e.keyCode;
     el("key").textContent = "Last key · " + e.key + " / " + c;
     if (c === 37 || c === 39) {
-      i = (i + (c === 37 ? 3 : 1)) % 4;
+      i = (i + (c === 37 ? count - 1 : 1)) % count;
       buttons[i].focus();
       e.preventDefault();
     }

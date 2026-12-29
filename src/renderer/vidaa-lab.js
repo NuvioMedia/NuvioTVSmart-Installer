@@ -35,6 +35,26 @@
     77: "Node marker absent",
     78: "Storage unavailable",
     79: "IndexedDB unavailable",
+    80: "Smart preview opened",
+    81: "Demo catalog requested",
+    82: "Demo details requested",
+    83: "Demo streams requested",
+    84: "Player playing",
+    85: "Player paused",
+    86: "Player seeked",
+    87: "Player ended",
+    88: "Player error",
+    89: "Smart storage unavailable",
+    90: "VP9 WebM stream requested",
+    91: "H.264 MP4 stream requested",
+    92: "HEVC MP4 stream requested",
+    93: "HLS stream requested",
+    94: "DASH stream requested",
+    95: "MKV stream requested",
+    96: "Smart video timeline advanced",
+    97: "Smart session hidden",
+    98: "Smart session visible",
+    99: "Smart runtime error",
   };
   ["H.264", "HEVC", "VP9"].forEach((codec, index) => {
     [
@@ -73,7 +93,23 @@
     if (running && Object.prototype.hasOwnProperty.call(messages, e.detail))
       record(messages[e.detail]);
   });
+  const remote = el("remote");
+  remote.addEventListener("click", async (event) => {
+    const code = Number(event.target.dataset.key);
+    if (!running || busy || !code) return;
+    try {
+      if (!(await window.installer.vidaaKey(code))) {
+        notice.textContent = tr(
+          "Wait for the TV and retry.",
+          "Attendi la TV e riprova.",
+        );
+      } else notice.textContent = "";
+    } catch (error) {
+      notice.textContent = t("logs.failed", { error: error.message });
+    }
+  });
   function render() {
+    remote.hidden = !running;
     start.textContent = running
       ? tr("Stop test", "Ferma test")
       : tr("Start test", "Avvia test");
@@ -85,8 +121,8 @@
     copy.disabled = save.disabled = busy || !lines.length;
   }
   el("help").textContent = tr(
-    "Browser diagnostics only. Select this device’s home network IP and open the address on your TV. Keep this window open for up to 10 minutes. Test results stay on your LAN.",
-    "Solo diagnostica del browser. Scegli l’IP di questo dispositivo sulla rete di casa e apri l’indirizzo sulla TV. Tieni aperta la finestra per massimo 10 minuti. I risultati restano sulla rete locale.",
+    "Browser diagnostics and optional guest demo. Do not enter credentials. Select this device’s home network IP and open the address on your TV. Keep this window open for up to 10 minutes. Use these buttons if the TV intercepts arrows. Results stay on your LAN.",
+    "Diagnostica browser e demo ospite opzionale. Non inserire credenziali. Scegli l’IP di questo dispositivo sulla rete di casa e apri l’indirizzo sulla TV. Tieni aperta la finestra per massimo 10 minuti. Se la TV intercetta le frecce usa questi pulsanti. I risultati restano in rete locale.",
   );
   el("close").textContent = tr("Close", "Chiudi");
   async function action(fn) {

@@ -3,6 +3,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const types = {
   "/": "text/html; charset=utf-8",
+  "/remote.js": "text/javascript",
   "/probe.js": "text/javascript",
   "/test264.mp4": "video/mp4",
   "/test265.mp4": "video/mp4",
@@ -21,15 +22,53 @@ const files = new Map(
     },
   ]),
 );
+const bundle = __dirname + "/vidaa-probe/";
+const list = bundle + "smart/files.json";
+if (fs.existsSync(list)) {
+  for (const [name, type] of Object.entries(
+    JSON.parse(fs.readFileSync(list, "utf8")),
+  )) {
+    files.set("/" + name, {
+      type,
+      get data() {
+        return fs.readFileSync(bundle + name);
+      },
+    });
+  }
+}
+// Only the installer UI can enqueue keys. A browser can read one short-lived
+// action at a time, never submit commands to other clients or the TV OS.
+const keys = [];
+function remote(code) {
+  if (!server.listening || !Number.isInteger(code) || code < 1 || code > 9)
+    return false;
+  while (keys.length && keys[0].expires < Date.now()) keys.shift();
+  if (keys.length >= 8) return false;
+  keys.push({ code, expires: Date.now() + 1800 });
+  return true;
+}
 let report;
 const server = http.createServer((req, res) => {
+  if (
+    req.method === "GET" &&
+    req.url === "/remote" &&
+    req.headers["x-vidaa-poll"] === "1"
+  ) {
+    while (keys.length && keys[0].expires < Date.now()) keys.shift();
+    return res
+      .writeHead(204, {
+        "Cache-Control": "no-store",
+        "X-Vidaa-Key": String(keys.shift()?.code || 0),
+      })
+      .end();
+  }
   if (req.method === "GET" && req.url === "/event") {
     const code = req.headers["x-vidaa-event"];
     if (!/^[0-9]{2}$/.test(code)) return res.writeHead(400).end();
     report?.(code);
     return res.writeHead(204, { "Cache-Control": "no-store" }).end();
   }
-  const item = files.get(req.url);
+  const item = files.get(req.url.split("?")[0]);
   if (!item) return res.writeHead(404).end();
   if (!["GET", "HEAD"].includes(req.method)) return res.writeHead(405).end();
   const { type, data } = item,
@@ -62,6 +101,7 @@ const server = http.createServer((req, res) => {
 
 let expiry;
 function stop() {
+  keys.length = 0;
   report = null;
   clearTimeout(expiry);
   if (server.listening) {
@@ -83,4 +123,4 @@ async function start(ip, onEvent) {
   expiry.unref();
   return server.address().port;
 }
-module.exports = { start, stop };
+module.exports = { start, stop, remote };
