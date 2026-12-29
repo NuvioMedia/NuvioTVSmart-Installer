@@ -5,6 +5,7 @@
   window.__nuvioEmitLog = (payload) => { if (logCallback) logCallback(payload); };
   window.installer = {
     run: (platform, action, options) => call("run", { platform, action, options }),
+    vidaaLab: (ip) => call("vidaaLab", ip),
     getConfig: () => call("getConfig"),
     getRecentReleases: (platform) => call("getRecentReleases", platform),
     discoverDevices: () => call("discoverDevices"),

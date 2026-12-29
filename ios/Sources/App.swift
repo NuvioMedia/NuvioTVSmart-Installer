@@ -24,6 +24,7 @@ final class InstallerViewController: UIViewController, WKScriptMessageHandlerWit
     private var webView: WKWebView!
     private let config: InstallerConfig
     private var pickerContinuation: CheckedContinuation<[URL]?, Never>?
+    private let vidaaLab = VidaaLab(root: Bundle.main.bundleURL.appendingPathComponent("web/app/vidaa-probe"))
     private var authServer: SamsungAuthServer?
     private weak var safari: SFSafariViewController?
 
@@ -148,6 +149,11 @@ final class InstallerViewController: UIViewController, WKScriptMessageHandlerWit
                 emit("error", errorMessage(error))
                 return ["ok": false, "error": errorMessage(error)]
             }
+        case "vidaaLab":
+            let ip = args.first as? String ?? ""
+            if ip.isEmpty { vidaaLab.stop(); return 0 }
+            guard localIPv4Addresses().contains(ip) else { throw InstallerError("Choose a local network address.") }
+            return try await vidaaLab.start(ip: ip)
         case "getConfig":
             return ["repo": config.githubRepo, "webosAppId": config.webos.appId, "tizenAppId": config.tizen.appId,
                     "platform": "ios", "localIps": localIPv4Addresses(),

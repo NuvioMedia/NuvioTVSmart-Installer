@@ -58,6 +58,7 @@
         </div>
       </div>
       
+      <button id="vidaa-open" type="button" class="secondary">VIDAA Lab</button>
       <div class="bottom-link" id="btn-multi-os" data-i18n="os.multi">
         I want to use more than one OS
       </div>
@@ -257,9 +258,18 @@
     
   </div>
 
+  <dialog id="vidaa-dialog">
+    <h2>VIDAA Lab</h2>
+    <p id="vidaa-help"></p>
+    <select id="vidaa-ip" aria-label="LAN IP"></select>
+    <button id="vidaa-start" type="button"></button>
+    <output id="vidaa-status" aria-live="polite"></output>
+    <button id="vidaa-close" type="button" class="secondary"></button>
+  </dialog>
   <script src="i18n-data.js"></script>
   <script src="i18n.js"></script>
   <script src="vega-setup.js"></script>
   <script src="renderer.js"></script>
+  <script src="vidaa-lab.js"></script>
 </body>
 </html>

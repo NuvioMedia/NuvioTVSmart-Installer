@@ -2,6 +2,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("installer", {
   run: (platform, action, options) => ipcRenderer.invoke("installer:run", { platform, action, options }),
+  vidaaLab: (ip) => ipcRenderer.invoke("installer:vidaaLab", ip),
   getConfig: () => ipcRenderer.invoke("installer:getConfig"),
   getRecentReleases: (platform) => ipcRenderer.invoke("installer:getRecentReleases", platform),
   discoverDevices: () => ipcRenderer.invoke("installer:discoverDevices"),

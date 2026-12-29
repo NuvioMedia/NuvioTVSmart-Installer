@@ -8,7 +8,8 @@ ROOT=..
 ASSETS=app/src/main/assets
 WEB=$ASSETS/web
 rm -rf "$WEB/app" && mkdir -p "$WEB/app/src/renderer" "$WEB/app/logo"
-cp "$ROOT"/src/renderer/index.html "$ROOT"/src/renderer/styles.css "$ROOT"/src/renderer/vega-setup.js "$ROOT"/src/renderer/renderer.js "$ROOT"/src/renderer/i18n.js "$ROOT"/src/renderer/i18n-data.js "$WEB/app/src/renderer/"
+cp -R "$ROOT"/src/vidaa-probe "$WEB"/app/
+cp "$ROOT"/src/renderer/vidaa-lab.js "$ROOT"/src/renderer/index.html "$ROOT"/src/renderer/styles.css "$ROOT"/src/renderer/vega-setup.js "$ROOT"/src/renderer/renderer.js "$ROOT"/src/renderer/i18n.js "$ROOT"/src/renderer/i18n-data.js "$WEB/app/src/renderer/"
 cp "$ROOT"/logo/* "$WEB/app/logo/"
 cp "$ROOT"/installer.config.json "$WEB/"
 cp "$ROOT"/ios/web/ios.css "$WEB/mobile.css"

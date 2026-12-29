@@ -918,3 +918,14 @@ input.vega-code { text-transform: uppercase; font-size: 26px !important; }
 .vega-choices:empty { display: none; }
 .vega-help { border-top: 1px solid var(--border); padding-top: 14px; }
 .vega-help p { margin-bottom: 12px; }
+
+#vidaa-open { margin-top: 12px; padding: 8px 18px; width: auto; }
+#vidaa-dialog {
+  color: #f5f8ff; background: #161a23; border: 1px solid #474f60;
+  width: min(460px, 94vw); margin: auto; border-radius: 20px; padding: 24px;
+  max-height: 88vh; overflow-y: auto;
+}
+#vidaa-dialog::backdrop { background: rgba(0,0,0,.72); }
+#vidaa-dialog p, #vidaa-status { display: block; line-height: 1.5; margin: 16px 0; }
+#vidaa-status { color: #a4ead8; overflow-wrap: anywhere; }
+#vidaa-dialog select, #vidaa-dialog button { width: 100%; padding: 10px; margin: 4px 0; }

@@ -38,6 +38,11 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /** Hosts the desktop renderer (index.html/styles.css/renderer.js) and implements the preload.js API natively. */
 class MainActivity : ComponentActivity() {
+    private val vidaaLab by lazy { VidaaLab(assets) }
+    override fun onDestroy() {
+        vidaaLab.configure("")
+        super.onDestroy()
+    }
     private lateinit var webView: WebView
     private lateinit var config: InstallerConfig
     private val coreSeq = AtomicInteger()
@@ -182,6 +187,7 @@ class MainActivity : ComponentActivity() {
                 withContext(Dispatchers.Main) { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
             }
         }
+        "vidaaLab" -> vidaaLab.configure(args.getOrNull(0).str())
         "getConfig" -> mapOf("repo" to config.githubRepo, "webosAppId" to config.webos.appId, "tizenAppId" to config.tizen.appId,
             "platform" to "android", "localIps" to localIPv4Addresses(),
             "appVersion" to packageManager.getPackageInfo(packageName, 0).versionName, "installerRepo" to config.installerRepo)

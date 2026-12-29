@@ -78,6 +78,7 @@ function createWindow() {
     }
   });
 
+  win.on("closed", () => vidaaLab?.stop());
   win.loadFile(path.join(__dirname, "renderer", "index.html"));
 }
 
@@ -3091,6 +3092,14 @@ ipcMain.handle("installer:updateSelf", async () => {
 });
 
 ipcMain.handle("installer:getRecentReleases", async (_event, platform) => getRecentReleases(platform));
+
+let vidaaLab;
+ipcMain.handle("installer:vidaaLab", async (_event, ip) => {
+  if (!ip) return vidaaLab?.stop();
+  if (!getLocalIPv4Addresses().includes(ip)) throw new Error("Choose a local network address.");
+  vidaaLab ||= require("./vidaa-lab");
+  return vidaaLab.start(ip);
+});
 
 ipcMain.handle("installer:discoverDevices", async () => discoverDevices());
 
