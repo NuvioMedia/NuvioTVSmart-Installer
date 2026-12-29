@@ -277,9 +277,8 @@ jobs:
   build-ios:
     needs: metadata
     if: needs.metadata.outputs.skip != 'true' && needs.metadata.outputs.mode != 'dry-run'
-    # Xcode on the Intel runner cross-compiles the generic iOS device app; this avoids
-    # depending on the saturated arm64 macOS runner queue.
-    runs-on: macos-15-intel
+    # Xcode 27 is required by the Swift package tools versions in Package.resolved.
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v4
         with:
