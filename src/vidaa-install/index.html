@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -57,17 +57,15 @@
       <header>NUVIO TV &nbsp;/&nbsp; VIDAA</header>
       <h1 id="title">Nuvio TV</h1>
       <div id="meta"></div>
-      <div id="state">Preparazione…</div>
+      <div id="state">Preparing…</div>
       <div id="bar"><i id="fill"></i></div>
-      <button id="go" type="button" disabled>Attendi…</button>
+      <button id="go" type="button" disabled>Please wait…</button>
       <div id="hint"></div>
       <div id="error" role="alert"></div>
     </main>
     <script>
       (function () {
         "use strict";
-        var it = String(navigator.language || "").toLowerCase().indexOf("it") === 0;
-        var L = function (en, italian) { return it ? italian : en; };
         var base = new URL("./", location.href).href;
         var title = document.getElementById("title");
         var meta = document.getElementById("meta");
@@ -178,23 +176,21 @@
                 busy = false;
                 clearInterval(pollTimer);
                 clearTimeout(waitingTimer);
-                setState(state.message || L("Done", "Fatto"), 100);
+                setState(state.message || "Done", 100);
                 button.classList.add("hidden");
-                hint.textContent = L(
-                  "Restart the TV (power button → Restart, or unplug it briefly). Then open the Nuvio tile from the TV home screen.",
-                  "Riavvia la TV (tasto accensione → Riavvia, oppure stacca e riattacca la corrente). Poi apri la tile Nuvio dalla schermata iniziale."
-                );
+                hint.textContent =
+                  "Restart the TV (power button → Restart, or unplug it briefly). Then open the Nuvio tile from the TV home screen.";
                 return;
               }
               if (state.phase === "error" || state.error) {
                 busy = false;
                 clearInterval(pollTimer);
                 clearTimeout(waitingTimer);
-                errorEl.textContent = state.error || state.message || L("Installation failed", "Installazione non riuscita");
+                errorEl.textContent = state.error || state.message || "Installation failed";
                 button.disabled = false;
                 button.textContent = config && config.action === "uninstall"
-                  ? L("Try removal again", "Riprova rimozione")
-                  : L("Try installation again", "Riprova installazione");
+                  ? "Try removal again"
+                  : "Try installation again";
                 return;
               }
               if (state.message) setState(state.message, typeof state.percent === "number" ? state.percent : 0);
@@ -207,14 +203,14 @@
           lastState = null;
           errorEl.textContent = "";
           button.disabled = true;
-          button.textContent = L("Working…", "Operazione in corso…");
-          setState(L("Starting…", "Avvio…"), 0);
+          button.textContent = "Working…";
+          setState("Starting…", 0);
           startFetcher().then(function (started) {
-            if (!started.ok) throw new Error(L("Could not start the TV downloader: ", "Impossibile avviare il downloader della TV: ") + started.error);
-            setState(L("Downloading the installer module…", "Download del modulo di installazione…"), 0);
+            if (!started.ok) throw new Error("Could not start the TV downloader: " + started.error);
+            setState("Downloading the installer module…", 0);
             var name = "nuvio_setup_" + Date.now().toString(36);
             var staged = stageModule(base + "tv.js?t=" + Date.now(), name);
-            if (!staged.ok) throw new Error(L("This TV does not expose the compatible installer interface. ", "Questa TV non espone l'interfaccia di installazione compatibile. ") + (staged.error || ""));
+            if (!staged.ok) throw new Error("This TV does not expose the compatible installer interface. " + (staged.error || ""));
             trigger(name);
             pollTimer = setInterval(pollState, 500);
             pollState();
@@ -225,10 +221,7 @@
                 .then(function (state) {
                   if (busy && state.phase === "waiting") {
                     clearInterval(pollTimer);
-                    fail(L(
-                      "The TV did not start the installer. Close this page, reopen the address and press the button again.",
-                      "La TV non ha avviato l'installer. Chiudi questa pagina, riapri l'indirizzo e premi di nuovo il pulsante."
-                    ));
+                    fail("The TV did not start the installer. Close this page, reopen the address and press the button again.");
                   }
                 })
                 .catch(function () {});
@@ -241,31 +234,27 @@
           .then(function (value) {
             config = value;
             var install = config.action === "install";
-            title.textContent = install ? L("Install Nuvio TV", "Installa Nuvio TV") : L("Remove Nuvio TV", "Rimuovi Nuvio TV");
+            title.textContent = install ? "Install Nuvio TV" : "Remove Nuvio TV";
             meta.textContent = install
               ? (config.version ? "Nuvio TV " + config.version : "Nuvio TV")
-              : L("Nuvio TV will be removed from this TV.", "Nuvio TV verrà rimosso da questa TV.");
-            button.textContent = install ? L("Install Nuvio TV", "Installa Nuvio TV") : L("Remove Nuvio TV", "Rimuovi Nuvio TV");
+              : "Nuvio TV will be removed from this TV.";
+            button.textContent = install ? "Install Nuvio TV" : "Remove Nuvio TV";
             if (!hasBridge()) {
-              setState(L("Open this address in the TV's built-in browser.", "Apri questo indirizzo nel browser integrato della TV."));
+              setState("Open this address in the TV's built-in browser.");
               button.disabled = true;
-              button.textContent = L("TV browser required", "Serve il browser della TV");
-              errorEl.textContent = L(
-                "The page must be opened on the VIDAA TV itself, not on a computer or phone.",
-                "La pagina va aperta direttamente sulla TV VIDAA, non su computer o telefono."
-              );
+              button.textContent = "TV browser required";
+              errorEl.textContent =
+                "The page must be opened on the VIDAA TV itself, not on a computer or phone.";
               return;
             }
-            setState(install ? L("Ready to install.", "Pronto per l'installazione.") : L("Ready to remove.", "Pronto per la rimozione."), 0);
+            setState(install ? "Ready to install." : "Ready to remove.", 0);
             button.disabled = false;
-            hint.textContent = L(
-              "Keep this page open. The TV downloads files from the Installer on the local network.",
-              "Tieni questa pagina aperta. La TV scarica i file dall'Installer sulla rete locale."
-            );
+            hint.textContent =
+              "Keep this page open. The TV downloads files from the Installer on the local network.";
           })
           .catch(function () {
-            setState(L("Installer connection lost.", "Connessione con l'Installer assente."));
-            errorEl.textContent = L("Keep the Installer open on the same network and reopen this address.", "Tieni l'Installer aperto sulla stessa rete e riapri questo indirizzo.");
+            setState("Installer connection lost.");
+            errorEl.textContent = "Keep the Installer open on the same network and reopen this address.";
           });
         button.addEventListener("click", begin);
       })();

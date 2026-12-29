@@ -95,7 +95,7 @@ function createSession({ ip, packagePath, action = "install", emit = () => {}, t
     version: null,
     phase: "waiting",
     stage: "waiting",
-    message: action === "uninstall" ? "Pronto per rimuovere Nuvio TV" : "Pronto per installare Nuvio TV",
+    message: action === "uninstall" ? "Ready to remove Nuvio TV" : "Ready to install Nuvio TV",
     percent: 0,
     done: false,
     error: null,
@@ -118,7 +118,7 @@ function createSession({ ip, packagePath, action = "install", emit = () => {}, t
       version = verified.version;
       packageHash = verified.sha256;
       state.version = version;
-      state.message = "Installa Nuvio TV " + version + " sulla TV";
+      state.message = "Nuvio TV " + version + " is ready to install on the TV.";
     } else if (action !== "uninstall") {
       throw new Error("Unsupported VIDAA action");
     }
@@ -235,7 +235,7 @@ function createSession({ ip, packagePath, action = "install", emit = () => {}, t
         state.error = null;
         state.needsRestart = event.needsRestart !== false;
         if (event.version) state.version = String(event.version);
-        state.message = String(event.message || "Operazione completata").slice(0, 500);
+        state.message = String(event.message || "Done").slice(0, 500);
         state.percent = 100;
         log("VIDAA: " + state.message, "success");
       } else {

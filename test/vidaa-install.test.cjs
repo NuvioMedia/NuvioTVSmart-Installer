@@ -230,8 +230,8 @@ test("TV module rolls back current and registries when a registry write fails", 
   const linkBefore = fs.readlinkSync(path.join(root, "current"));
   const serviceBefore = fs.readFileSync(path.join(tv, "APPS", "pkgs", "serviceinfo.json"), "utf8");
   const appBefore = fs.readFileSync(path.join(tv, "APPS", "websdk", "Appinfo.json"), "utf8");
-  const websdk = path.join(tv, "APPS", "websdk");
-  fs.chmodSync(websdk, 0o555);
+  const appFile = path.join(tv, "APPS", "websdk", "Appinfo.json");
+  fs.chmodSync(appFile, 0o444);
   let result;
   const s2 = createSession({ ip: "127.0.0.1", packagePath: zip2 });
   const u2 = await s2.start();
@@ -239,7 +239,7 @@ test("TV module rolls back current and registries when a registry write fails", 
     result = await tvModule({ base: u2.url, testRoot: tv });
   } finally {
     s2.stop();
-    fs.chmodSync(websdk, 0o755);
+    fs.chmodSync(appFile, 0o644);
   }
   assert.equal(result.ok, false);
   assert.equal(fs.readFileSync(path.join(root, "active.json"), "utf8"), activeBefore);
@@ -311,4 +311,47 @@ test("TV module reports errors without changing the installed version", async (t
   const serviceinfo = JSON.parse(fs.readFileSync(path.join(tv, "APPS", "pkgs", "serviceinfo.json"), "utf8"));
   assert.equal(serviceinfo["nuvio-tv"].main, "/APPS/nuvio-app/current/service.cjs");
   assert.deepEqual(serviceinfo.autoStart, ["other", "nuvio-tv"]);
+});
+
+test("TV module keeps registry permissions and reports English progress messages", async (t) => {
+  process.env.NUVIO_VIDAA_TEST = "1";
+  t.after(() => delete process.env.NUVIO_VIDAA_TEST);
+  const dir = await fsp.mkdtemp(path.join(os.tmpdir(), "vidaa-perms-"));
+  t.after(() => fsp.rm(dir, { recursive: true, force: true }));
+  const tv = await makeTv(t, "perms");
+  const zip = await makeZip(path.join(dir, "1.9.1.zip"), "1.9.1");
+  const serviceFile = path.join(tv, "APPS", "pkgs", "serviceinfo.json");
+  const appFile = path.join(tv, "APPS", "websdk", "Appinfo.json");
+  fs.chmodSync(serviceFile, 0o664);
+  fs.chmodSync(appFile, 0o664);
+  const tvModule = require("../src/vidaa-install/tv.js");
+  const logs = [];
+  const session = createSession({
+    ip: "127.0.0.1",
+    packagePath: zip,
+    emit: (_type, text) => logs.push(text)
+  });
+  const started = await session.start();
+  const page = await (await fetch(started.url)).text();
+  assert.match(page, /<html lang="en">/);
+  assert.match(page, /Ready to install\./);
+  assert.doesNotMatch(page, /Preparazione|Attendi|Installazione Nuvio TV|Verifica pacchetto/);
+  assert.doesNotMatch(fs.readFileSync(path.join(__dirname, "../src/vidaa-install/tv.js"), "utf8"), /Installazione|Verifica pacchetto|Rimozione Nuvio TV|installato/);
+  assert.match(session.state.message, /ready to install/i);
+  assert.equal((await tvModule({ base: started.url, testRoot: tv })).ok, true);
+  session.stop();
+  assert.equal(fs.statSync(serviceFile).mode & 0o777, 0o664);
+  assert.equal(fs.statSync(appFile).mode & 0o777, 0o664);
+  const allLogs = logs.join("\n");
+  assert.match(allLogs, /Downloading Nuvio TV/);
+  assert.match(allLogs, /Verifying package/);
+  assert.match(allLogs, /Installing Nuvio TV 1\.9\.1/);
+  assert.doesNotMatch(allLogs, /Installazione|Verifica pacchetto|Rimozione Nuvio TV|installato/);
+
+  const removeSession = createSession({ ip: "127.0.0.1", action: "uninstall" });
+  const removeStart = await removeSession.start();
+  assert.equal((await tvModule({ base: removeStart.url, testRoot: tv })).ok, true);
+  removeSession.stop();
+  assert.equal(fs.statSync(serviceFile).mode & 0o777, 0o664);
+  assert.equal(fs.statSync(appFile).mode & 0o777, 0o664);
 });

@@ -107,10 +107,12 @@ itself while keeping everything else automatic:
 1. Choose **VIDAA** on the start screen. Pick the local network address of this device, choose a
    GitHub release (or a local `.zip` package) and press **Install Nuvio TV**. The Installer
    verifies the package manifest and SHA-256 before serving it.
-2. Open the displayed address in the TV's built-in browser. On the TV page press the single
-   **Install Nuvio TV** button. The TV downloads the package from the Installer over the local
-   network, verifies every file, writes it under `/APPS/nuvio-app/`, registers the local service
-   for automatic start and adds the Nuvio tile. The Installer shows live progress.
+2. Open the displayed address in the TV's built-in browser. The TV page is in English. Press the
+   single **Install Nuvio TV** button. The TV downloads the package from the Installer over the
+   local network, verifies every file, writes it under `/APPS/nuvio-app/`, registers the local
+   service for automatic start and adds the Nuvio tile. The Installer shows live progress. Existing
+   `Appinfo.json` and `serviceinfo.json` keep their mode, owner and group so the stock launcher
+   can still update the app list.
 3. Restart the TV (power button → Restart, or unplug briefly). Open the **Nuvio** tile on the TV
    home screen. After this step the TV runs the app and its local service by itself; no computer,
    phone or external host is needed. Keep the TV connected to the network as the stock launcher
@@ -136,8 +138,8 @@ updates go through the Installer and take effect after a TV restart.
 The page and TV module stay on the selected home network for at most ten minutes and stop when
 the dialog closes. Backups of the two TV registries are written under `/APPS/nuvio-app/backups`
 before any change. These VIDAA interfaces are undocumented and may change with a firmware update;
-the path is validated with local tests and browser simulation and still needs validation on
-physical TVs, starting with the M2SE Pro report in issue #790.
+the path is covered by local tests and browser simulation and has been tested on physical
+Hisense M2SE Pro and U7Q TVs in issue #790; reports from more firmware versions remain welcome.
 
 ### Amazon Fire TV Stick · Vega OS
 

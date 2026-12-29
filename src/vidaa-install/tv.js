@@ -259,10 +259,24 @@ function validatePackage(entries) {
   return { manifest, manifestBytes, byName };
 }
 
-function writeAtomic(file, text) {
-  const temp = file + ".nuvio-" + crypto.randomBytes(4).toString("hex");
-  fs.writeFileSync(temp, text, { mode: 0o644 });
-  fs.renameSync(temp, file);
+function writeRegistry(file, text) {
+  let stat = null;
+  try {
+    stat = fs.lstatSync(file);
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+  if (stat) {
+    if (!stat.isFile()) throw new Error("Registry is not a regular file: " + file);
+    // Overwrite the existing inode: the TV launcher reads this file with a
+    // different uid/gid, so its mode, owner and group must stay untouched.
+    fs.writeFileSync(file, text);
+  } else {
+    const temp = file + ".nuvio-" + crypto.randomBytes(4).toString("hex");
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(temp, text, { mode: 0o644 });
+    fs.renameSync(temp, file);
+  }
   if (fs.readFileSync(file, "utf8") !== text) throw new Error("Readback failed for " + file);
 }
 
@@ -354,11 +368,11 @@ function applyRegistries(loc, next) {
   try {
     if (next.serviceinfo !== undefined) {
       if (next.serviceinfo === null) fs.rmSync(loc.serviceinfo, { force: true });
-      else writeAtomic(loc.serviceinfo, next.serviceinfo);
+      else writeRegistry(loc.serviceinfo, next.serviceinfo);
     }
     if (next.appinfo !== undefined) {
       if (next.appinfo === null) fs.rmSync(loc.appinfo, { force: true });
-      else writeAtomic(loc.appinfo, next.appinfo);
+      else writeRegistry(loc.appinfo, next.appinfo);
     }
   } catch (error) {
     restoreRegistries(loc, originals);
@@ -375,6 +389,7 @@ function restoreRegistries(loc, originals) {
   ]) {
     try {
       if (originals[key] === null) fs.rmSync(file, { force: true });
+      else if (fs.existsSync(file)) fs.writeFileSync(file, originals[key]);
       else fs.writeFileSync(file, originals[key], { mode: 0o644 });
     } catch {}
   }
@@ -396,24 +411,24 @@ async function install(loc, base, config, args) {
   try {
     await postEvent(base, {
       stage: "downloading",
-      message: "Download Nuvio TV " + (config.version || ""),
+      message: "Downloading Nuvio TV" + (config.version ? " " + config.version : ""),
       percent: 0
     });
     await download(base + "package.zip", incoming, (received, total) => {
       const percent = total ? Math.min(100, Math.floor((received / total) * 100)) : 0;
       postEvent(base, {
         stage: "downloading",
-        message: "Download Nuvio TV" + (config.version ? " " + config.version : ""),
+        message: "Downloading Nuvio TV" + (config.version ? " " + config.version : ""),
         percent
       });
     });
     if (config.packageSha256 && sha256(await fs.promises.readFile(incoming)) !== config.packageSha256) {
       throw new Error("Downloaded package hash does not match");
     }
-    await postEvent(base, { stage: "verifying", message: "Verifica pacchetto", percent: 100 });
+    await postEvent(base, { stage: "verifying", message: "Verifying package", percent: 100 });
     const entries = readZip(await fs.promises.readFile(incoming));
     const { manifest, manifestBytes } = validatePackage(entries);
-    await postEvent(base, { stage: "installing", message: "Installazione Nuvio TV " + manifest.version });
+    await postEvent(base, { stage: "installing", message: "Installing Nuvio TV " + manifest.version });
     await fs.promises.mkdir(staging, { recursive: true, mode: 0o755 });
     for (const entry of entries) {
       const target = path.join(staging, entry.name);
@@ -482,7 +497,7 @@ async function install(loc, base, config, args) {
         done: true,
         version: manifest.version,
         needsRestart: true,
-        message: "Nuvio TV " + manifest.version + " installato. Riavvia la TV per attivare il servizio e la tile."
+        message: "Nuvio TV " + manifest.version + " installed. Restart the TV to activate the service and the tile."
       },
       true
     );
@@ -529,7 +544,7 @@ async function uninstall(loc, base) {
       throw error;
     }
   })();
-  await postEvent(base, { stage: "removing", message: "Rimozione Nuvio TV" });
+  await postEvent(base, { stage: "removing", message: "Removing Nuvio TV" });
   const originals = applyRegistries(loc, {
     serviceinfo: removeServiceInfo(serviceOriginal),
     appinfo: removeAppInfo(appOriginal)
@@ -547,7 +562,7 @@ async function uninstall(loc, base) {
       done: true,
       version: null,
       needsRestart: true,
-      message: "Nuvio TV rimosso. Riavvia la TV per aggiornare la schermata iniziale."
+      message: "Nuvio TV removed. Restart the TV to update the home screen."
     },
     true
   );
