@@ -116,9 +116,22 @@ itself while keeping everything else automatic:
    phone or external host is needed. Keep the TV connected to the network as the stock launcher
    requires an active network link.
 
+VIDAA also appears in the multi-OS selector and in device discovery: the Installer sends the
+VIDAA UDP discovery request to port 36671 and probes TCP 36669 on the local `/24`. A discovered
+TV is shown in the VIDAA dialog, while installation still uses the Installer device's LAN address.
+The Android emulator and iOS simulator builds exercise the native VIDAA package verifier and
+local HTTP server with a real package.
+
 The same page handles updates (install a newer package; local storage stays on
 `http://127.0.0.1:8810`) and **Remove from TV**. Removal restores the TV registries to the entries
 that were not Nuvio's and deletes `/APPS/nuvio-app`. A restart is required after either action.
+
+Remote launch and installed-app logs are not exposed by VIDAA without the proprietary RemoteNow
+MQTT pairing (client certificate plus PIN/token on port 36669); the Installer therefore stores no
+TV credentials and adds no pairing step. After the restart the user opens the Nuvio tile on the TV;
+VIDAA Lab remains the browser diagnostics tool. In-app updates are disabled on VIDAA because the
+TV loads the local service from `/APPS` at boot and VIDAA has no supported self-update API:
+updates go through the Installer and take effect after a TV restart.
 
 The page and TV module stay on the selected home network for at most ten minutes and stop when
 the dialog closes. Backups of the two TV registries are written under `/APPS/nuvio-app/backups`

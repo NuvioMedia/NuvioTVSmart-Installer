@@ -1,12 +1,13 @@
 import Foundation
-import Network
+import Darwin
 
-@MainActor final class VidaaInstall {
-    private var listener: NWListener?
-    private var pending: CheckedContinuation<Int, Error>?
-    private var active = 0
+/// Guided VIDAA install/removal: temporary LAN server for the TV Browser page and TV module.
+final class VidaaInstall {
     private let root: URL
     private let emit: Emit
+    private let lock = NSRecursiveLock()
+    private var listener: Int32 = -1
+    private var socketQueue = DispatchQueue(label: "com.nuvio.installer.vidaa", attributes: .concurrent)
     private var token = ""
     private var action = "install"
     private var version = ""
@@ -26,16 +27,21 @@ import Network
         self.emit = emit
     }
 
-    deinit { listener?.cancel() }
+    deinit { stop() }
 
     func stop() {
-        listener?.cancel()
-        listener = nil
-        pending?.resume(throwing: CancellationError())
-        pending = nil
+        lock.lock()
+        let fd = listener
+        listener = -1
+        lock.unlock()
+        if fd >= 0 { Darwin.close(fd) }
     }
 
-    func stateSnapshot() -> [String: Any] { state }
+    func stateSnapshot() -> [String: Any] {
+        lock.lock()
+        defer { lock.unlock() }
+        return state
+    }
 
     private func validPath(_ name: String) -> Bool {
         if name.isEmpty || name.contains("\\") || name.hasPrefix("/") { return false }
@@ -84,16 +90,21 @@ import Network
         let safeAction = requestedAction == "uninstall" ? "uninstall" : "install"
         var verifiedVersion = ""
         var hash = ""
+        var size = 0
         if safeAction == "install" {
             guard let package else { throw InstallerError("A VIDAA package is required") }
             (verifiedVersion, hash) = try verifyPackage(package)
+            size = packageSize
         }
+        lock.lock()
+        defer { lock.unlock() }
         action = safeAction
         version = verifiedVersion
         packageURL = safeAction == "install" ? package : nil
         packageHash = hash
-        packageSize = safeAction == "install" ? ((try? Data(contentsOf: package!))?.count ?? 0) : 0
-        token = String(UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased().prefix(6))
+        packageSize = size
+        let uuid = UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
+        token = String(uuid.prefix(6))
         lastLog = ""
         state = [
             "action": safeAction,
@@ -106,57 +117,124 @@ import Network
             "error": "",
             "needsRestart": false
         ]
-        let parameters = NWParameters.tcp
-        parameters.requiredLocalEndpoint = .hostPort(host: NWEndpoint.Host(ip), port: .any)
-        let server = try NWListener(using: parameters)
-        listener = server
-        let port = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Int, Error>) in
-            pending = continuation
-            server.stateUpdateHandler = { [weak self, weak server] value in
-                MainActor.assumeIsolated {
-                    guard let self, let server, self.listener === server else { return }
-                    switch value {
-                    case .ready:
-                        guard let raw = server.port else { self.stop(); return }
-                        self.pending?.resume(returning: Int(raw.rawValue))
-                        self.pending = nil
-                    case .failed(let error), .waiting(let error):
-                        self.pending?.resume(throwing: error)
-                        self.pending = nil
-                        self.stop()
-                    default: break
-                    }
-                }
-            }
-            server.newConnectionHandler = { [weak self] connection in
-                MainActor.assumeIsolated {
-                    guard let self, self.active < 8 else { connection.cancel(); return }
-                    self.active += 1
-                    connection.stateUpdateHandler = { [weak self] value in
-                        MainActor.assumeIsolated {
-                            switch value {
-                            case .cancelled, .failed:
-                                self?.active = max(0, (self?.active ?? 1) - 1)
-                            default: break
-                            }
-                        }
-                    }
-                    connection.start(queue: .main)
-                    self.receive(connection, Data())
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 20) { connection.cancel() }
-                }
-            }
-            server.start(queue: .main)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 600) { [weak self, weak server] in
-                if self?.listener === server { self?.stop() }
+        let fd = Darwin.socket(AF_INET, SOCK_STREAM, 0)
+        guard fd >= 0 else { throw InstallerError("Could not open VIDAA server") }
+        var yes: Int32 = 1
+        Darwin.setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &yes, socklen_t(MemoryLayout<Int32>.size))
+        var address = sockaddr_in()
+        address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        address.sin_family = sa_family_t(AF_INET)
+        address.sin_port = in_port_t(0).bigEndian
+        guard inet_pton(AF_INET, ip, &address.sin_addr) == 1 else {
+            Darwin.close(fd)
+            throw InstallerError("Choose one of this device's local network addresses.")
+        }
+        let bound = withUnsafePointer(to: &address) { pointer in
+            pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                Darwin.bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
             }
         }
+        guard bound == 0, Darwin.listen(fd, 8) == 0 else {
+            Darwin.close(fd)
+            throw InstallerError("Could not listen on the local network")
+        }
+        var actual = sockaddr_in()
+        var length = socklen_t(MemoryLayout<sockaddr_in>.size)
+        let named = withUnsafeMutablePointer(to: &actual) { pointer in
+            pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                Darwin.getsockname(fd, $0, &length)
+            }
+        }
+        guard named == 0 else {
+            Darwin.close(fd)
+            throw InstallerError("Could not read the local server port")
+        }
+        let port = Int(UInt16(bigEndian: actual.sin_port))
+        listener = fd
         let url = "http://\(ip):\(port)/n/\(token)/"
         state["url"] = url
+        socketQueue.async { [weak self] in self?.acceptLoop(fd) }
+        DispatchQueue.global().asyncAfter(deadline: .now() + 600) { [weak self] in
+            guard let self else { return }
+            self.lock.lock()
+            let current = self.listener
+            self.lock.unlock()
+            if current == fd { self.stop() }
+        }
         return ["ok": true, "url": url, "port": port, "action": safeAction, "version": verifiedVersion]
     }
 
+    private func acceptLoop(_ fd: Int32) {
+        while true {
+            let client = Darwin.accept(fd, nil, nil)
+            if client < 0 {
+                if errno == EINTR { continue }
+                break
+            }
+            socketQueue.async { [weak self] in self?.serve(client) }
+        }
+    }
+
+    private func receiveRequest(_ fd: Int32) -> (header: String, body: Data)? {
+        var buffer = Data()
+        var expected = -1
+        var headerEnd: Range<Data.Index>?
+        while true {
+            var chunk = [UInt8](repeating: 0, count: 65536)
+            let count = chunk.withUnsafeMutableBytes { buffer in
+                Darwin.recv(fd, buffer.baseAddress, buffer.count, 0)
+            }
+            if count <= 0 { return nil }
+            buffer.append(contentsOf: chunk.prefix(Int(count)))
+            if buffer.count > 2 * 1024 * 1024 { return nil }
+            if headerEnd == nil {
+                headerEnd = buffer.range(of: Data("\r\n\r\n".utf8))
+                if let end = headerEnd {
+                    let header = String(decoding: buffer[..<end.lowerBound], as: UTF8.self)
+                    let lines = header.components(separatedBy: "\r\n")
+                    if let field = lines.dropFirst().first(where: { $0.lowercased().hasPrefix("content-length:") }),
+                       let value = Int(field.split(separator: ":", maxSplits: 1).last?.trimmingCharacters(in: .whitespaces) ?? "") {
+                        expected = value
+                    } else {
+                        expected = 0
+                    }
+                }
+            }
+            if let end = headerEnd, expected >= 0, buffer.count - end.upperBound >= expected {
+                let header = String(decoding: buffer[..<end.lowerBound], as: UTF8.self)
+                let body = Data(buffer[end.upperBound..<min(buffer.count, end.upperBound + expected)])
+                return (header, body)
+            }
+        }
+    }
+
+    private func sendAll(_ fd: Int32, _ data: Data) {
+        data.withUnsafeBytes { raw in
+            guard let base = raw.bindMemory(to: UInt8.self).baseAddress else { return }
+            var offset = 0
+            while offset < data.count {
+                let written = Darwin.send(fd, base + offset, data.count - offset, 0)
+                if written <= 0 {
+                    if written < 0 && errno == EINTR { continue }
+                    break
+                }
+                offset += written
+            }
+        }
+    }
+
+    private func serve(_ fd: Int32) {
+        defer { Darwin.close(fd) }
+        var timeout = timeval(tv_sec: 10, tv_usec: 0)
+        Darwin.setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
+        guard let request = receiveRequest(fd) else { return }
+        let response = handle(header: request.header, body: request.body)
+        sendAll(fd, response)
+    }
+
     private func log(_ text: String, _ type: String = "info") {
+        lock.lock()
+        defer { lock.unlock() }
         if !text.isEmpty && text != lastLog {
             lastLog = text
             emit(type, text)
@@ -170,6 +248,8 @@ import Network
         let stage = event["stage"] as? String ?? ""
         let allowed = Set(["staging", "downloading", "verifying", "installing", "removing", "done", "error"])
         guard allowed.contains(stage) else { throw InstallerError("Invalid event") }
+        lock.lock()
+        defer { lock.unlock() }
         if stage == "error" || event["error"] != nil {
             let message = ((event["error"] as? String)?.isEmpty == false ? event["error"] as? String : event["message"] as? String) ?? "Operazione non riuscita"
             state["phase"] = "error"
@@ -212,44 +292,23 @@ import Network
         return reply(status, "application/json; charset=utf-8", body, head: head)
     }
 
-    private func receive(_ connection: NWConnection, _ buffer: Data) {
-        connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [weak self] data, _, done, error in
-            MainActor.assumeIsolated {
-                guard let self, let data, error == nil, buffer.count + data.count <= 2 * 1024 * 1024 else {
-                    connection.cancel()
-                    return
-                }
-                let bytes = buffer + data
-                guard let end = bytes.range(of: Data("\r\n\r\n".utf8)) else {
-                    if done { connection.cancel() } else { self.receive(connection, bytes) }
-                    return
-                }
-                let header = String(decoding: bytes[..<end.lowerBound], as: UTF8.self)
-                let lines = header.components(separatedBy: "\r\n")
-                let lower = lines.dropFirst().map { $0.lowercased() }
-                var length = 0
-                if let field = lines.dropFirst().first(where: { $0.lowercased().hasPrefix("content-length:") }),
-                   let value = Int(field.split(separator: ":", maxSplits: 1).last?.trimmingCharacters(in: .whitespaces) ?? "") {
-                    length = value
-                }
-                let body = Data(bytes[end.upperBound...])
-                if body.count < length {
-                    if done { connection.cancel() } else { self.receive(connection, bytes) }
-                    return
-                }
-                let result = self.response(header: header, lines: lines, lower: lower, body: Data(body.prefix(length)))
-                connection.send(content: result, completion: .contentProcessed { _ in connection.cancel() })
-            }
-        }
-    }
-
-    private func response(header: String, lines: [String], lower: [String], body: Data) -> Data {
+    private func handle(header: String, body: Data) -> Data {
+        let lines = header.components(separatedBy: "\r\n")
         let request = lines.first?.components(separatedBy: " ") ?? []
         guard request.count >= 2 else { return reply("400 Bad Request", "text/plain", Data()) }
         let method = request[0]
         let route = String(request[1].components(separatedBy: "?")[0])
         let head = method == "HEAD"
-        let prefix = "/n/\(token)/"
+        lock.lock()
+        let currentToken = token
+        let currentAction = action
+        let currentVersion = version
+        let currentPackage = packageURL
+        let currentHash = packageHash
+        let currentSize = packageSize
+        let currentState = state
+        lock.unlock()
+        let prefix = "/n/\(currentToken)/"
         guard route.hasPrefix(prefix) else { return reply("404 Not Found", "text/plain", Data()) }
         let path = String(route.dropFirst(prefix.count))
         func asset(_ relative: String) -> Data? {
@@ -266,7 +325,7 @@ import Network
             return reply("200 OK", "text/javascript; charset=utf-8", data, head: head)
         case "package.zip":
             guard ["GET", "HEAD"].contains(method) else { return reply("405 Method Not Allowed", "text/plain", Data()) }
-            guard let url = packageURL, let data = try? Data(contentsOf: url) else {
+            guard let url = currentPackage, let data = try? Data(contentsOf: url) else {
                 return reply("404 Not Found", "text/plain", Data())
             }
             var result = Data("HTTP/1.1 200 OK\r\nConnection: close\r\nCache-Control: no-store\r\nContent-Type: application/zip\r\nContent-Length: \(data.count)\r\n\r\n".utf8)
@@ -274,10 +333,10 @@ import Network
             return result
         case "api/config":
             guard method == "GET" else { return reply("405 Method Not Allowed", "text/plain", Data()) }
-            var config: [String: Any] = ["action": action, "version": version]
-            if action == "install" {
-                config["packageSha256"] = packageHash
-                config["packageSize"] = packageSize
+            var config: [String: Any] = ["action": currentAction, "version": currentVersion]
+            if currentAction == "install" {
+                config["packageSha256"] = currentHash
+                config["packageSize"] = currentSize
             } else {
                 config["packageSha256"] = ""
                 config["packageSize"] = 0
@@ -285,7 +344,7 @@ import Network
             return json(config)
         case "api/state":
             guard method == "GET" else { return reply("405 Method Not Allowed", "text/plain", Data()) }
-            return json(state)
+            return json(currentState)
         case "api/event":
             guard method == "POST" else { return reply("405 Method Not Allowed", "text/plain", Data()) }
             do { try applyEvent(body) } catch { return reply("400 Bad Request", "text/plain", Data()) }

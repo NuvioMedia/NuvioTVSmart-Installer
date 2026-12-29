@@ -89,6 +89,9 @@ async function makeZip(file, version) {
           if (platform !== "vidaa") return [];
           return [{ id: 7, tagName: "1.8.3", name: "1.8.3", prerelease: false }];
         },
+        discoverDevices: async () => [
+          { brand: "vidaa", name: "TV Test", model: "55U7KQ", ip: "192.168.1.55", devMode: true }
+        ],
         vidaaStart: (options) => window.startSession(options),
         vidaaState: () => window.sessionState(),
         vidaaStop: () => window.stopSession(),
@@ -102,6 +105,7 @@ async function makeZip(file, version) {
     await installer.click('.select-card[data-os="vidaa"]');
     await installer.waitForSelector("#vidaa-install-dialog[open]");
     await installer.waitForFunction(() => document.querySelector("#vidaa-install-ip").value === "192.168.1.10");
+    await installer.waitForFunction(() => document.querySelector("#vidaa-install-tvs").textContent.includes("TV Test"));
     await installer.click("#vidaa-install-run");
     await installer.waitForFunction(() => !document.querySelector("#vidaa-install-url-box").hidden);
     const sessionUrl = await installer.textContent("#vidaa-install-url");
@@ -178,7 +182,16 @@ async function makeZip(file, version) {
     assert.deepEqual(serviceinfo.autoStart, ["other"]);
     appinfo = JSON.parse(fs.readFileSync(path.join(tvRoot, "APPS", "websdk", "Appinfo.json"), "utf8"));
     assert.deepEqual(appinfo.AppInfo.map((entry) => entry.Id), ["other"]);
-    console.log("VIDAA installer dialog, TV page, staged module, progress, install and removal state OK");
+    await installer.click("#vidaa-install-close");
+    await installer.click("#btn-multi-os");
+    await installer.selectOption("#multi-platform", "vidaa");
+    assert.equal(await installer.locator("#btn-launch").isHidden(), true);
+    assert.equal(await installer.locator("#btn-uninstall").isHidden(), true);
+    assert.equal(await installer.locator("#ip").isHidden(), true);
+    await installer.click("#btn-install");
+    await installer.waitForSelector("#vidaa-install-dialog[open]");
+    await installer.click("#vidaa-install-close");
+    console.log("VIDAA installer dialog, discovery hint, multi-OS entry, TV page, staged module, progress, install and removal state OK");
   } finally {
     session?.stop();
     await browser.close();

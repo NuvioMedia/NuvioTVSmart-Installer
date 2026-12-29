@@ -407,7 +407,7 @@ modeCards.forEach(card => {
 
 const multiPlatform = document.getElementById('multi-platform');
 const currentPlatform = () => state.os === 'multi' ? multiPlatform.value : state.os;
-const packagePlatform = file => ({ vpkg: 'vega', wgt: 'samsung', ipk: 'lg' })[file.split('.').pop().toLowerCase()];
+const packagePlatform = file => ({ vpkg: 'vega', wgt: 'samsung', ipk: 'lg', zip: 'vidaa' })[file.split('.').pop().toLowerCase()];
 function choosePlatform(platform) {
   if (state.os !== 'multi' || !platform) return;
   multiPlatform.value = platform;
@@ -421,6 +421,7 @@ function setupInstallerUI() {
   document.getElementById('multi-platform-fields').classList.toggle('hidden', state.os !== 'multi');
   const isLg = platform === 'lg';
   const isSamsung = platform === 'samsung';
+  const isVidaa = platform === 'vidaa';
   const isMulti = platform === 'multi';
   const isSimple = state.mode === 'simple';
   
@@ -446,6 +447,8 @@ function setupInstallerUI() {
   const tizenUpdateNotice = `<br><br>${t("notice.tizenSelfUpdate")}<br><br><strong>${t("notice.label")}</strong> ${t("notice.tizenDowngrade")}`;
   if (platform === 'vega') {
     osNoticeText.textContent = t("notice.vega");
+  } else if (isVidaa) {
+    osNoticeText.textContent = t("notice.vidaa");
   } else if (isMulti) {
     if (requiresSamsungSignIn) {
       osNoticeText.innerHTML = `<strong>${t("notice.label")}</strong> ${t("notice.multiSamsung")} ${samsungDevModeNote}${tizenUpdateNotice}`;
@@ -463,17 +466,21 @@ function setupInstallerUI() {
   }
 
   // Fields
-  btnDiscover.classList.toggle('hidden', !window.installer?.discoverDevices);
-  if (platform === 'vega') clearDiscoverResults();
-  releaseFields.classList.toggle('hidden', !isSimple || isMulti);
-  lgFields.classList.toggle('hidden', !isLg && !isMulti);
+  btnDiscover.classList.toggle('hidden', isVidaa || !window.installer?.discoverDevices);
+  if (platform === 'vega' || isVidaa) clearDiscoverResults();
+  const ipGroup = document.getElementById('ip').closest('.form-group');
+  if (ipGroup) ipGroup.classList.toggle('hidden', isVidaa);
+  releaseFields.classList.toggle('hidden', !isSimple || isMulti || isVidaa);
+  lgFields.classList.toggle('hidden', !isLg && !isMulti && !isVidaa);
   document.getElementById('lg-resolution-field').classList.toggle('hidden', !isSimple);
-  customFields.classList.toggle('hidden', isSimple);
+  customFields.classList.toggle('hidden', isSimple || isVidaa);
+  document.getElementById('btn-launch').classList.toggle('hidden', isVidaa);
+  document.getElementById('btn-uninstall').classList.toggle('hidden', isVidaa);
   
   // Custom Tizen options
   downgradeFields.style.display = (isSamsung || isMulti) ? 'flex' : 'none';
   samsungCertOptions.classList.toggle('hidden', isSimple || !(isSamsung || isMulti));
-  btnLogs.classList.toggle('hidden', isMulti);
+  btnLogs.classList.toggle('hidden', isMulti || isVidaa);
   btnLogs.title = platform === 'vega' ? 'Vega OS · loggingctl · 128 KiB (.txt)' : t('btn.logsTitle');
   if (isLg || isMulti) refreshLgDevModeStatuses();
 }
@@ -602,6 +609,10 @@ async function runAction(action) {
   const targetOs = currentPlatform();
   if (targetOs === 'multi') {
     appendLog(t('os.title'), 'error');
+    return;
+  }
+  if (targetOs === 'vidaa') {
+    window.NuvioVidaaInstall?.open?.();
     return;
   }
   if (action === 'install' && packagePath && packagePlatform(packagePath) !== targetOs) {
@@ -809,7 +820,7 @@ function clearDiscoverResults() {
 }
 
 function discoverDeviceRow(device) {
-  const name = device.name || (device.brand === 'vega' ? 'Fire TV' : device.brand === 'samsung' ? 'Samsung TV' : 'LG TV');
+  const name = device.name || (device.brand === 'vega' ? 'Fire TV' : device.brand === 'samsung' ? 'Samsung TV' : device.brand === 'vidaa' ? 'VIDAA TV' : 'LG TV');
   const ready = device.brand !== 'samsung' ? device.devMode === true : isHostPcMatch(device.developerIp);
   const row = document.createElement('button');
   row.type = 'button';
@@ -828,7 +839,7 @@ function discoverDeviceRow(device) {
 
   const meta = document.createElement('span');
   meta.className = 'discover-result-meta';
-  meta.textContent = [device.brand === 'vega' ? 'Amazon' : device.brand === 'samsung' ? 'Samsung' : 'LG', device.model, device.ip].filter(Boolean).join(' · ');
+  meta.textContent = [device.brand === 'vega' ? 'Amazon' : device.brand === 'samsung' ? 'Samsung' : device.brand === 'vidaa' ? 'VIDAA' : 'LG', device.model, device.ip].filter(Boolean).join(' · ');
 
   row.append(top, meta);
   if (device.brand === 'samsung' && device.developerIp && !ready) {
@@ -839,6 +850,11 @@ function discoverDeviceRow(device) {
   }
 
   row.addEventListener('click', () => {
+    if (device.brand === 'vidaa') {
+      window.NuvioVidaaInstall?.open?.();
+      clearDiscoverResults();
+      return;
+    }
     choosePlatform(device.brand);
     document.getElementById('lgResolution').value = 'auto';
     document.getElementById('ip').value = device.ip;

@@ -186,5 +186,7 @@
   "vega.err.closed": "لم يستجب أي جهاز Fire TV على {{ip}}. تحقق من العنوان ومن ضبط Connection Mode على TCP/IP بالمنفذ 5555.",
   "vega.err.notVega": "الجهاز على {{ip}} لا يعمل بنظام Vega OS أو يرفض الاتصال. لنظام Fire OS استخدم Nuvio لنظام Android TV.",
   "os.vidaa": "VIDAA",
-  "os.vidaaDesc": "Hisense VIDAA TVs"
+  "os.vidaaDesc": "Hisense VIDAA TVs",
+  "platform.vidaa": "VIDAA",
+  "notice.vidaa": "Press Install to open the guided VIDAA step. The Installer verifies the package, shows one TV Browser address and a TV page button; no root, DNS or router change is needed."
 }

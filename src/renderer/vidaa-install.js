@@ -46,6 +46,7 @@
     el("vidaa-install-url-box").hidden = true;
     el("vidaa-install-steps").hidden = true;
     el("vidaa-install-file").textContent = "";
+    el("vidaa-install-tvs").textContent = "";
     el("vidaa-install-remove").textContent = tr(
       "Remove from TV",
       "Rimuovi dalla TV",
@@ -174,6 +175,7 @@
         <label for="vidaa-install-ip" data-vidaa-label="ip"></label>
         <select id="vidaa-install-ip"></select>
       </div>
+      <p id="vidaa-install-tvs" class="vidaa-install-tvs"></p>
       <div class="vidaa-install-row">
         <label for="vidaa-install-release" data-vidaa-label="release"></label>
         <div class="vidaa-install-package">
@@ -289,6 +291,38 @@
     }
     setStatus(tr("Ready.", "Pronto."));
     setBusy(false);
+    if (window.installer?.discoverDevices) {
+      const tvs = el("vidaa-install-tvs");
+      tvs.textContent = tr(
+        "Searching for VIDAA TVs on the network…",
+        "Ricerca TV VIDAA sulla rete…",
+      );
+      window.installer
+        .discoverDevices()
+        .then((devices) => {
+          if (!dialog || !dialog.open) return;
+          const found = (devices || []).filter((device) => device?.brand === "vidaa");
+          if (found.length) {
+            tvs.textContent =
+              tr("VIDAA TV detected: ", "TV VIDAA rilevata: ") +
+              found
+                .map((device) =>
+                  [device.name || "VIDAA TV", device.model, "(" + device.ip + ")"]
+                    .filter(Boolean)
+                    .join(" · "),
+                )
+                .join(", ");
+          } else {
+            tvs.textContent = tr(
+              "No VIDAA TV answered the network search. Turn the TV on or continue anyway: installation starts from the TV Browser address below.",
+              "Nessuna TV VIDAA ha risposto alla ricerca in rete. Accendi la TV oppure continua comunque: l'installazione parte dall'indirizzo per TV Browser qui sotto.",
+            );
+          }
+        })
+        .catch(() => {
+          if (dialog?.open) tvs.textContent = "";
+        });
+    }
   }
 
   function init() {

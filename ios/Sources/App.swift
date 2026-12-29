@@ -163,7 +163,12 @@ final class InstallerViewController: UIViewController, WKScriptMessageHandlerWit
         case "vidaaStart":
             let options = args.first as? [String: Any] ?? [:]
             let ip = options["ip"] as? String ?? ""
-            guard localIPv4Addresses().contains(ip) else { throw InstallerError("Choose one of this device's local network addresses.") }
+            #if targetEnvironment(simulator)
+            let simulatorLoopback = ip == "127.0.0.1"
+            #else
+            let simulatorLoopback = false
+            #endif
+            guard localIPv4Addresses().contains(ip) || simulatorLoopback else { throw InstallerError("Choose one of this device's local network addresses.") }
             let action = (options["action"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "install"
             var package: URL?
             if action == "install" {
