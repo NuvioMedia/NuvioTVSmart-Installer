@@ -1,29 +1,30 @@
-# VIDAA browser diagnostics
+# VIDAA diagnostics
 
-Choose VIDAA, select either installation mode and press Diagnostics. Results appear in the installation log.
+Nuvio TV keeps a debug console for the installed app and its local service. Open **Nuvio →
+Settings → About → Console debug** on the TV:
 
-For the optional preview, build Smart with its VIDAA lab target, then run the following in the Installer checkout.
+- the current app session, including warnings, errors and uncaught errors;
+- the previous app session when the TV was closed or the app was killed;
+- the VIDAA service log ring and previous service session;
+- **Share logs with Installer** on VIDAA.
 
-```sh
-node scripts/stage-vidaa-preview.mjs ../NuvioTVSmart-vidaa/vidaa/dist/web
-npm test
-node scripts/test-vidaa-ui.cjs
-node scripts/test-vidaa-preview.cjs
-```
+## Live logs in the Installer
 
-The two browser checks need playwright-core 1.50.1 and matching Chromium. Set NODE_PATH
-if Playwright is installed outside this checkout. Only stage trusted local builds.
-The generated src/vidaa-probe/smart directory is ignored. Use the normal desktop and
-mobile build scripts after staging. Without staging only the short browser tests appear.
+1. On the TV press **Share logs with Installer**. The TV shows a 6-digit code and starts a
+   temporary stream on the home network (ports 8812-8815, five-minute expiry, at most two clients).
+2. In the Installer open **VIDAA**, select either installation mode, enter the TV IP and the
+   6-digit code under **TV log code**, then press **Logs**.
+3. The log panel receives the existing sessions and then streams new app and service entries live.
+   **Copy log** copies the current text; **Stop & save** stops sharing and saves a
+   `nuvio-vidaa-log-<timestamp>.txt` file with URLs stripped of query strings and secret fields
+   redacted. **Clear** clears the panel.
 
-The session serves public fixtures for ten minutes on one selected private IPv4 interface.
-Use a trusted LAN and one TV tab. The public page polls for nine navigation and playback
-commands originating from the Installer UI. Keys expire after 1.8 seconds. They affect
-only the demo page. The session has no TV pairing or authenticated device identity.
-Another LAN client can consume pending keys or inject diagnostic result codes. Treat
-results as tester feedback and check the visible picture separately. There is no remote
-package installation, app management or automatic upload of reports.
+The TV only listens while sharing is active and closes the port on stop, expiry, app close or the
+first rejected connection attempts. No root, TV credentials, Developer Mode, DevKit or MQTT
+pairing is required. The Installer never asks for or stores a TV PIN or certificate for VIDAA.
 
-The demo exercises the real Smart UI with synthetic catalog responses and local media.
-Playback is verified in Chromium for VP9. Decoder support and remote handling must also
-be tested on individual TVs. Do not use any account credentials.
+## Tests
+
+The desktop and mobile renderer tests exercise the log panel; the Node checks cover the temporary
+LAN server in `NuvioTVSmart` (`vidaa/log-share.cjs`) and the Installer client (`src/vidaa-logs.js`).
+Run `npm test` in both repositories. Physical TV verification is still tracked in issue #790.

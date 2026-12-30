@@ -2,11 +2,16 @@ const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("installer", {
   run: (platform, action, options) => ipcRenderer.invoke("installer:run", { platform, action, options }),
-  vidaaKey: (code) => ipcRenderer.invoke("installer:vidaaKey", code),
-  vidaaLab: (ip) => ipcRenderer.invoke("installer:vidaaLab", ip),
   vidaaStart: (options) => ipcRenderer.invoke("installer:vidaaStart", options),
   vidaaState: () => ipcRenderer.invoke("installer:vidaaState"),
   vidaaStop: () => ipcRenderer.invoke("installer:vidaaStop"),
+  startVidaaLogs: (ip, code) => ipcRenderer.invoke("installer:startVidaaLogs", { ip, code }),
+  stopVidaaLogs: () => ipcRenderer.invoke("installer:stopVidaaLogs"),
+  onVidaaLog: (callback) => {
+    const listener = (_event, payload) => callback(payload);
+    ipcRenderer.on("installer:vidaa-log", listener);
+    return () => ipcRenderer.removeListener("installer:vidaa-log", listener);
+  },
   getConfig: () => ipcRenderer.invoke("installer:getConfig"),
   getRecentReleases: (platform) => ipcRenderer.invoke("installer:getRecentReleases", platform),
   discoverDevices: () => ipcRenderer.invoke("installer:discoverDevices"),

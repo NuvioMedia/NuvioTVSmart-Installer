@@ -38,10 +38,10 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /** Hosts the desktop renderer (index.html/styles.css/renderer.js) and implements the preload.js API natively. */
 class MainActivity : ComponentActivity() {
-    private val vidaaLab by lazy { VidaaLab(assets) { emit("vidaa", it) } }
+    private val vidaaLogs by lazy { VidaaLogs(::emitVidaaLog) }
     private val vidaaInstall by lazy { VidaaInstall(assets, ::emit) }
     override fun onDestroy() {
-        vidaaLab.configure("")
+        vidaaLogs.stop()
         vidaaInstall.stop()
         super.onDestroy()
     }
@@ -126,6 +126,11 @@ class MainActivity : ComponentActivity() {
         runOnUiThread { webView.evaluateJavascript("window.__nuvioEmitLog($payload)", null) }
     }
 
+    private fun emitVidaaLog(payload: Map<String, Any?>) {
+        val script = "window.__nuvioEmitVidaaLog(${toJson(payload)})"
+        runOnUiThread { webView.evaluateJavascript(script, null) }
+    }
+
     private suspend fun core(body: String, args: Map<String, Any?>): Any? {
         val id = coreSeq.incrementAndGet()
         val deferred = CompletableDeferred<Any?>()
@@ -189,8 +194,6 @@ class MainActivity : ComponentActivity() {
                 withContext(Dispatchers.Main) { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
             }
         }
-        "vidaaKey" -> vidaaLab.remote((args.firstOrNull() as? Number)?.toInt() ?: 0)
-        "vidaaLab" -> vidaaLab.configure(args.getOrNull(0).str())
         "vidaaStart" -> {
             val options = args.firstOrNull().asMap()
             val ip = options["ip"].str()
@@ -204,6 +207,8 @@ class MainActivity : ComponentActivity() {
         }
         "vidaaState" -> vidaaInstall.state()
         "vidaaStop" -> { vidaaInstall.stop(); true }
+        "startVidaaLogs" -> vidaaLogs.start(args.getOrNull(0).str().trim(), args.getOrNull(1).str().trim())
+        "stopVidaaLogs" -> { vidaaLogs.stop(); mapOf("ok" to true) }
         "getConfig" -> mapOf("repo" to config.githubRepo, "webosAppId" to config.webos.appId, "tizenAppId" to config.tizen.appId,
             "platform" to "android", "localIps" to localIPv4Addresses(),
             "appVersion" to packageManager.getPackageInfo(packageName, 0).versionName, "installerRepo" to config.installerRepo)

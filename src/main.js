@@ -24,6 +24,7 @@ const { compareTizenVersions } = require("./tizen-version");
 const { assessSamsungInstall, requireTvIp, samsungSigningRejectedAdvice } = require("./install-guidance");
 const { needsDeviceProfilePermit, isTizenNeedingDeviceProfile, isDeviceProfileXml } = require("./samsung-device-profile");
 const { discoverDevices, findVega } = require("./device-discovery");
+const vidaaLogs = require("./vidaa-logs");
 
 const configPath = path.join(__dirname, "..", "installer.config.json");
 const config = JSON.parse(fs.readFileSync(configPath, "utf8"));
@@ -79,7 +80,7 @@ function createWindow() {
   });
 
   win.on("closed", () => {
-    vidaaLab?.stop();
+    vidaaLogs.stop();
     vidaaSession?.stop();
     vidaaSession = null;
   });
@@ -3097,9 +3098,7 @@ ipcMain.handle("installer:updateSelf", async () => {
 
 ipcMain.handle("installer:getRecentReleases", async (_event, platform) => getRecentReleases(platform));
 
-let vidaaLab;
 let vidaaSession = null;
-ipcMain.handle("installer:vidaaKey", (_event, code) => vidaaLab?.remote(code) || false);
 ipcMain.handle("installer:vidaaStart", async (event, request = {}) => {
   const action = request.action === "uninstall" ? "uninstall" : "install";
   const ip = String(request.ip || "").trim();
@@ -3135,13 +3134,21 @@ ipcMain.handle("installer:vidaaStop", () => {
   vidaaSession = null;
   return true;
 });
-ipcMain.handle("installer:vidaaLab", async (_event, ip) => {
-  if (!ip) return vidaaLab?.stop();
-  if (!getLocalIPv4Addresses().includes(ip)) throw new Error("Choose a local network address.");
-  vidaaLab ||= require("./vidaa-lab");
-  return vidaaLab.start(ip, (text) => {
-    if (!_event.sender.isDestroyed()) emit(_event, { type: "vidaa", text });
+ipcMain.handle("installer:startVidaaLogs", async (event, request = {}) => {
+  return await vidaaLogs.start({
+    ip: String(request.ip || "").trim(),
+    code: String(request.code || "").trim(),
+    onEntry: (entry) => {
+      if (!event.sender.isDestroyed()) event.sender.send("installer:vidaa-log", { kind: "entry", entry });
+    },
+    onDone: (status) => {
+      if (!event.sender.isDestroyed()) event.sender.send("installer:vidaa-log", { kind: "done", ...status });
+    }
   });
+});
+ipcMain.handle("installer:stopVidaaLogs", () => {
+  vidaaLogs.stop();
+  return { ok: true };
 });
 
 ipcMain.handle("installer:discoverDevices", async () => discoverDevices());

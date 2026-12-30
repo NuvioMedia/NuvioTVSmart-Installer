@@ -24,8 +24,8 @@ final class InstallerViewController: UIViewController, WKScriptMessageHandlerWit
     private var webView: WKWebView!
     private let config: InstallerConfig
     private var pickerContinuation: CheckedContinuation<[URL]?, Never>?
-    private lazy var vidaaLab = VidaaLab(root: Bundle.main.bundleURL.appendingPathComponent("web/app/vidaa-probe")) { [weak self] code in
-        self?.emit("vidaa", code)
+    private lazy var vidaaLogs = VidaaLogs { [weak self] payload in
+        self?.emitVidaaLog(payload)
     }
     private lazy var vidaaInstall = VidaaInstall(root: Bundle.main.bundleURL.appendingPathComponent("web/app/vidaa-install")) { [weak self] type, text in
         self?.emit(type, text)
@@ -94,6 +94,14 @@ final class InstallerViewController: UIViewController, WKScriptMessageHandlerWit
         }
     }
 
+    private func emitVidaaLog(_ payload: [String: Any]) {
+        guard JSONSerialization.isValidJSONObject(payload),
+              let data = try? JSONSerialization.data(withJSONObject: payload) else { return }
+        Task { @MainActor in
+            _ = try? await webView.evaluateJavaScript("window.__nuvioEmitVidaaLog(\(String(decoding: data, as: UTF8.self)))")
+        }
+    }
+
     @MainActor
     private func core(_ body: String, _ args: [String: Any]) async throws -> Any? {
         try await webView.callAsyncJavaScript(body, arguments: args, in: nil, contentWorld: .page)
@@ -154,12 +162,6 @@ final class InstallerViewController: UIViewController, WKScriptMessageHandlerWit
                 emit("error", errorMessage(error))
                 return ["ok": false, "error": errorMessage(error)]
             }
-        case "vidaaKey": return vidaaLab.remote(args.first as? Int ?? 0)
-        case "vidaaLab":
-            let ip = args.first as? String ?? ""
-            if ip.isEmpty { vidaaLab.stop(); return 0 }
-            guard localIPv4Addresses().contains(ip) else { throw InstallerError("Choose a local network address.") }
-            return try await vidaaLab.start(ip: ip)
         case "vidaaStart":
             let options = args.first as? [String: Any] ?? [:]
             let ip = options["ip"] as? String ?? ""
@@ -183,6 +185,11 @@ final class InstallerViewController: UIViewController, WKScriptMessageHandlerWit
         case "vidaaStop":
             vidaaInstall.stop()
             return true
+        case "startVidaaLogs":
+            return try await vidaaLogs.start(ip: LG.str(args.first), code: args.count > 1 ? LG.str(args[1]) : "")
+        case "stopVidaaLogs":
+            vidaaLogs.stop()
+            return ["ok": true]
         case "getConfig":
             return ["repo": config.githubRepo, "webosAppId": config.webos.appId, "tizenAppId": config.tizen.appId,
                     "platform": "ios", "localIps": localIPv4Addresses(),

@@ -563,14 +563,6 @@ function setActionInProgress(inProgress, action = 'install') {
 }
 
 window.installer?.onLog((payload) => {
-  if (payload.type === 'vidaa') {
-    window.dispatchEvent(new CustomEvent('vidaa-result', { detail: payload.text }));
-    return;
-  }
-  if (state.view === 'vidaa' && payload.text?.startsWith('VIDAA: ')) {
-    window.VidaaDiagnostics.record(payload.text.slice(7));
-    return;
-  }
   let type = 'info';
   if (payload.type === 'error' || payload.type === 'stderr') type = 'error';
   if (payload.type === 'success') type = 'success';

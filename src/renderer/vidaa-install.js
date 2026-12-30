@@ -206,6 +206,7 @@
       init();
     }
     reset();
+    window.VidaaDiagnostics.refreshTexts();
     el("vidaa-mode").textContent = mode === "multi" ? "" : window.NuvioI18n.t("mode." + mode);
     panel.scrollTop = 0;
     window.VidaaDiagnostics.reset();
@@ -291,6 +292,8 @@
                     .join(" · "),
                 )
                 .join(", ");
+            const logIp = el("vidaa-log-ip");
+            if (logIp && !logIp.value) logIp.value = found[0].ip || "";
           } else {
             tvs.textContent = tr(
               "No VIDAA TV found. You can still continue using the TV browser.",

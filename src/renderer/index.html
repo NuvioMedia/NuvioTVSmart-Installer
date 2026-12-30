@@ -121,21 +121,15 @@
               <button type="button" id="vidaa-install-remove" class="danger"></button>
             </div>
           </fieldset>
-          <button id="vidaa-start" type="button" class="secondary"></button>
-          <div id="vidaa-test" hidden>
-            <p id="vidaa-help" class="vidaa-install-help"></p>
-            <output id="vidaa-status" class="vidaa-install-url" aria-live="polite"></output>
-            <div id="vidaa-remote" hidden>
-              <button type="button" data-key="6" aria-label="Back">↶</button>
-              <button type="button" data-key="1" aria-label="Up">▲</button>
-              <button type="button" data-key="7" aria-label="Play / Pause">⏯</button>
-              <button type="button" data-key="2" aria-label="Left">◀</button>
-              <button type="button" data-key="5">OK</button>
-              <button type="button" data-key="3" aria-label="Right">▶</button>
-              <button type="button" data-key="8" aria-label="Rewind">⏪</button>
-              <button type="button" data-key="4" aria-label="Down">▼</button>
-              <button type="button" data-key="9" aria-label="Fast forward">⏩</button>
+          <div id="vidaa-log-share" class="vidaa-install-row form-group">
+            <label for="vidaa-log-ip"></label>
+            <input id="vidaa-log-ip" type="text" inputmode="decimal" placeholder="192.168.1.50" autocomplete="off" />
+            <label for="vidaa-log-code"></label>
+            <div class="vidaa-install-package vidaa-log-package">
+              <input id="vidaa-log-code" type="text" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off" />
+              <button type="button" id="vidaa-logs" class="secondary"></button>
             </div>
+            <p id="vidaa-log-share-help" class="vidaa-install-help"></p>
           </div>
         </section>
         <section class="log-panel">
@@ -331,8 +325,8 @@
   <script src="i18n-data.js"></script>
   <script src="i18n.js"></script>
   <script src="vega-setup.js"></script>
+  <script src="vidaa-logs.js"></script>
   <script src="vidaa-install.js"></script>
   <script src="renderer.js"></script>
-  <script src="vidaa-lab.js"></script>
 </body>
 </html>

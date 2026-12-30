@@ -2,14 +2,17 @@
 (function () {
   const call = (method, ...args) => window.webkit.messageHandlers.installer.postMessage({ method, args });
   let logCallback = null;
+  let vidaaLogCallback = null;
   window.__nuvioEmitLog = (payload) => { if (logCallback) logCallback(payload); };
+  window.__nuvioEmitVidaaLog = (payload) => { if (vidaaLogCallback) vidaaLogCallback(payload); };
   window.installer = {
     run: (platform, action, options) => call("run", { platform, action, options }),
-    vidaaKey: (code) => call("vidaaKey",code),
-    vidaaLab: (ip) => call("vidaaLab", ip),
     vidaaStart: (options) => call("vidaaStart", options),
     vidaaState: () => call("vidaaState"),
     vidaaStop: () => call("vidaaStop"),
+    startVidaaLogs: (ip, code) => call("startVidaaLogs", ip, code),
+    stopVidaaLogs: () => call("stopVidaaLogs"),
+    onVidaaLog: (callback) => { vidaaLogCallback = callback; },
     getConfig: () => call("getConfig"),
     getRecentReleases: (platform) => call("getRecentReleases", platform),
     discoverDevices: () => call("discoverDevices"),

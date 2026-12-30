@@ -128,18 +128,21 @@ The same page handles updates (install a newer package; local storage stays on
 `http://127.0.0.1:8810`) and **Remove from TV**. Removal restores the TV registries to the entries
 that were not Nuvio's and deletes `/APPS/nuvio-app`. A restart is required after either action.
 
-Remote launch and installed-app logs are not exposed by VIDAA without the proprietary RemoteNow
-MQTT pairing (client certificate plus PIN/token on port 36669); the Installer therefore stores no
-TV credentials and adds no pairing step. After the restart the user opens the Nuvio tile on the TV;
-Choose **Diagnostics** in either VIDAA installation mode to test the TV browser. The installation log also shows test results. Copy, save or clear it from the log panel. In-app updates are disabled on VIDAA because the
-TV loads the local service from `/APPS` at boot and VIDAA has no supported self-update API:
-updates go through the Installer and take effect after a TV restart.
+Remote launch is not exposed by VIDAA without the proprietary RemoteNow MQTT pairing (client
+certificate plus PIN/token on port 36669); the Installer therefore stores no TV credentials and
+adds no pairing step. After the restart the user opens the Nuvio tile on the TV. Installed-app logs
+use a short-lived channel started from Nuvio's debug console: open **Nuvio → Settings → About →
+Console debug → Share logs with Installer**, enter the TV IP and the 6-digit code shown on the TV
+under **TV log code** in the VIDAA page, then press **Logs**. App warnings/errors, service logs and
+the previous session stream live; **Stop & save** writes a redacted `.txt` file. In-app updates are
+disabled on VIDAA because the TV loads the local service from `/APPS` at boot and VIDAA has no
+supported self-update API: updates go through the Installer and take effect after a TV restart.
 
 The page and TV module stay on the selected home network for at most ten minutes and stop when
 the dialog closes. Backups of the two TV registries are written under `/APPS/nuvio-app/backups`
 before any change. These VIDAA interfaces are undocumented and may change with a firmware update;
-the path is covered by local tests and browser simulation and has been tested on physical
-Hisense M2SE Pro and U7Q TVs in issue #790; reports from more firmware versions remain welcome.
+the path is covered by local tests and has been tested on physical Hisense M2SE Pro and U7Q TVs in
+issue #790; reports from more firmware versions remain welcome.
 
 ### Amazon Fire TV Stick · Vega OS
 
@@ -257,6 +260,7 @@ The `Logs` button records Nuvio's console messages and JavaScript exceptions fro
 
 - On Samsung, it starts Nuvio in debug mode and attaches to the remote inspector port.
 - On LG, it attaches to the running app through the TV's Web Inspector on port 9998, starting Nuvio first if needed. Developer Mode must be active and the phone or computer must be on the same network as the TV.
+- On VIDAA, it connects to the temporary log-sharing channel opened in Nuvio under **Settings → About → Console debug**. Enter the TV IP and the 6-digit code shown on the TV; app, service and previous-session logs stream live without root, DevKit, MQTT pairing or TV credentials.
 
 ## Command line
 

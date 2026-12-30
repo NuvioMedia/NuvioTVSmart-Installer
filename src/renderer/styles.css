@@ -930,7 +930,11 @@ input.vega-code { text-transform: uppercase; font-size: 26px !important; }
 #view-vidaa .log-actions { flex-wrap: wrap; }
 #vidaa-log { white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
 #vidaa-notice:not(:empty) { padding: 12px 24px; color: var(--text-secondary); font-size: 13px; overflow-wrap: anywhere; }
-#vidaa-status { display: block; text-align: center; }
+#vidaa-log-share { display: grid; gap: 6px; }
+#vidaa-log-share input { width: 100%; min-width: 0; margin: 0; }
+.vidaa-log-package { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.vidaa-log-package button { margin: 0; padding: 10px 16px; white-space: nowrap; }
+#vidaa-log-share .vidaa-install-help { margin: 2px 0 0; font-size: 12px; }
 @media (max-width: 899px) {
   #view-vidaa .installer-layout { flex: none; }
   #view-vidaa .log-header { padding: 16px; }
@@ -952,8 +956,3 @@ input.vega-code { text-transform: uppercase; font-size: 26px !important; }
 .vidaa-install-error { color: #ffb4b4; line-height: 1.5; margin: 8px 0; font-size: 14px; overflow-wrap: anywhere; }
 .vidaa-install-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 10px; margin-top: 14px; }
 .vidaa-install-actions button { padding: 14px 8px; }
-
-#vidaa-remote:not([hidden]) { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; max-width: 290px; margin: 8px auto; }
-#vidaa-remote button { margin: 0; border-radius: 12px; font-size: 17px; min-height: 42px; color: #eef5ff; background: #28364b; touch-action: manipulation; }
-#vidaa-remote button[data-key="5"] { background: #86ead2; color: #0c2123; }
-#vidaa-remote button:active { background: #42638c; }

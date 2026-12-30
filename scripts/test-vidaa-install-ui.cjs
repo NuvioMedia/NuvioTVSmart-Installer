@@ -114,7 +114,7 @@ async function makeZip(file, version) {
     assert.ok(await installer.locator("#view-vidaa").evaluate(view => view.scrollWidth <= view.clientWidth));
     await installer.click("#vidaa-install-run");
     await installer.waitForFunction(() => !document.querySelector("#vidaa-install-url-box").hidden);
-    assert.ok(await installer.isDisabled("#vidaa-start"));
+    assert.ok(await installer.isDisabled("#vidaa-logs"));
     const sessionUrl = await installer.textContent("#vidaa-install-url");
     assert.match(sessionUrl, /^http:\/\/127\.0\.0\.1:\d+\/n\/[a-f0-9]{6}\/$/);
 
@@ -154,7 +154,7 @@ async function makeZip(file, version) {
     await tv.waitForFunction(() => document.body.innerText.includes("Restart the TV"), null, { timeout: 10000 });
     await installer.waitForFunction(() => document.querySelector("#vidaa-install-steps").textContent.includes("Riavvia la TV"), null, { timeout: 10000 });
     assert.match(await installer.textContent("#vidaa-log"), /1\.8\.3 installed/);
-    assert.ok(await installer.isEnabled("#vidaa-start"));
+    assert.ok(await installer.isEnabled("#vidaa-logs"));
     assert.equal(session.state.phase, "done");
     assert.equal(session.state.version, "1.8.3");
     let serviceinfo = JSON.parse(fs.readFileSync(path.join(tvRoot, "APPS", "pkgs", "serviceinfo.json"), "utf8"));
