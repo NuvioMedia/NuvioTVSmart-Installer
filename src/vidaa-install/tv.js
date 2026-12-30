@@ -402,6 +402,9 @@ function updateServiceInfo(original, mainPath) {
   const data = original === null ? { format: 1 } : JSON.parse(original);
   if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("Invalid serviceinfo.json");
   if (data.format === undefined) data.format = 1;
+  // Some firmwares rewrite serviceinfo.json to its stock format-only content
+  // at boot unless the Sidee-style checkId marker is present.
+  if (data.checkId === undefined) data.checkId = -1;
   data[APP_ID] = { type: "ExtJSService", subType: "normal", main: mainPath };
   const auto = Array.isArray(data.autoStart) ? data.autoStart.filter((id) => typeof id === "string") : [];
   if (!auto.includes(APP_ID)) auto.push(APP_ID);

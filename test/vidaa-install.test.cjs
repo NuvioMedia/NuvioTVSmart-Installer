@@ -169,6 +169,7 @@ test("TV module installs, updates, preserves unrelated registries and removes cl
     /active\.json/
   );
   assert.deepEqual(serviceinfo.autoStart, ["other", "nuvio-tv"]);
+  assert.equal(serviceinfo.checkId, -1);
   let appinfo = JSON.parse(fs.readFileSync(path.join(tv, "APPS", "websdk", "Appinfo.json"), "utf8"));
   assert.equal(appinfo.AppInfo.length, 2);
   assert.deepEqual(appinfo.AppInfo[0], {
