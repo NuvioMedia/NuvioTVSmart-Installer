@@ -21,6 +21,14 @@ const fs = require("fs");
 const path = require("path");
 const Module = require("module");
 const root = "/APPS/nuvio-app";
+function note(text) {
+  try {
+    fs.appendFileSync(
+      path.join(root, "service-launch.log"),
+      new Date().toISOString() + " " + text + "\n"
+    );
+  } catch (_) {}
+}
 let file = path.join(root, "current", "service.cjs");
 try {
   const active = JSON.parse(fs.readFileSync(path.join(root, "active.json"), "utf8"));
@@ -30,15 +38,51 @@ try {
     if (fs.existsSync(candidate)) file = candidate;
   }
 } catch (_) {}
-const target = { exports: {} };
-new Function("require", "module", "exports", "__filename", "__dirname", fs.readFileSync(file, "utf8"))(
-  Module.createRequire(file),
-  target,
-  target.exports,
-  file,
-  path.dirname(file)
-);
-module.exports = target.exports;
+let Service;
+try {
+  const target = { exports: {} };
+  new Function("require", "module", "exports", "__filename", "__dirname", fs.readFileSync(file, "utf8"))(
+    Module.createRequire(file),
+    target,
+    target.exports,
+    file,
+    path.dirname(file)
+  );
+  Service = target.exports;
+  note("loaded " + file);
+} catch (error) {
+  note("load failed: " + ((error && error.stack) || error));
+  throw error;
+}
+class VidaaLauncherService extends Service {
+  constructor(entry, options) {
+    try {
+      super(entry, options);
+      note("constructed");
+    } catch (error) {
+      note("constructor failed: " + ((error && error.stack) || error));
+      throw error;
+    }
+  }
+  async start() {
+    note("start called");
+    try {
+      await super.start();
+      note("started");
+    } catch (error) {
+      note("start failed: " + ((error && error.stack) || error));
+      throw error;
+    }
+  }
+  async stop() {
+    try {
+      await super.stop();
+    } finally {
+      note("stopped");
+    }
+  }
+}
+module.exports = VidaaLauncherService;
 `;
 const REQUIRED = [
   "service.cjs",
@@ -807,6 +851,15 @@ async function diagnose(loc, base) {
       report.serviceinfoBackup = { file: backups[0], ...original };
     }
   } catch {}
+  const launchLog = path.join(loc.root, "service-launch.log");
+  try {
+    report.launchLog = {
+      ...fileMetadata(launchLog),
+      text: fs.readFileSync(launchLog, "utf8").slice(-4000)
+    };
+  } catch (error) {
+    report.launchLog = { exists: false, error: error.code || String(error) };
+  }
   report.loopback8810 = await probeLoopback();
   await postEvent(base, { stage: "diagnose", report }, true);
   // Sent as its own log line so neither report is cut.
