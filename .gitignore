@@ -3,4 +3,3 @@ dist/
 .home/
 .electron-gyp/
 __pycache__/
-/src/vidaa-probe/smart/
