@@ -162,7 +162,7 @@ test("TV module installs, updates, preserves unrelated registries and removes cl
   assert.deepEqual(serviceinfo["nuvio-tv"], {
     type: "ExtJSService",
     subType: "normal",
-    main: "/APPS/nuvio-app/current/service.cjs"
+    main: "/APPS/nuvio-app/versions/" + active1.id + "/service.cjs"
   });
   assert.deepEqual(serviceinfo.autoStart, ["other", "nuvio-tv"]);
   let appinfo = JSON.parse(fs.readFileSync(path.join(tv, "APPS", "websdk", "Appinfo.json"), "utf8"));
@@ -192,6 +192,7 @@ test("TV module installs, updates, preserves unrelated registries and removes cl
   assert.equal(active2.previous, active1.id);
   assert.ok(fs.existsSync(path.join(root, "versions", active1.id, "service.cjs")));
   serviceinfo = JSON.parse(fs.readFileSync(path.join(tv, "APPS", "pkgs", "serviceinfo.json"), "utf8"));
+  assert.equal(serviceinfo["nuvio-tv"].main, "/APPS/nuvio-app/versions/" + active2.id + "/service.cjs");
   assert.deepEqual(serviceinfo.autoStart, ["other", "nuvio-tv"]);
   appinfo = JSON.parse(fs.readFileSync(path.join(tv, "APPS", "websdk", "Appinfo.json"), "utf8"));
   assert.equal(appinfo.AppInfo.length, 2);
@@ -309,7 +310,8 @@ test("TV module reports errors without changing the installed version", async (t
   assert.equal(fs.readFileSync(path.join(tv, "APPS", "pkgs", "serviceinfo.json"), "utf8"), servicesBefore);
   assert.equal(fs.readFileSync(path.join(tv, "APPS", "websdk", "Appinfo.json"), "utf8"), appsBefore);
   const serviceinfo = JSON.parse(fs.readFileSync(path.join(tv, "APPS", "pkgs", "serviceinfo.json"), "utf8"));
-  assert.equal(serviceinfo["nuvio-tv"].main, "/APPS/nuvio-app/current/service.cjs");
+  const active = JSON.parse(fs.readFileSync(path.join(root, "active.json"), "utf8"));
+  assert.equal(serviceinfo["nuvio-tv"].main, "/APPS/nuvio-app/versions/" + active.id + "/service.cjs");
   assert.deepEqual(serviceinfo.autoStart, ["other", "nuvio-tv"]);
 });
 

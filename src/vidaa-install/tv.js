@@ -436,6 +436,9 @@ async function install(loc, base, config, args) {
       await fs.promises.writeFile(target, entry.data, { mode: 0o644 });
     }
     const id = manifest.version + "-" + sha256(manifestBytes).slice(0, 12);
+    // Point the service entry at the real version directory. Some VIDAA
+    // firmwares do not resolve the `current` symlink when loading autoStart.
+    const serviceMain = "/APPS/nuvio-app/versions/" + id + "/service.cjs";
     const versions = path.join(loc.root, "versions");
     await fs.promises.mkdir(versions, { recursive: true, mode: 0o755 });
     const destination = path.join(versions, id);
@@ -480,7 +483,7 @@ async function install(loc, base, config, args) {
       }
     })();
     const appOriginal = readRegistry(loc.appinfo);
-    const serviceNext = updateServiceInfo(serviceOriginal, loc.main);
+    const serviceNext = updateServiceInfo(serviceOriginal, serviceMain);
     const appNext = updateAppInfo(appOriginal);
     registryOriginals = applyRegistries(loc, { serviceinfo: serviceNext, appinfo: appNext });
     activeTouched = true;

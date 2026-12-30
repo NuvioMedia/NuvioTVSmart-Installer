@@ -162,9 +162,11 @@
       busy = false;
       setBusy(false);
       setStatus("");
-      window.VidaaDiagnostics.record(tr("Operation failed", "Operazione non riuscita"));
-      el("vidaa-install-error").textContent =
-        String(error?.message || error || "Errore");
+      const message = String(error?.message || error || "Errore");
+      window.VidaaDiagnostics.record(
+        tr("Operation failed", "Operazione non riuscita") + ": " + message,
+      );
+      el("vidaa-install-error").textContent = message;
     }
   }
 

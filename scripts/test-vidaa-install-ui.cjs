@@ -158,7 +158,7 @@ async function makeZip(file, version) {
     assert.equal(session.state.phase, "done");
     assert.equal(session.state.version, "1.8.3");
     let serviceinfo = JSON.parse(fs.readFileSync(path.join(tvRoot, "APPS", "pkgs", "serviceinfo.json"), "utf8"));
-    assert.equal(serviceinfo["nuvio-tv"].main, "/APPS/nuvio-app/current/service.cjs");
+    assert.match(serviceinfo["nuvio-tv"].main, /^\/APPS\/nuvio-app\/versions\/1\.8\.3-[a-f0-9]{12}\/service\.cjs$/);
     assert.deepEqual(serviceinfo.autoStart, ["other", "nuvio-tv"]);
     let appinfo = JSON.parse(fs.readFileSync(path.join(tvRoot, "APPS", "websdk", "Appinfo.json"), "utf8"));
     assert.equal(appinfo.AppInfo.length, 2);
