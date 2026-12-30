@@ -685,7 +685,16 @@ async function diagnose(loc, base) {
   };
   const activeFile = path.join(loc.root, "active.json");
   try {
-    report.active = JSON.parse(fs.readFileSync(activeFile, "utf8"));
+    const active = JSON.parse(fs.readFileSync(activeFile, "utf8"));
+    report.active = active && typeof active === "object"
+      ? {
+          version: active.version,
+          id: active.id,
+          installedAt: active.installedAt,
+          previous: active.previous,
+          fileCount: active.files && typeof active.files === "object" ? Object.keys(active.files).length : null
+        }
+      : active;
   } catch (error) {
     report.active = { error: error.code || String(error) };
   }

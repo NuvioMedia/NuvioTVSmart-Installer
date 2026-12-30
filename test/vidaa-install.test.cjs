@@ -342,6 +342,7 @@ test("TV module reports read-only VIDAA diagnostics to the Installer log", async
   assert.equal(result.report.serviceinfoCurrent.entry.type, "ExtJSService");
   assert.equal(result.report.launcher.exists, true);
   assert.equal(result.report.active.version, "1.9.6");
+  assert.equal(result.report.active.fileCount, Object.keys(JSON.parse(fs.readFileSync(path.join(tv, "APPS", "nuvio-app", "active.json"), "utf8")).files).length);
   assert.equal(result.report.versions[0].service.exists, true);
   assert.match(
     logs.map((entry) => entry.text).join("\n"),
