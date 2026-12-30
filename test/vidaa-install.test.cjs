@@ -337,8 +337,17 @@ test("TV module reports read-only VIDAA diagnostics to the Installer log", async
   t.after(() => session.stop());
   const started = await session.start();
   assert.equal((await tvModule({ base: started.url, testRoot: tv })).ok, true);
+  const manager = path.join(tv, "APPS", "pkgs", "tv.vidaa.jsservice.basic", "current");
+  fs.mkdirSync(path.join(manager, "lib"), { recursive: true });
+  fs.mkdirSync(path.join(manager, "services"));
+  fs.writeFileSync(path.join(manager, "lib", "serviceManager.js"), "x".repeat(500) + ' start("basic", "serviceList.json");');
+  fs.writeFileSync(path.join(manager, "services", "serviceList.json"), '[{"id":"tvinfo","autoStart":true}]');
   const result = await tvModule({ base: started.url, testRoot: tv, diagnose: true });
   assert.equal(result.ok, true);
+  assert.match(result.serviceManager["lib/serviceManager.js"].fragments[0], /serviceList\.json/);
+  assert.deepEqual(result.serviceManager["lib/router/route.js"], { error: "ENOENT" });
+  assert.deepEqual(result.serviceManager.serviceList, [{ id: "tvinfo", autoStart: true }]);
+  assert.match(logs.map((entry) => entry.text).join("\n"), /VIDAA diagnostics: \{"serviceManager"/);
   assert.equal(result.report.serviceinfoCurrent.entry.type, "ExtJSService");
   assert.equal(result.report.launcher.exists, true);
   assert.equal(result.report.active.version, "1.9.6");

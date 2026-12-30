@@ -161,6 +161,10 @@ class VidaaInstall(private val assets: AssetManager, private val emit: Emit) {
     private fun applyEvent(raw: String) {
         val event = try { JSONObject(raw) } catch (_: Exception) { throw InstallerError("Invalid event") }
         val stage = event.optString("stage")
+        if (stage == "diagnose") {
+            log("VIDAA diagnostics: " + (event.optJSONObject("report") ?: JSONObject()).toString().take(8000))
+            return
+        }
         val allowed = setOf("staging", "downloading", "verifying", "installing", "removing", "done", "error")
         if (stage !in allowed) throw InstallerError("Invalid event")
         synchronized(state) {

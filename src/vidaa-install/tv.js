@@ -670,6 +670,38 @@ function summarizeAppInfo(file) {
   }
 }
 
+// Shows how this firmware starts services: which registry its service manager
+// reads and the few code fragments around it. Nothing is loaded or written.
+function summarizeServiceManager(loc) {
+  const root = path.join(loc.apps, "pkgs", "tv.vidaa.jsservice.basic", "current");
+  const report = {};
+  for (const name of ["lib/serviceManager.js", "lib/router/route.js"]) {
+    const file = path.join(root, name);
+    try {
+      const text = fs.readFileSync(file, "utf8");
+      const fragments = [];
+      const pattern = /serviceinfo|serviceList|autoStart|ExtJSService|checkId\b/gi;
+      let end = 0;
+      let match;
+      while (fragments.length < 10 && (match = pattern.exec(text))) {
+        if (match.index < end) continue;
+        end = match.index + 200;
+        fragments.push(text.slice(Math.max(0, match.index - 60), end).replace(/\s+/g, " "));
+      }
+      report[name] = { size: text.length, fragments };
+    } catch (error) {
+      report[name] = { error: error.code || String(error) };
+    }
+  }
+  try {
+    const list = JSON.parse(fs.readFileSync(path.join(root, "services", "serviceList.json"), "utf8"));
+    report.serviceList = list.map((entry) => ({ id: entry.id, autoStart: entry.autoStart }));
+  } catch (error) {
+    report.serviceList = { error: error.code || String(error) };
+  }
+  return report;
+}
+
 async function diagnose(loc, base) {
   const report = {
     node: process.versions.node,
@@ -724,7 +756,10 @@ async function diagnose(loc, base) {
     }
   } catch {}
   await postEvent(base, { stage: "diagnose", report }, true);
-  return { ok: true, report };
+  // Sent as its own log line so neither report is cut.
+  const serviceManager = summarizeServiceManager(loc);
+  await postEvent(base, { stage: "diagnose", report: { serviceManager } }, true);
+  return { ok: true, report, serviceManager };
 }
 
 function acquireLock(loc) {

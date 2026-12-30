@@ -246,6 +246,11 @@ final class VidaaInstall {
             throw InstallerError("Invalid event")
         }
         let stage = event["stage"] as? String ?? ""
+        if stage == "diagnose" {
+            let data = try JSONSerialization.data(withJSONObject: event["report"] as? [String: Any] ?? [:], options: [.sortedKeys, .withoutEscapingSlashes])
+            log("VIDAA diagnostics: " + String(String(decoding: data, as: UTF8.self).prefix(8000)))
+            return
+        }
         let allowed = Set(["staging", "downloading", "verifying", "installing", "removing", "done", "error"])
         guard allowed.contains(stage) else { throw InstallerError("Invalid event") }
         lock.lock()
