@@ -1,4 +1,45 @@
-# VIDAA diagnostics
+# VIDAA installation, updates and diagnostics
+
+Nuvio TV Installer supports Hisense VIDAA TVs without root, DNS or router changes. The installer
+verifies the package, serves it through a short-lived page in the TV's built-in browser, and the
+TV page writes `/APPS/nuvio-app/`, registers the local service and adds the **Nuvio** tile. No
+computer or phone is needed after installation.
+
+## Install
+
+1. Put the TV and this device on the same trusted home network.
+2. Open **Nuvio TV Installer**, choose **VIDAA**, then **Simple Installation** for GitHub releases
+   or **Custom Installation** for a local `NuvioTV-VIDAA-<version>.zip`. Pick this device's network
+   address and press **Install Nuvio TV**.
+3. Open the displayed address in the TV's built-in browser and press the single **Install Nuvio
+   TV** button. Keep both screens open until the progress completes.
+4. Restart the TV (power button → Restart, or unplug briefly) and open the **Nuvio** tile.
+
+## Updates
+
+VIDAA has no in-app self-update. The app and its local service are updated together with Nuvio TV
+Installer, and a TV restart is always required because the TV starts the service from
+`/APPS/nuvio-app` at boot.
+
+1. Open **Nuvio TV Installer → VIDAA** and choose the newer release (or a local
+   `NuvioTV-VIDAA-<version>.zip`).
+2. Press **Install Nuvio TV**, open the TV Browser address and press **Install Nuvio TV** again.
+3. Wait for completion, restart the TV, open **Nuvio** and check the version in **Settings → About**.
+
+The update keeps app data and settings: the local origin stays `http://127.0.0.1:8810`. The TV-side
+module stages the new package under `/APPS/nuvio-app/versions/`, switches the `current` link,
+updates `Appinfo.json` and `serviceinfo.json` in place preserving their mode, owner and group, and
+restores the previous version if the install fails. Older version directories are kept.
+
+On the TV, **Settings → About → Check for updates** checks GitHub and, when a newer release has a
+published VIDAA package, shows release notes with a notice to update with Nuvio TV Installer and
+restart. It has no download or install action; automatic updates are not offered on VIDAA. The
+Installer's own updates are separate and follow the Installer release flow.
+
+The full design, rationale and limits are in the
+[Nuvio TV VIDAA updates guide](https://github.com/NuvioMedia/NuvioTVSmart/blob/main/docs/vidaa-updates.md).
+
+## Diagnostics and logs
 
 Nuvio TV keeps a debug console for the installed app and its local service. Open **Nuvio →
 Settings → About → Console debug** on the TV:
@@ -8,7 +49,7 @@ Settings → About → Console debug** on the TV:
 - the VIDAA service log ring and previous service session;
 - **Share logs with Installer** on VIDAA.
 
-## Live logs in the Installer
+### Live logs in the Installer
 
 1. On the TV press **Share logs with Installer**. The TV shows a 6-digit code and starts a
    temporary stream on the home network (ports 8812-8815, five-minute expiry, at most two clients).

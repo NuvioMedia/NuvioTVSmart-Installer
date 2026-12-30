@@ -124,9 +124,16 @@ TV is shown in the VIDAA page, while installation still uses the Installer devic
 The Android emulator and iOS simulator builds exercise the native VIDAA package verifier and
 local HTTP server with a real package.
 
-The same page handles updates (install a newer package; local storage stays on
-`http://127.0.0.1:8810`) and **Remove from TV**. Removal restores the TV registries to the entries
-that were not Nuvio's and deletes `/APPS/nuvio-app`. A restart is required after either action.
+The same page handles updates and **Remove from TV**. For an update, choose a newer release or a
+local `NuvioTV-VIDAA-<version>.zip` in either installation mode, press **Install Nuvio TV**, then
+complete the same TV Browser step and restart the TV. The app and its local service are replaced
+together while app data and settings stay on `http://127.0.0.1:8810`; older versions remain under
+`/APPS/nuvio-app/versions/` and a failed TV-side install restores the previous version. VIDAA has
+no in-app self-update: **Settings → About → Check for updates** only checks GitHub and shows the
+release notes with these instructions, without download or install controls. Removal restores the
+TV registries to the entries that were not Nuvio's and deletes `/APPS/nuvio-app`. A restart is
+required after every install, update or removal. See the
+[Nuvio TV VIDAA updates guide](https://github.com/NuvioMedia/NuvioTVSmart/blob/main/docs/vidaa-updates.md).
 
 Remote launch is not exposed by VIDAA without the proprietary RemoteNow MQTT pairing (client
 certificate plus PIN/token on port 36669); the Installer therefore stores no TV credentials and
@@ -136,7 +143,8 @@ Console debug → Share logs with Installer**, enter the TV IP and the 6-digit c
 under **TV log code** in the VIDAA page, then press **Logs**. App warnings/errors, service logs and
 the previous session stream live; **Stop & save** writes a redacted `.txt` file. In-app updates are
 disabled on VIDAA because the TV loads the local service from `/APPS` at boot and VIDAA has no
-supported self-update API: updates go through the Installer and take effect after a TV restart.
+supported self-update API: updates go through the Installer and take effect after a TV restart
+(see [VIDAA updates](https://github.com/NuvioMedia/NuvioTVSmart/blob/main/docs/vidaa-updates.md)).
 
 The page and TV module stay on the selected home network for at most ten minutes and stop when
 the dialog closes. Backups of the two TV registries are written under `/APPS/nuvio-app/backups`
