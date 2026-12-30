@@ -68,6 +68,26 @@ async function makeTv(t, tag) {
     path.join(dir, "APPS", "websdk", "Appinfo.json"),
     JSON.stringify(appinfo, null, 2)
   );
+  const basicServices = path.join(
+    dir,
+    "APPS",
+    "pkgs",
+    "tv.vidaa.jsservice.basic",
+    "current",
+    "services"
+  );
+  fs.mkdirSync(basicServices, { recursive: true });
+  fs.writeFileSync(
+    path.join(basicServices, "serviceList.json"),
+    JSON.stringify(
+      [
+        { id: "ipchandler", autoStart: true, isKeepAlive: true },
+        { id: "tvinfo", autoStart: true, isKeepAlive: true }
+      ],
+      null,
+      4
+    ) + "\n"
+  );
   return dir;
 }
 
@@ -185,6 +205,15 @@ test("TV module installs, updates, preserves unrelated registries and removes cl
   assert.equal(tile.URL, "http://127.0.0.1:8810/");
   assert.equal(tile.IconURL, "http://127.0.0.1:8810/assets/images/tizenIcon.png");
   assert.ok(fs.readdirSync(path.join(root, "backups")).length >= 2);
+  const bootServices = path.join(tv, "APPS", "pkgs", "tv.vidaa.jsservice.basic", "current", "services");
+  const bootListFile = path.join(bootServices, "serviceList.json");
+  const bootDir = path.join(bootServices, "nuvio-tv-boot");
+  let bootList = JSON.parse(fs.readFileSync(bootListFile, "utf8"));
+  assert.deepEqual(bootList.map((entry) => entry.id), ["ipchandler", "tvinfo", "nuvio-tv-boot"]);
+  assert.deepEqual(bootList[2], { id: "nuvio-tv-boot", autoStart: true, isKeepAlive: false });
+  assert.match(fs.readFileSync(path.join(bootDir, "index.js"), "utf8"), /nuvio-tv-boot/);
+  assert.match(fs.readFileSync(path.join(bootDir, "package.json"), "utf8"), /"nuvio-tv-boot"/);
+  assert.ok(fs.readdirSync(path.join(root, "backups")).some((name) => name.startsWith("serviceList.")));
 
   const session2 = createSession({ ip: "127.0.0.1", packagePath: zip2 });
   const start2 = await session2.start();
@@ -201,6 +230,8 @@ test("TV module installs, updates, preserves unrelated registries and removes cl
   assert.deepEqual(serviceinfo.autoStart, ["other", "nuvio-tv"]);
   appinfo = JSON.parse(fs.readFileSync(path.join(tv, "APPS", "websdk", "Appinfo.json"), "utf8"));
   assert.equal(appinfo.AppInfo.length, 2);
+  bootList = JSON.parse(fs.readFileSync(bootListFile, "utf8"));
+  assert.deepEqual(bootList.map((entry) => entry.id), ["ipchandler", "tvinfo", "nuvio-tv-boot"]);
 
   const session3 = createSession({ ip: "127.0.0.1", action: "uninstall" });
   const start3 = await session3.start();
@@ -217,6 +248,9 @@ test("TV module installs, updates, preserves unrelated registries and removes cl
   assert.deepEqual(appinfo.AppInfo, [
     { Id: "other-app", AppName: "Other", Title: "Other", URL: "http://127.0.0.1:1/" }
   ]);
+  bootList = JSON.parse(fs.readFileSync(bootListFile, "utf8"));
+  assert.deepEqual(bootList.map((entry) => entry.id), ["ipchandler", "tvinfo"]);
+  assert.equal(fs.existsSync(bootDir), false);
 });
 
 test("TV module rolls back current and registries when a registry write fails", async (t) => {
@@ -340,7 +374,7 @@ test("TV module reports read-only VIDAA diagnostics to the Installer log", async
   assert.equal((await tvModule({ base: started.url, testRoot: tv })).ok, true);
   const manager = path.join(tv, "APPS", "pkgs", "tv.vidaa.jsservice.basic", "current");
   fs.mkdirSync(path.join(manager, "lib"), { recursive: true });
-  fs.mkdirSync(path.join(manager, "services"));
+  fs.mkdirSync(path.join(manager, "services"), { recursive: true });
   fs.writeFileSync(path.join(manager, "lib", "serviceManager.js"), "x".repeat(500) + ' start("basic", "serviceList.json");');
   fs.writeFileSync(path.join(manager, "services", "serviceList.json"), '[{"id":"tvinfo","autoStart":true}]');
   const result = await tvModule({ base: started.url, testRoot: tv, diagnose: true });
@@ -437,4 +471,71 @@ test("TV module repairs registry permissions and reports English progress messag
   removeSession.stop();
   assert.equal(fs.statSync(serviceFile).mode & 0o777, 0o664);
   assert.equal(fs.statSync(appFile).mode & 0o777, 0o664);
+});
+
+test("VIDAA boot serviceList fallback survives a stock serviceinfo reset", async (t) => {
+  process.env.NUVIO_VIDAA_TEST = "1";
+  t.after(() => delete process.env.NUVIO_VIDAA_TEST);
+  const dir = await fsp.mkdtemp(path.join(os.tmpdir(), "vidaa-boot-"));
+  t.after(() => fsp.rm(dir, { recursive: true, force: true }));
+  const tv = await makeTv(t, "boot");
+  const zip = await makeZip(path.join(dir, "1.9.6.zip"), "1.9.6");
+  const tvModule = require("../src/vidaa-install/tv.js");
+  const session = createSession({ ip: "127.0.0.1", packagePath: zip });
+  const started = await session.start();
+  assert.equal((await tvModule({ base: started.url, testRoot: tv })).ok, true);
+  const services = path.join(tv, "APPS", "pkgs", "tv.vidaa.jsservice.basic", "current", "services");
+  const listFile = path.join(services, "serviceList.json");
+  const bootDir = path.join(services, "nuvio-tv-boot");
+  const serviceinfoFile = path.join(tv, "APPS", "pkgs", "serviceinfo.json");
+  // The firmware resets serviceinfo.json at boot when checkId is absent.
+  fs.writeFileSync(serviceinfoFile, JSON.stringify({ format: "1.0", checkId: -1 }));
+  const diag = await tvModule({ base: started.url, testRoot: tv, diagnose: true });
+  assert.equal(diag.ok, true);
+  assert.equal(diag.report.serviceinfoCurrent.entry, null);
+  assert.equal(diag.report.bootService.length, 1);
+  assert.equal(diag.report.bootService[0].entry.id, "nuvio-tv-boot");
+  assert.equal(diag.report.bootService[0].entry.autoStart, true);
+  assert.equal(diag.report.bootService[0].module.exists, true);
+  assert.equal(diag.report.bootService[0].package.exists, true);
+  assert.ok(diag.serviceManager.serviceList.some((entry) => entry.id === "nuvio-tv-boot"));
+  const removeSession = createSession({ ip: "127.0.0.1", action: "uninstall" });
+  const removeStart = await removeSession.start();
+  assert.equal((await tvModule({ base: removeStart.url, testRoot: tv })).ok, true);
+  session.stop();
+  removeSession.stop();
+  const list = JSON.parse(fs.readFileSync(listFile, "utf8"));
+  assert.deepEqual(list.map((entry) => entry.id), ["ipchandler", "tvinfo"]);
+  assert.equal(fs.existsSync(bootDir), false);
+});
+
+test("VIDAA install still succeeds when the basic serviceList is read-only", async (t) => {
+  process.env.NUVIO_VIDAA_TEST = "1";
+  t.after(() => delete process.env.NUVIO_VIDAA_TEST);
+  const dir = await fsp.mkdtemp(path.join(os.tmpdir(), "vidaa-bootro-"));
+  t.after(() => fsp.rm(dir, { recursive: true, force: true }));
+  const tv = await makeTv(t, "bootro");
+  const zip = await makeZip(path.join(dir, "1.9.6.zip"), "1.9.6");
+  const tvModule = require("../src/vidaa-install/tv.js");
+  const services = path.join(tv, "APPS", "pkgs", "tv.vidaa.jsservice.basic", "current", "services");
+  const listFile = path.join(services, "serviceList.json");
+  const before = fs.readFileSync(listFile, "utf8");
+  fs.chmodSync(listFile, 0o444);
+  const session = createSession({ ip: "127.0.0.1", packagePath: zip });
+  const started = await session.start();
+  try {
+    const result = await tvModule({ base: started.url, testRoot: tv });
+    assert.equal(result.ok, true, result.error);
+  } finally {
+    session.stop();
+    fs.chmodSync(listFile, 0o644);
+  }
+  assert.equal(fs.readFileSync(listFile, "utf8"), before);
+  assert.equal(fs.existsSync(path.join(services, "nuvio-tv-boot")), false);
+  const serviceinfo = JSON.parse(fs.readFileSync(path.join(tv, "APPS", "pkgs", "serviceinfo.json"), "utf8"));
+  assert.equal(serviceinfo["nuvio-tv"].type, "ExtJSService");
+  const removeSession = createSession({ ip: "127.0.0.1", action: "uninstall" });
+  const removeStart = await removeSession.start();
+  assert.equal((await tvModule({ base: removeStart.url, testRoot: tv })).ok, true);
+  removeSession.stop();
 });

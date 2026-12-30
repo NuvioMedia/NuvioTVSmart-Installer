@@ -84,6 +84,116 @@ class VidaaLauncherService extends Service {
 }
 module.exports = VidaaLauncherService;
 `;
+const BOOT_SERVICE_ID = "nuvio-tv-boot";
+const BOOT_SERVICE_DIRS = [
+  "/APPS/pkgs/tv.vidaa.jsservice.basic/CHA/services",
+  "/APPS/pkgs/tv.vidaa.jsservice.basic/current/services"
+];
+const BOOT_LAUNCHER_SOURCE = `"use strict";
+// Loaded by the VIDAA basic serviceList at boot; starts Nuvio TV when
+// serviceinfo.json did not keep its entry across the restart.
+const { EventEmitter } = require("events");
+const fs = require("fs");
+const net = require("net");
+const LOG = "/APPS/nuvio-app/service-launch.log";
+function note(text) {
+  try {
+    fs.appendFileSync(LOG, new Date().toISOString() + " boot: " + text + "\\n");
+  } catch (_) {}
+}
+function portOpen(port) {
+  return new Promise((resolve) => {
+    let done = false;
+    const socket = net.connect(port, "127.0.0.1");
+    const finish = (value) => {
+      if (done) return;
+      done = true;
+      try {
+        socket.destroy();
+      } catch (_) {}
+      resolve(value);
+    };
+    socket.on("connect", () => finish(true));
+    socket.on("error", () => finish(false));
+    socket.setTimeout(1000, () => finish(false));
+  });
+}
+class NuvioTvBootService extends EventEmitter {
+  constructor(entry) {
+    super();
+    this.entry = entry || {};
+    this.id = "nuvio-tv-boot";
+    this.sid = this.id;
+    this.background = true;
+    this.permission = null;
+    this.inner = null;
+    this.started = false;
+    this.supportedAPI = [];
+  }
+  isWorking() {
+    try {
+      return !!(this.inner && this.inner.isWorking && this.inner.isWorking());
+    } catch (_) {
+      return false;
+    }
+  }
+  hasListener() {
+    return false;
+  }
+  register() {
+    return true;
+  }
+  unregister() {}
+  callAPI() {}
+  start() {
+    if (!this.started) {
+      this.started = true;
+      note("start called uid=" + (typeof process.getuid === "function" ? process.getuid() : -1));
+      setTimeout(async () => {
+        try {
+          if (await portOpen(8810)) {
+            note("port 8810 already open, skipping");
+            return;
+          }
+          let Service;
+          try {
+            Service = require("/APPS/pkgs/nuvio-tv-service.js");
+          } catch (error) {
+            note("launcher require failed, using current: " + ((error && error.message) || error));
+            Service = require("/APPS/nuvio-app/current/service.cjs");
+          }
+          note("launcher loaded");
+          const instance = new Service(this.entry);
+          this.inner = instance;
+          await instance.start();
+          note("started");
+        } catch (error) {
+          note("start failed: " + ((error && error.stack) || error));
+        }
+      }, 1200);
+      try {
+        this.emit("started", this.id);
+      } catch (error) {
+        note("emit started failed: " + ((error && error.stack) || error));
+      }
+    }
+    return Promise.resolve();
+  }
+  stop() {
+    const instance = this.inner;
+    this.inner = null;
+    this.started = false;
+    try {
+      if (instance && instance.stop) Promise.resolve(instance.stop()).catch(() => {});
+    } catch (_) {}
+    try {
+      this.emit("stopped", this.id);
+    } catch (_) {}
+    return Promise.resolve();
+  }
+}
+module.exports = NuvioTvBootService;
+`;
 const REQUIRED = [
   "service.cjs",
   "engine.cjs",
@@ -105,7 +215,10 @@ function locations(args) {
       root: path.join(base, "APPS", "nuvio-app"),
       serviceinfo: path.join(base, "APPS", "pkgs", "serviceinfo.json"),
       appinfo: path.join(base, "APPS", "websdk", "Appinfo.json"),
-      launcher: path.join(base, "APPS", "pkgs", LAUNCHER_NAME)
+      launcher: path.join(base, "APPS", "pkgs", LAUNCHER_NAME),
+      bootServices: [
+        path.join(base, "APPS", "pkgs", "tv.vidaa.jsservice.basic", "current", "services")
+      ]
     };
   }
   return {
@@ -113,7 +226,8 @@ function locations(args) {
     root: "/APPS/nuvio-app",
     serviceinfo: "/APPS/pkgs/serviceinfo.json",
     appinfo: "/APPS/websdk/Appinfo.json",
-    launcher: LAUNCHER_MAIN
+    launcher: LAUNCHER_MAIN,
+    bootServices: BOOT_SERVICE_DIRS
   };
 }
 
@@ -448,6 +562,151 @@ function writeLauncher(loc) {
   }
 }
 
+function bootServiceDirs(loc) {
+  const dirs = [];
+  const seen = new Set();
+  for (const dir of loc.bootServices || []) {
+    try {
+      if (!fs.existsSync(path.join(dir, "serviceList.json"))) continue;
+      const real = fs.realpathSync(dir);
+      if (seen.has(real)) continue;
+      seen.add(real);
+      dirs.push(dir);
+    } catch {}
+  }
+  return dirs;
+}
+
+function addBootServiceEntry(original) {
+  let list;
+  try {
+    list = JSON.parse(original);
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(list)) return null;
+  if (list.some((entry) => entry && entry.id === BOOT_SERVICE_ID)) return original;
+  list.push({ id: BOOT_SERVICE_ID, autoStart: true, isKeepAlive: false });
+  return JSON.stringify(list, null, 4) + "\n";
+}
+
+function removeBootServiceEntry(original) {
+  let list;
+  try {
+    list = JSON.parse(original);
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(list)) return null;
+  const next = list.filter((entry) => !entry || entry.id !== BOOT_SERVICE_ID);
+  if (next.length === list.length) return original;
+  return JSON.stringify(next, null, 4) + "\n";
+}
+
+function writeBootList(file, text) {
+  const stat = fs.lstatSync(file);
+  if (!stat.isFile()) throw new Error("Boot service list is not a regular file: " + file);
+  // Keep the stock owner, group and mode of the system package.
+  fs.writeFileSync(file, text);
+  if (fs.readFileSync(file, "utf8") !== text) throw new Error("Readback failed for " + file);
+  syncFile(file);
+}
+
+function installBootService(loc) {
+  const result = { installed: [], skipped: [], errors: [] };
+  const backups = path.join(loc.root, "backups");
+  for (const dir of bootServiceDirs(loc)) {
+    const listFile = path.join(dir, "serviceList.json");
+    const serviceDir = path.join(dir, BOOT_SERVICE_ID);
+    const created = !fs.existsSync(serviceDir);
+    let listUpdated = false;
+    try {
+      const original = fs.readFileSync(listFile, "utf8");
+      const next = addBootServiceEntry(original);
+      if (next === null) {
+        result.skipped.push(dir);
+        continue;
+      }
+      fs.mkdirSync(serviceDir, { recursive: true, mode: 0o755 });
+      const indexFile = path.join(serviceDir, "index.js");
+      const packageFile = path.join(serviceDir, "package.json");
+      const packageText =
+        JSON.stringify(
+          { name: BOOT_SERVICE_ID, version: "1.0.0", main: "index.js", selfStart: true },
+          null,
+          2
+        ) + "\n";
+      fs.writeFileSync(indexFile, BOOT_LAUNCHER_SOURCE, { mode: 0o644 });
+      fs.writeFileSync(packageFile, packageText, { mode: 0o644 });
+      if (fs.readFileSync(indexFile, "utf8") !== BOOT_LAUNCHER_SOURCE) {
+        throw new Error("Readback failed for " + indexFile);
+      }
+      if (fs.readFileSync(packageFile, "utf8") !== packageText) {
+        throw new Error("Readback failed for " + packageFile);
+      }
+      syncFile(indexFile);
+      syncFile(packageFile);
+      if (next !== original) {
+        backup(backups, "serviceList", original);
+        writeBootList(listFile, next);
+        listUpdated = true;
+      }
+      syncDir(serviceDir);
+      syncDir(dir);
+      result.installed.push({ dir, list: listFile, changed: next !== original });
+    } catch (error) {
+      result.errors.push({ dir, error: String((error && error.message) || error) });
+      if (created && !listUpdated) {
+        try {
+          fs.rmSync(serviceDir, { recursive: true, force: true });
+        } catch {}
+      }
+    }
+  }
+  return result;
+}
+
+function removeBootService(loc) {
+  const result = { removed: [], errors: [] };
+  for (const dir of bootServiceDirs(loc)) {
+    const listFile = path.join(dir, "serviceList.json");
+    const serviceDir = path.join(dir, BOOT_SERVICE_ID);
+    try {
+      const original = fs.readFileSync(listFile, "utf8");
+      const next = removeBootServiceEntry(original);
+      if (next !== null && next !== original) writeBootList(listFile, next);
+      fs.rmSync(serviceDir, { recursive: true, force: true });
+      syncDir(dir);
+      result.removed.push(dir);
+    } catch (error) {
+      result.errors.push({ dir, error: String((error && error.message) || error) });
+    }
+  }
+  return result;
+}
+
+function summarizeBootService(loc) {
+  return bootServiceDirs(loc).map((dir) => {
+    const listFile = path.join(dir, "serviceList.json");
+    let entry = null;
+    let listError = null;
+    try {
+      const list = JSON.parse(fs.readFileSync(listFile, "utf8"));
+      entry = Array.isArray(list) ? list.find((item) => item && item.id === BOOT_SERVICE_ID) || null : null;
+    } catch (error) {
+      listError = error.code || String(error);
+    }
+    return {
+      dir,
+      list: fileMetadata(listFile),
+      entry,
+      listError,
+      module: fileMetadata(path.join(dir, BOOT_SERVICE_ID, "index.js")),
+      package: fileMetadata(path.join(dir, BOOT_SERVICE_ID, "package.json"))
+    };
+  });
+}
+
 function removeServiceInfo(original) {
   if (original === null) return null;
   const data = JSON.parse(original);
@@ -622,6 +881,10 @@ async function install(loc, base, config, args) {
     );
     syncFile(activeFile);
     syncDir(loc.root);
+    // Some firmwares rewrite serviceinfo.json to its stock format-only content
+    // at boot. The basic serviceList is a system package, so keep a second boot
+    // path there; it starts the launcher only when serviceinfo.json did not.
+    installBootService(loc);
     fs.rmSync(incoming, { force: true });
     await postEvent(
       base,
@@ -683,6 +946,7 @@ async function uninstall(loc, base) {
     appinfo: removeAppInfo(appOriginal)
   });
   try {
+    removeBootService(loc);
     fs.rmSync(loc.root, { recursive: true, force: true });
     fs.rmSync(loc.launcher, { force: true });
   } catch (error) {
@@ -863,6 +1127,7 @@ async function diagnose(loc, base) {
   } catch (error) {
     report.launchLog = { exists: false, error: error.code || String(error) };
   }
+  report.bootService = summarizeBootService(loc);
   report.loopback8810 = await probeLoopback();
   await postEvent(base, { stage: "diagnose", report }, true);
   // Sent as its own log line so neither report is cut.
