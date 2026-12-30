@@ -13,6 +13,33 @@ const APP_ID = "nuvio-tv";
 const TILE_ID = "nuvio-tv";
 const ORIGIN = "http://127.0.0.1:8810";
 const ICON = ORIGIN + "/assets/images/tizenIcon.png";
+const LAUNCHER_NAME = "nuvio-tv-service.js";
+const LAUNCHER_MAIN = "/APPS/pkgs/" + LAUNCHER_NAME;
+const LAUNCHER_SOURCE = `"use strict";
+// Loaded by the TV service manager from /APPS/pkgs; reads the active version at boot.
+const fs = require("fs");
+const path = require("path");
+const Module = require("module");
+const root = "/APPS/nuvio-app";
+let file = path.join(root, "current", "service.cjs");
+try {
+  const active = JSON.parse(fs.readFileSync(path.join(root, "active.json"), "utf8"));
+  const id = String((active && active.id) || "");
+  if (/^[0-9A-Za-z._-]+$/.test(id)) {
+    const candidate = path.join(root, "versions", id, "service.cjs");
+    if (fs.existsSync(candidate)) file = candidate;
+  }
+} catch (_) {}
+const target = { exports: {} };
+new Function("require", "module", "exports", "__filename", "__dirname", fs.readFileSync(file, "utf8"))(
+  Module.createRequire(file),
+  target,
+  target.exports,
+  file,
+  path.dirname(file)
+);
+module.exports = target.exports;
+`;
 const REQUIRED = [
   "service.cjs",
   "engine.cjs",
@@ -34,7 +61,7 @@ function locations(args) {
       root: path.join(base, "APPS", "nuvio-app"),
       serviceinfo: path.join(base, "APPS", "pkgs", "serviceinfo.json"),
       appinfo: path.join(base, "APPS", "websdk", "Appinfo.json"),
-      main: "/APPS/nuvio-app/current/service.cjs"
+      launcher: path.join(base, "APPS", "pkgs", LAUNCHER_NAME)
     };
   }
   return {
@@ -42,7 +69,7 @@ function locations(args) {
     root: "/APPS/nuvio-app",
     serviceinfo: "/APPS/pkgs/serviceinfo.json",
     appinfo: "/APPS/websdk/Appinfo.json",
-    main: "/APPS/nuvio-app/current/service.cjs"
+    launcher: LAUNCHER_MAIN
   };
 }
 
@@ -272,8 +299,14 @@ function writeRegistry(file, text) {
     // different uid/gid, so keep its owner/group and restore the stock 0664
     // mode if an older Installer left it at 0640.
     fs.writeFileSync(file, text);
-    if ((stat.mode & 0o777) !== ((stat.mode & 0o777) | 0o664)) {
-      fs.chmodSync(file, (stat.mode & 0o777) | 0o664);
+    const repaired = (stat.mode & 0o777) | 0o664;
+    if (repaired !== (stat.mode & 0o777)) {
+      try {
+        fs.chmodSync(file, repaired);
+      } catch {
+        // Some firmwares keep Appinfo.json owned by another service user;
+        // the in-place write already worked, so do not fail the install.
+      }
     }
   } else {
     const temp = file + ".nuvio-" + crypto.randomBytes(4).toString("hex");
@@ -331,6 +364,16 @@ function updateAppInfo(original) {
     PreInstall: false
   });
   return JSON.stringify(data);
+}
+
+function writeLauncher(loc) {
+  try {
+    fs.mkdirSync(path.dirname(loc.launcher), { recursive: true });
+    fs.writeFileSync(loc.launcher, LAUNCHER_SOURCE, { mode: 0o644 });
+    return fs.readFileSync(loc.launcher, "utf8") === LAUNCHER_SOURCE;
+  } catch {
+    return false;
+  }
 }
 
 function removeServiceInfo(original) {
@@ -440,9 +483,13 @@ async function install(loc, base, config, args) {
       await fs.promises.writeFile(target, entry.data, { mode: 0o644 });
     }
     const id = manifest.version + "-" + sha256(manifestBytes).slice(0, 12);
-    // Point the service entry at the real version directory. Some VIDAA
-    // firmwares do not resolve the `current` symlink when loading autoStart.
-    const serviceMain = "/APPS/nuvio-app/versions/" + id + "/service.cjs";
+    // Register a small launcher under /APPS/pkgs, the same directory as
+    // serviceinfo.json: the TV service manager does not resolve relative
+    // requires or __dirname the same way on every firmware. The launcher reads
+    // active.json and loads the version from a plain Node require context.
+    const serviceMain = writeLauncher(loc)
+      ? LAUNCHER_MAIN
+      : "/APPS/nuvio-app/versions/" + id + "/service.cjs";
     const versions = path.join(loc.root, "versions");
     await fs.promises.mkdir(versions, { recursive: true, mode: 0o755 });
     const destination = path.join(versions, id);
@@ -558,6 +605,7 @@ async function uninstall(loc, base) {
   });
   try {
     fs.rmSync(loc.root, { recursive: true, force: true });
+    fs.rmSync(loc.launcher, { force: true });
   } catch (error) {
     restoreRegistries(loc, originals);
     throw error;

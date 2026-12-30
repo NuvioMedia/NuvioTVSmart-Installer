@@ -162,8 +162,12 @@ test("TV module installs, updates, preserves unrelated registries and removes cl
   assert.deepEqual(serviceinfo["nuvio-tv"], {
     type: "ExtJSService",
     subType: "normal",
-    main: "/APPS/nuvio-app/versions/" + active1.id + "/service.cjs"
+    main: "/APPS/pkgs/nuvio-tv-service.js"
   });
+  assert.match(
+    fs.readFileSync(path.join(tv, "APPS", "pkgs", "nuvio-tv-service.js"), "utf8"),
+    /active\.json/
+  );
   assert.deepEqual(serviceinfo.autoStart, ["other", "nuvio-tv"]);
   let appinfo = JSON.parse(fs.readFileSync(path.join(tv, "APPS", "websdk", "Appinfo.json"), "utf8"));
   assert.equal(appinfo.AppInfo.length, 2);
@@ -192,7 +196,7 @@ test("TV module installs, updates, preserves unrelated registries and removes cl
   assert.equal(active2.previous, active1.id);
   assert.ok(fs.existsSync(path.join(root, "versions", active1.id, "service.cjs")));
   serviceinfo = JSON.parse(fs.readFileSync(path.join(tv, "APPS", "pkgs", "serviceinfo.json"), "utf8"));
-  assert.equal(serviceinfo["nuvio-tv"].main, "/APPS/nuvio-app/versions/" + active2.id + "/service.cjs");
+  assert.equal(serviceinfo["nuvio-tv"].main, "/APPS/pkgs/nuvio-tv-service.js");
   assert.deepEqual(serviceinfo.autoStart, ["other", "nuvio-tv"]);
   appinfo = JSON.parse(fs.readFileSync(path.join(tv, "APPS", "websdk", "Appinfo.json"), "utf8"));
   assert.equal(appinfo.AppInfo.length, 2);
@@ -203,6 +207,7 @@ test("TV module installs, updates, preserves unrelated registries and removes cl
   session3.stop();
   assert.equal(result3.ok, true, result3.error);
   assert.equal(fs.existsSync(root), false);
+  assert.equal(fs.existsSync(path.join(tv, "APPS", "pkgs", "nuvio-tv-service.js")), false);
   serviceinfo = JSON.parse(fs.readFileSync(path.join(tv, "APPS", "pkgs", "serviceinfo.json"), "utf8"));
   assert.equal(serviceinfo["nuvio-tv"], undefined);
   assert.deepEqual(serviceinfo.other, { type: "ExtJSService", subType: "normal", main: "/APPS/pkgs/other.js" });
@@ -311,8 +316,37 @@ test("TV module reports errors without changing the installed version", async (t
   assert.equal(fs.readFileSync(path.join(tv, "APPS", "websdk", "Appinfo.json"), "utf8"), appsBefore);
   const serviceinfo = JSON.parse(fs.readFileSync(path.join(tv, "APPS", "pkgs", "serviceinfo.json"), "utf8"));
   const active = JSON.parse(fs.readFileSync(path.join(root, "active.json"), "utf8"));
-  assert.equal(serviceinfo["nuvio-tv"].main, "/APPS/nuvio-app/versions/" + active.id + "/service.cjs");
+  assert.equal(serviceinfo["nuvio-tv"].main, "/APPS/pkgs/nuvio-tv-service.js");
   assert.deepEqual(serviceinfo.autoStart, ["other", "nuvio-tv"]);
+});
+
+test("TV module still installs when chmod of a registry is not permitted", async (t) => {
+  process.env.NUVIO_VIDAA_TEST = "1";
+  t.after(() => delete process.env.NUVIO_VIDAA_TEST);
+  const dir = await fsp.mkdtemp(path.join(os.tmpdir(), "vidaa-chmod-"));
+  t.after(() => fsp.rm(dir, { recursive: true, force: true }));
+  const tv = await makeTv(t, "chmod");
+  const zip = await makeZip(path.join(dir, "1.9.5.zip"), "1.9.5");
+  const serviceFile = path.join(tv, "APPS", "pkgs", "serviceinfo.json");
+  const appFile = path.join(tv, "APPS", "websdk", "Appinfo.json");
+  fs.chmodSync(serviceFile, 0o660);
+  fs.chmodSync(appFile, 0o660);
+  const tvModule = require("../src/vidaa-install/tv.js");
+  const originalChmod = fs.chmodSync;
+  fs.chmodSync = () => {
+    throw Object.assign(new Error("EPERM: operation not permitted, chmod"), { code: "EPERM" });
+  };
+  try {
+    const session = createSession({ ip: "127.0.0.1", packagePath: zip });
+    const started = await session.start();
+    const result = await tvModule({ base: started.url, testRoot: tv });
+    session.stop();
+    assert.equal(result.ok, true, result.error);
+  } finally {
+    fs.chmodSync = originalChmod;
+  }
+  const serviceinfo = JSON.parse(fs.readFileSync(serviceFile, "utf8"));
+  assert.equal(serviceinfo["nuvio-tv"].type, "ExtJSService");
 });
 
 test("TV module repairs registry permissions and reports English progress messages", async (t) => {

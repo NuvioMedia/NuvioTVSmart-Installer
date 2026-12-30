@@ -72,7 +72,7 @@ pairing is required. The Installer never asks for or stores a TV PIN or certific
   `/APPS/nuvio-app/versions/<version>-<hash>/service.cjs`), restart the TV and check the Installer log, which now
   includes the actual package-preparation error. If it still fails, report model, firmware and Installer log in
   issue #790.
-- **The Nuvio tile does not appear after a cold reboot:** install again with Installer 2.3.6 or newer, which
+- **The Nuvio tile does not appear after a cold reboot:** install again with Installer 2.3.7 or newer, which
   restores `Appinfo.json` and `serviceinfo.json` to mode `0664` (early 2.3.0/2.3.1 installs replaced them with
   `0640`, unreadable to the launcher). If another sideloaded test tile also never appears on that firmware, the
   launcher is likely ignoring manually added tiles.
