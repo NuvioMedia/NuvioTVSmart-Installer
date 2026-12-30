@@ -148,7 +148,25 @@ class NuvioTvBootService extends EventEmitter {
   start() {
     if (!this.started) {
       this.started = true;
-      note("start called uid=" + (typeof process.getuid === "function" ? process.getuid() : -1));
+      let serviceinfoExpected = false;
+      try {
+        const info = JSON.parse(fs.readFileSync("/APPS/pkgs/serviceinfo.json", "utf8"));
+        serviceinfoExpected = !!(
+          info &&
+          info["nuvio-tv"] &&
+          Array.isArray(info.autoStart) &&
+          info.autoStart.includes("nuvio-tv")
+        );
+      } catch (_) {}
+      const wait = serviceinfoExpected ? 4500 : 1200;
+      note(
+        "start called uid=" +
+          (typeof process.getuid === "function" ? process.getuid() : -1) +
+          " wait=" +
+          wait +
+          " serviceinfo=" +
+          serviceinfoExpected
+      );
       setTimeout(async () => {
         try {
           if (await portOpen(8810)) {
@@ -170,7 +188,7 @@ class NuvioTvBootService extends EventEmitter {
         } catch (error) {
           note("start failed: " + ((error && error.stack) || error));
         }
-      }, 1200);
+      }, wait);
       try {
         this.emit("started", this.id);
       } catch (error) {
