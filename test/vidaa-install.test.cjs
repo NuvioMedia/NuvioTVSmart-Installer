@@ -352,12 +352,17 @@ test("TV module reports read-only VIDAA diagnostics to the Installer log", async
   assert.equal(result.report.launcher.exists, true);
   assert.equal(result.report.active.version, "1.9.6");
   assert.equal(result.report.active.fileCount, Object.keys(JSON.parse(fs.readFileSync(path.join(tv, "APPS", "nuvio-app", "active.json"), "utf8")).files).length);
+  assert.equal(typeof result.report.loopback8810, "boolean");
   assert.equal(result.report.versions[0].service.exists, true);
   assert.match(
     logs.map((entry) => entry.text).join("\n"),
     /VIDAA diagnostics: .*"serviceinfoCurrent"/
   );
   assert.match(fs.readFileSync(path.join(__dirname, "../src/vidaa-install/index.html"), "utf8"), /Run TV diagnostics/);
+  assert.match(
+    fs.readFileSync(path.join(__dirname, "../src/renderer/renderer.js"), "utf8"),
+    /payload\.text\?\.startsWith\("VIDAA diagnostics:"\)/
+  );
 });
 
 test("TV module still installs when chmod of a registry is not permitted", async (t) => {

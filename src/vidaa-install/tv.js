@@ -286,6 +286,28 @@ function validatePackage(entries) {
   return { manifest, manifestBytes, byName };
 }
 
+function syncFile(file) {
+  try {
+    const fd = fs.openSync(file, "r+");
+    try {
+      fs.fsyncSync(fd);
+    } finally {
+      fs.closeSync(fd);
+    }
+  } catch {}
+}
+
+function syncDir(dir) {
+  try {
+    const fd = fs.openSync(dir, "r");
+    try {
+      fs.fsyncSync(fd);
+    } finally {
+      fs.closeSync(fd);
+    }
+  } catch {}
+}
+
 function writeRegistry(file, text) {
   let stat = null;
   try {
@@ -315,6 +337,7 @@ function writeRegistry(file, text) {
     fs.renameSync(temp, file);
   }
   if (fs.readFileSync(file, "utf8") !== text) throw new Error("Readback failed for " + file);
+  syncFile(file);
 }
 
 function readRegistry(file, fallback = null) {
@@ -370,7 +393,9 @@ function writeLauncher(loc) {
   try {
     fs.mkdirSync(path.dirname(loc.launcher), { recursive: true });
     fs.writeFileSync(loc.launcher, LAUNCHER_SOURCE, { mode: 0o644 });
-    return fs.readFileSync(loc.launcher, "utf8") === LAUNCHER_SOURCE;
+    const valid = fs.readFileSync(loc.launcher, "utf8") === LAUNCHER_SOURCE;
+    if (valid) syncFile(loc.launcher);
+    return valid;
   } catch {
     return false;
   }
@@ -421,6 +446,8 @@ function applyRegistries(loc, next) {
       if (next.appinfo === null) fs.rmSync(loc.appinfo, { force: true });
       else writeRegistry(loc.appinfo, next.appinfo);
     }
+    syncDir(path.dirname(loc.serviceinfo));
+    syncDir(path.dirname(loc.appinfo));
   } catch (error) {
     restoreRegistries(loc, originals);
     throw error;
@@ -481,6 +508,7 @@ async function install(loc, base, config, args) {
       const target = path.join(staging, entry.name);
       await fs.promises.mkdir(path.dirname(target), { recursive: true, mode: 0o755 });
       await fs.promises.writeFile(target, entry.data, { mode: 0o644 });
+      syncFile(target);
     }
     const id = manifest.version + "-" + sha256(manifestBytes).slice(0, 12);
     // Register a small launcher under /APPS/pkgs, the same directory as
@@ -495,6 +523,8 @@ async function install(loc, base, config, args) {
     const destination = path.join(versions, id);
     fs.rmSync(destination, { recursive: true, force: true });
     fs.renameSync(staging, destination);
+    syncDir(versions);
+    syncDir(loc.root);
     try {
       const stat = fs.lstatSync(current);
       if (stat.isSymbolicLink()) previousLink = fs.readlinkSync(current);
@@ -543,6 +573,8 @@ async function install(loc, base, config, args) {
       JSON.stringify({ version: manifest.version, id, installedAt: new Date().toISOString(), previous, files: manifest.files }, null, 2),
       { mode: 0o644 }
     );
+    syncFile(activeFile);
+    syncDir(loc.root);
     fs.rmSync(incoming, { force: true });
     await postEvent(
       base,
@@ -702,6 +734,26 @@ function summarizeServiceManager(loc) {
   return report;
 }
 
+function probeLoopback() {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (value) => {
+      if (done) return;
+      done = true;
+      resolve(value);
+    };
+    const req = http.get({ host: "127.0.0.1", port: 8810, path: "/", timeout: 2000 }, (res) => {
+      res.resume();
+      finish(true);
+    });
+    req.on("timeout", () => {
+      req.destroy();
+      finish(false);
+    });
+    req.on("error", () => finish(false));
+  });
+}
+
 async function diagnose(loc, base) {
   const report = {
     node: process.versions.node,
@@ -755,6 +807,7 @@ async function diagnose(loc, base) {
       report.serviceinfoBackup = { file: backups[0], ...original };
     }
   } catch {}
+  report.loopback8810 = await probeLoopback();
   await postEvent(base, { stage: "diagnose", report }, true);
   // Sent as its own log line so neither report is cut.
   const serviceManager = summarizeServiceManager(loc);
