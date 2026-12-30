@@ -32,6 +32,12 @@ updates `Appinfo.json` and `serviceinfo.json` in place preserving their owner an
 the stock `0664` mode (repairing files left at `0640` by Installer 2.3.0/2.3.1), and restores the
 previous version if the install fails. Older version directories are kept.
 
+Some stock firmwares rewrite `serviceinfo.json` to its format-only content at boot when the
+Sidee-style `checkId` marker is absent. The installer therefore also adds a small `nuvio-tv-boot`
+module to the basic package's `CHA/services/serviceList.json`, a system list the firmware keeps.
+It starts the same launcher only if `serviceinfo.json` did not already open port 8810. Uninstall
+removes that entry and module.
+
 On the TV, **Settings → About → Check for updates** checks GitHub and, when a newer release has a
 published VIDAA package, shows release notes with a notice to update with Nuvio TV Installer and
 restart. It has no download or install action; automatic updates are not offered on VIDAA. The
