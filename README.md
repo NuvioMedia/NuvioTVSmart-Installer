@@ -111,7 +111,8 @@ itself while keeping everything else automatic:
    single **Install Nuvio TV** button. The TV downloads the package from the Installer over the
    local network, verifies every file, writes it under `/APPS/nuvio-app/`, registers the local
    service for automatic start and adds the Nuvio tile. The Installer shows live progress. Existing
-   `Appinfo.json` and `serviceinfo.json` keep their mode, owner and group so the stock launcher
+   `Appinfo.json` and `serviceinfo.json` keep their owner and group and are restored to mode `0664`
+   so the stock launcher
    can still update the app list.
 3. Restart the TV (power button → Restart, or unplug briefly). Open the **Nuvio** tile on the TV
    home screen. After this step the TV runs the app and its local service by itself; no computer,

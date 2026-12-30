@@ -315,7 +315,7 @@ test("TV module reports errors without changing the installed version", async (t
   assert.deepEqual(serviceinfo.autoStart, ["other", "nuvio-tv"]);
 });
 
-test("TV module keeps registry permissions and reports English progress messages", async (t) => {
+test("TV module repairs registry permissions and reports English progress messages", async (t) => {
   process.env.NUVIO_VIDAA_TEST = "1";
   t.after(() => delete process.env.NUVIO_VIDAA_TEST);
   const dir = await fsp.mkdtemp(path.join(os.tmpdir(), "vidaa-perms-"));
@@ -324,8 +324,8 @@ test("TV module keeps registry permissions and reports English progress messages
   const zip = await makeZip(path.join(dir, "1.9.1.zip"), "1.9.1");
   const serviceFile = path.join(tv, "APPS", "pkgs", "serviceinfo.json");
   const appFile = path.join(tv, "APPS", "websdk", "Appinfo.json");
-  fs.chmodSync(serviceFile, 0o664);
-  fs.chmodSync(appFile, 0o664);
+  fs.chmodSync(serviceFile, 0o640);
+  fs.chmodSync(appFile, 0o640);
   const tvModule = require("../src/vidaa-install/tv.js");
   const logs = [];
   const session = createSession({

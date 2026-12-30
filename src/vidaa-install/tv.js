@@ -269,8 +269,12 @@ function writeRegistry(file, text) {
   if (stat) {
     if (!stat.isFile()) throw new Error("Registry is not a regular file: " + file);
     // Overwrite the existing inode: the TV launcher reads this file with a
-    // different uid/gid, so its mode, owner and group must stay untouched.
+    // different uid/gid, so keep its owner/group and restore the stock 0664
+    // mode if an older Installer left it at 0640.
     fs.writeFileSync(file, text);
+    if ((stat.mode & 0o777) !== ((stat.mode & 0o777) | 0o664)) {
+      fs.chmodSync(file, (stat.mode & 0o777) | 0o664);
+    }
   } else {
     const temp = file + ".nuvio-" + crypto.randomBytes(4).toString("hex");
     fs.mkdirSync(path.dirname(file), { recursive: true });
