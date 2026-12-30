@@ -320,6 +320,36 @@ test("TV module reports errors without changing the installed version", async (t
   assert.deepEqual(serviceinfo.autoStart, ["other", "nuvio-tv"]);
 });
 
+test("TV module reports read-only VIDAA diagnostics to the Installer log", async (t) => {
+  process.env.NUVIO_VIDAA_TEST = "1";
+  t.after(() => delete process.env.NUVIO_VIDAA_TEST);
+  const dir = await fsp.mkdtemp(path.join(os.tmpdir(), "vidaa-diag-"));
+  t.after(() => fsp.rm(dir, { recursive: true, force: true }));
+  const tv = await makeTv(t, "diag");
+  const zip = await makeZip(path.join(dir, "1.9.6.zip"), "1.9.6");
+  const tvModule = require("../src/vidaa-install/tv.js");
+  const logs = [];
+  const session = createSession({
+    ip: "127.0.0.1",
+    packagePath: zip,
+    emit: (_type, text) => logs.push({ type: _type, text })
+  });
+  t.after(() => session.stop());
+  const started = await session.start();
+  assert.equal((await tvModule({ base: started.url, testRoot: tv })).ok, true);
+  const result = await tvModule({ base: started.url, testRoot: tv, diagnose: true });
+  assert.equal(result.ok, true);
+  assert.equal(result.report.serviceinfoCurrent.entry.type, "ExtJSService");
+  assert.equal(result.report.launcher.exists, true);
+  assert.equal(result.report.active.version, "1.9.6");
+  assert.equal(result.report.versions[0].service.exists, true);
+  assert.match(
+    logs.map((entry) => entry.text).join("\n"),
+    /VIDAA diagnostics: .*"serviceinfoCurrent"/
+  );
+  assert.match(fs.readFileSync(path.join(__dirname, "../src/vidaa-install/index.html"), "utf8"), /Run TV diagnostics/);
+});
+
 test("TV module still installs when chmod of a registry is not permitted", async (t) => {
   process.env.NUVIO_VIDAA_TEST = "1";
   t.after(() => delete process.env.NUVIO_VIDAA_TEST);

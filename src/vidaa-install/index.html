@@ -47,6 +47,7 @@
       }
       button:focus { outline: none; border-color: #fff; }
       button:disabled { opacity: 0.55; }
+      button.secondary { background: #17324d; font-size: 1.4vw; padding: 1.1vw 2vw; margin-top: 1vw; }
       #hint { color: #9fb3ca; font-size: 1.2vw; margin-top: 1.6vw; }
       #error { color: #ffb4b4; font-size: 1.4vw; margin-top: 1.4vw; white-space: pre-wrap; }
       .hidden { display: none !important; }
@@ -60,6 +61,7 @@
       <div id="state">Preparing…</div>
       <div id="bar"><i id="fill"></i></div>
       <button id="go" type="button" disabled>Please wait…</button>
+      <button id="diag" type="button" class="secondary hidden">Run TV diagnostics</button>
       <div id="hint"></div>
       <div id="error" role="alert"></div>
     </main>
@@ -73,10 +75,12 @@
         var bar = document.getElementById("bar");
         var fill = document.getElementById("fill");
         var button = document.getElementById("go");
+        var diagButton = document.getElementById("diag");
         var hint = document.getElementById("hint");
         var errorEl = document.getElementById("error");
         var config = null;
         var busy = false;
+        var diagBusy = false;
         var pollTimer = null;
         var waitingTimer = null;
         var lastState = null;
@@ -149,8 +153,10 @@
           }
           return { ok: false, error: last };
         }
-        function trigger(name) {
-          var body = JSON.stringify({ base: base });
+        function trigger(name, extra) {
+          var payload = { base: base };
+          if (extra) for (var key in extra) payload[key] = extra[key];
+          var body = JSON.stringify(payload);
           fetch("http://localhost:9009/function/basic/fetch/" + name, {
             method: "POST",
             headers: { "Content-Type": "application/json", "identifier": "" },
@@ -165,6 +171,78 @@
               body: body
             }).catch(function () {});
           }, 3500);
+        }
+        function probeLoopback() {
+          return new Promise(function (resolve) {
+            var done = false;
+            var timer = setTimeout(function () {
+              if (!done) {
+                done = true;
+                resolve(false);
+              }
+            }, 4000);
+            fetch("http://127.0.0.1:8810/", { mode: "no-cors", cache: "no-store" })
+              .then(function () {
+                if (!done) {
+                  done = true;
+                  clearTimeout(timer);
+                  resolve(true);
+                }
+              })
+              .catch(function () {
+                if (!done) {
+                  done = true;
+                  clearTimeout(timer);
+                  resolve(false);
+                }
+              });
+          });
+        }
+        function postDiagnostic(report) {
+          return fetch(base + "api/event", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ stage: "diagnose", report: report })
+          }).catch(function () {});
+        }
+        function runDiagnostics() {
+          if (diagBusy) return;
+          diagBusy = true;
+          diagButton.disabled = true;
+          errorEl.textContent = "";
+          setState("Running TV diagnostics…");
+          probeLoopback()
+            .then(function (reachable) {
+              return postDiagnostic({ loopback8810: reachable });
+            })
+            .then(function () {
+              return startFetcher();
+            })
+            .then(function (started) {
+              if (!started.ok) throw new Error("Could not start the TV downloader: " + started.error);
+              var name = "nuvio_diag_" + Date.now().toString(36);
+              var staged = stageModule(base + "tv.js?t=" + Date.now(), name);
+              if (!staged.ok) {
+                throw new Error("This TV does not expose the diagnostic interface. " + (staged.error || ""));
+              }
+              trigger(name, { diagnose: true });
+              return new Promise(function (resolve) {
+                setTimeout(resolve, 4000);
+              });
+            })
+            .then(
+              function () {
+                diagBusy = false;
+                diagButton.disabled = false;
+                setState("Diagnostics sent to the Installer log.");
+              },
+              function (e) {
+                diagBusy = false;
+                diagButton.disabled = false;
+                setState("Diagnostics failed.");
+                errorEl.textContent = String((e && e.message) || e);
+              }
+            );
         }
         function pollState() {
           fetch(base + "api/state", { cache: "no-store" })
@@ -249,6 +327,8 @@
             }
             setState(install ? "Ready to install." : "Ready to remove.", 0);
             button.disabled = false;
+            diagButton.classList.remove("hidden");
+            diagButton.disabled = false;
             hint.textContent =
               "Keep this page open. The TV downloads files from the Installer on the local network.";
           })
@@ -257,6 +337,7 @@
             errorEl.textContent = "Keep the Installer open on the same network and reopen this address.";
           });
         button.addEventListener("click", begin);
+        diagButton.addEventListener("click", runDiagnostics);
       })();
     </script>
   </body>

@@ -624,6 +624,100 @@ async function uninstall(loc, base) {
   return { ok: true, needsRestart: true };
 }
 
+function fileMetadata(file) {
+  try {
+    const stat = fs.statSync(file);
+    return {
+      exists: true,
+      size: stat.size,
+      mode: (stat.mode & 0o777).toString(8),
+      uid: stat.uid,
+      gid: stat.gid
+    };
+  } catch (error) {
+    return { exists: false, error: error.code || String(error) };
+  }
+}
+
+function summarizeServiceInfo(file) {
+  try {
+    const data = JSON.parse(fs.readFileSync(file, "utf8"));
+    return {
+      format: data.format,
+      keys: Object.keys(data),
+      autoStart: Array.isArray(data.autoStart)
+        ? data.autoStart
+        : data.autoStart === undefined
+          ? null
+          : typeof data.autoStart,
+      entry: data[APP_ID] || null
+    };
+  } catch (error) {
+    return { error: String((error && error.message) || error) };
+  }
+}
+
+function summarizeAppInfo(file) {
+  try {
+    const data = JSON.parse(fs.readFileSync(file, "utf8"));
+    const list = Array.isArray(data.AppInfo) ? data.AppInfo : [];
+    return {
+      count: list.length,
+      tile: list.find((entry) => entry && entry.Id === TILE_ID) || null
+    };
+  } catch (error) {
+    return { error: String((error && error.message) || error) };
+  }
+}
+
+async function diagnose(loc, base) {
+  const report = {
+    node: process.versions.node,
+    uid: typeof process.getuid === "function" ? process.getuid() : null,
+    serviceinfo: fileMetadata(loc.serviceinfo),
+    serviceinfoCurrent: summarizeServiceInfo(loc.serviceinfo),
+    appinfo: fileMetadata(loc.appinfo),
+    appinfoCurrent: summarizeAppInfo(loc.appinfo),
+    launcher: fileMetadata(loc.launcher),
+    active: null,
+    current: null,
+    versions: []
+  };
+  const activeFile = path.join(loc.root, "active.json");
+  try {
+    report.active = JSON.parse(fs.readFileSync(activeFile, "utf8"));
+  } catch (error) {
+    report.active = { error: error.code || String(error) };
+  }
+  try {
+    report.current = fs.readlinkSync(path.join(loc.root, "current"));
+  } catch (error) {
+    report.current = error.code || String(error);
+  }
+  try {
+    const versionsDir = path.join(loc.root, "versions");
+    report.versions = fs.readdirSync(versionsDir).slice(0, 12).map((name) => ({
+      name,
+      service: fileMetadata(path.join(versionsDir, name, "service.cjs"))
+    }));
+  } catch (error) {
+    report.versions = [error.code || String(error)];
+  }
+  try {
+    const backupsDir = path.join(loc.root, "backups");
+    const backups = fs
+      .readdirSync(backupsDir)
+      .filter((name) => name.startsWith("serviceinfo."))
+      .sort();
+    if (backups.length) {
+      const original = summarizeServiceInfo(path.join(backupsDir, backups[0]));
+      report.serviceinfoBackup = { file: backups[0], ...original };
+    }
+  } catch {}
+  await postEvent(base, { stage: "diagnose", report }, true);
+  return { ok: true, report };
+}
+
 function acquireLock(loc) {
   fs.mkdirSync(loc.root, { recursive: true, mode: 0o755 });
   const lock = path.join(loc.root, ".install.lock");
@@ -656,6 +750,7 @@ module.exports = async function tvInstall(args = {}) {
   try {
     lock = acquireLock(loc);
     if (!lock) return { ok: false, skipped: true, error: "Installer already running" };
+    if (args.diagnose) return await diagnose(loc, base);
     const config = await readJson(base + "api/config");
     if (config.action === "uninstall") return await uninstall(loc, base);
     if (config.action !== "install") throw new Error("Unsupported action");

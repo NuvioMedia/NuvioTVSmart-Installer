@@ -218,8 +218,17 @@ function createSession({ ip, packagePath, action = "install", emit = () => {}, t
         return reply(res, 400, JSON.stringify({ ok: false }));
       }
       const stage = String(event?.stage || "");
-      if (!["staging", "downloading", "verifying", "installing", "removing", "done", "error"].includes(stage)) {
+      if (
+        !["staging", "downloading", "verifying", "installing", "removing", "done", "error", "diagnose"].includes(
+          stage
+        )
+      ) {
         return reply(res, 400, JSON.stringify({ ok: false }));
+      }
+      if (stage === "diagnose") {
+        const report = event.report && typeof event.report === "object" ? event.report : {};
+        log("VIDAA diagnostics: " + JSON.stringify(report).slice(0, 8000));
+        return reply(res, 200, JSON.stringify({ ok: true }));
       }
       if (stage === "error" || event.error) {
         state.phase = "error";
