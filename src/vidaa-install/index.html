@@ -172,52 +172,13 @@
             }).catch(function () {});
           }, 3500);
         }
-        function probeLoopback() {
-          return new Promise(function (resolve) {
-            var done = false;
-            var timer = setTimeout(function () {
-              if (!done) {
-                done = true;
-                resolve(false);
-              }
-            }, 4000);
-            fetch("http://127.0.0.1:8810/", { mode: "no-cors", cache: "no-store" })
-              .then(function () {
-                if (!done) {
-                  done = true;
-                  clearTimeout(timer);
-                  resolve(true);
-                }
-              })
-              .catch(function () {
-                if (!done) {
-                  done = true;
-                  clearTimeout(timer);
-                  resolve(false);
-                }
-              });
-          });
-        }
-        function postDiagnostic(report) {
-          return fetch(base + "api/event", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ stage: "diagnose", report: report })
-          }).catch(function () {});
-        }
         function runDiagnostics() {
           if (diagBusy) return;
           diagBusy = true;
           diagButton.disabled = true;
           errorEl.textContent = "";
           setState("Running TV diagnostics…");
-          probeLoopback()
-            .then(function (reachable) {
-              return postDiagnostic({ loopback8810: reachable });
-            })
-            .then(function () {
-              return startFetcher();
-            })
+          startFetcher()
             .then(function (started) {
               if (!started.ok) throw new Error("Could not start the TV downloader: " + started.error);
               var name = "nuvio_diag_" + Date.now().toString(36);

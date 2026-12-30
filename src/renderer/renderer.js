@@ -563,6 +563,10 @@ function setActionInProgress(inProgress, action = 'install') {
 }
 
 window.installer?.onLog((payload) => {
+  if (payload.text?.startsWith("VIDAA diagnostics:")) {
+    window.VidaaDiagnostics?.record(payload.text);
+    return;
+  }
   let type = 'info';
   if (payload.type === 'error' || payload.type === 'stderr') type = 'error';
   if (payload.type === 'success') type = 'success';

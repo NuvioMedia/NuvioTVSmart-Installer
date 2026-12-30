@@ -32,6 +32,13 @@ updates `Appinfo.json` and `serviceinfo.json` in place preserving their owner an
 the stock `0664` mode (repairing files left at `0640` by Installer 2.3.0/2.3.1), and restores the
 previous version if the install fails. Older version directories are kept.
 
+Some stock firmwares rewrite `serviceinfo.json` to its format-only content at boot when the
+Sidee-style `checkId` marker is absent. The Installer writes `"checkId": -1` when the key is
+missing, and also adds a small `nuvio-tv-boot` module to the basic package's
+`CHA/services/serviceList.json`, a system list the firmware keeps, when that list is writable. It
+starts the same launcher only if `serviceinfo.json` did not already open port 8810 (after waiting
+for the standard service entry when present). Uninstall removes that entry and module.
+
 On the TV, **Settings → About → Check for updates** checks GitHub and, when a newer release has a
 published VIDAA package, shows release notes with a notice to update with Nuvio TV Installer and
 restart. It has no download or install action; automatic updates are not offered on VIDAA. The
@@ -72,7 +79,7 @@ pairing is required. The Installer never asks for or stores a TV PIN or certific
   `/APPS/nuvio-app/versions/<version>-<hash>/service.cjs`), restart the TV and check the Installer log, which now
   includes the actual package-preparation error. If it still fails, open the TV page in the TV browser, press
   **Run TV diagnostics** in Installer 2.3.9 or newer and report model, firmware and the Installer log in issue #2715.
-- **The Nuvio tile does not appear after a cold reboot:** install again with Installer 2.3.7 or newer, which
+- **The Nuvio tile does not appear after a cold reboot:** install again with Installer 2.3.10 or newer, which
   restores `Appinfo.json` and `serviceinfo.json` to mode `0664` (early 2.3.0/2.3.1 installs replaced them with
   `0640`, unreadable to the launcher). If another sideloaded test tile also never appears on that firmware, the
   launcher is likely ignoring manually added tiles.
