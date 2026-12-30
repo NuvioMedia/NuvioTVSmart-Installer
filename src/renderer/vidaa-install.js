@@ -3,6 +3,7 @@
     document.documentElement.lang.startsWith("it") ? it : en;
   let panel = null;
   let generation = 0;
+  let removing = false;
   let pollTimer = null;
   let busy = false;
   let removeArmed = null;
@@ -13,6 +14,7 @@
 
   function setStatus(text, percent) {
     if (!panel) return;
+    if (text && text !== el("vidaa-install-status").textContent) window.VidaaDiagnostics.record(text);
     el("vidaa-install-status").textContent = text || "";
     const bar = el("vidaa-install-bar");
     if (typeof percent === "number") {
@@ -26,6 +28,8 @@
 
   function setBusy(value) {
     busy = value;
+    el("vidaa-install-ip").disabled = value;
+    window.VidaaDiagnostics.setLocked(value);
     if (!panel) return;
     el("vidaa-install-run").disabled =
       value || !el("vidaa-install-ip").value || (!localFile && !el("vidaa-install-release").value);
@@ -48,10 +52,7 @@
     el("vidaa-install-steps").hidden = true;
     el("vidaa-install-file").textContent = "";
     el("vidaa-install-tvs").textContent = "";
-    el("vidaa-install-remove").textContent = tr(
-      "Remove from TV",
-      "Rimuovi dalla TV",
-    );
+    updateRemoveButton();
     el("vidaa-install-error").textContent = "";
     setStatus("");
     setBusy(false);
@@ -61,7 +62,7 @@
     if (!panel) return;
     el("vidaa-install-remove").textContent = removeArmed
       ? tr("Confirm removal", "Conferma rimozione")
-      : tr("Remove from TV", "Rimuovi dalla TV");
+      : window.NuvioI18n.t("btn.uninstall");
   }
 
   function stopPolling() {
@@ -93,7 +94,9 @@
         el("vidaa-install-remove").disabled = true;
         el("vidaa-install-url-box").hidden = true;
         el("vidaa-install-steps").hidden = false;
-        el("vidaa-install-steps").textContent = tr(
+        el("vidaa-install-steps").textContent = removing
+          ? tr("Removed. Restart the TV to refresh the home screen.", "Rimozione completata. Riavvia la TV per aggiornare la schermata iniziale.")
+          : tr(
           "Done. Restart the TV (power button → Restart, or unplug it briefly), then open the Nuvio tile on the TV home screen.",
           "Fatto. Riavvia la TV (tasto accensione → Riavvia, oppure stacca e riattacca la corrente), poi apri la tile Nuvio dalla schermata iniziale della TV.",
         );
@@ -106,6 +109,7 @@
   async function start(action) {
     const request = generation;
     if (busy) return;
+    removing = action === "uninstall";
     const ip = el("vidaa-install-ip").value;
     const releaseId = el("vidaa-install-release").value;
     if (!ip) {
@@ -142,11 +146,7 @@
       if (request !== generation) return;
       if (!started?.url) throw new Error("Installer did not return an address");
       currentUrl = started.url;
-      setStatus(
-        action === "uninstall"
-          ? tr("Waiting for the TV…", "In attesa della TV…")
-          : tr("Waiting for the TV…", "In attesa della TV…"),
-      );
+      setStatus(tr("Waiting for the TV…", "In attesa della TV…"));
       el("vidaa-install-url").textContent = started.url;
       el("vidaa-install-url-box").hidden = false;
       el("vidaa-install-steps").hidden = false;
@@ -162,47 +162,14 @@
       busy = false;
       setBusy(false);
       setStatus("");
+      window.VidaaDiagnostics.record(tr("Operation failed", "Operazione non riuscita"));
       el("vidaa-install-error").textContent =
         String(error?.message || error || "Errore");
     }
   }
 
-  function createPanel() {
-    const node = document.createElement("section");
-    node.id = "vidaa-install-dialog";
-    node.className = "glass-panel";
-    node.innerHTML = `
-      <h2>VIDAA</h2>
-      <p id="vidaa-install-help" class="vidaa-install-help"></p>
-      <div class="vidaa-install-row form-group">
-        <label for="vidaa-install-ip" data-vidaa-label="ip"></label>
-        <select id="vidaa-install-ip"></select>
-      </div>
-      <p id="vidaa-install-tvs" class="vidaa-install-tvs"></p>
-      <div class="vidaa-install-row form-group">
-        <label for="vidaa-install-release" data-vidaa-label="release"></label>
-        <div class="vidaa-install-package">
-          <select id="vidaa-install-release"></select>
-          <button type="button" id="vidaa-install-browse" class="secondary"></button>
-        </div>
-        <span id="vidaa-install-file"></span>
-      </div>
-      <div id="vidaa-install-url-box" hidden>
-        <div class="vidaa-install-url-label" data-vidaa-label="url"></div>
-        <div id="vidaa-install-url" class="vidaa-install-url"></div>
-        <button type="button" id="vidaa-install-copy" class="secondary"></button>
-      </div>
-      <div id="vidaa-install-bar" class="vidaa-install-bar" hidden><i id="vidaa-install-fill"></i></div>
-      <p id="vidaa-install-status" class="vidaa-install-status" role="status"></p>
-      <p id="vidaa-install-steps" class="vidaa-install-steps" hidden></p>
-      <p id="vidaa-install-error" class="vidaa-install-error" role="alert"></p>
-      <div class="vidaa-install-actions">
-        <button type="button" id="vidaa-install-run" class="primary"></button>
-        <button type="button" id="vidaa-install-remove" class="danger"></button>
-      </div>
-    `;
-    document.getElementById("view-vidaa").appendChild(node);
-
+  function initPanel() {
+    const node = document.getElementById("vidaa-sidebar");
     node.querySelector("#vidaa-install-help").textContent = tr(
       "Connect this device and your TV to the same network. After installation, Nuvio TV runs directly on the TV.",
       "Collega questo dispositivo e la TV alla stessa rete. Dopo l’installazione Nuvio TV funziona direttamente sulla TV.",
@@ -227,10 +194,7 @@
       "Copy address",
       "Copia indirizzo",
     );
-    node.querySelector("#vidaa-install-run").textContent = tr(
-      "Install Nuvio TV",
-      "Installa Nuvio TV",
-    );
+    node.querySelector("#vidaa-install-run").textContent = window.NuvioI18n.t("btn.install");
     updateRemoveButton();
     return node;
   }
@@ -238,11 +202,13 @@
   async function open(mode) {
     const request = ++generation;
     if (!panel) {
-      panel = createPanel();
+      panel = initPanel();
       init();
     }
     reset();
-    panel.querySelector("h2").textContent = mode === "multi" ? "VIDAA" : "VIDAA · " + window.NuvioI18n.t("mode." + mode);
+    el("vidaa-mode").textContent = mode === "multi" ? "" : window.NuvioI18n.t("mode." + mode);
+    panel.scrollTop = 0;
+    window.VidaaDiagnostics.reset();
     el("vidaa-install-browse").hidden = mode === "simple";
     el("vidaa-install-release").hidden = mode === "custom";
     panel.querySelector('[data-vidaa-label="release"]').hidden = mode === "custom";
@@ -303,6 +269,7 @@
       }
     }
     setBusy(false);
+    window.VidaaDiagnostics.record(window.NuvioI18n.t("logs.ready"));
     if (window.installer?.discoverDevices) {
       const tvs = el("vidaa-install-tvs");
       tvs.textContent = tr(
@@ -326,8 +293,8 @@
                 .join(", ");
           } else {
             tvs.textContent = tr(
-              "No VIDAA TV answered the network search. Turn the TV on or continue anyway: installation starts from the TV Browser address below.",
-              "Nessuna TV VIDAA ha risposto alla ricerca in rete. Accendi la TV oppure continua comunque: l'installazione parte dall'indirizzo per TV Browser qui sotto.",
+              "No VIDAA TV found. You can still continue using the TV browser.",
+              "Nessuna TV VIDAA rilevata. Puoi comunque proseguire dal browser della TV.",
             );
           }
         })
@@ -382,10 +349,12 @@
   }
 
   async function close() {
+    if (!await window.VidaaDiagnostics.close()) return false;
     generation++;
     reset();
     if (window.installer?.vidaaStop)
       await window.installer.vidaaStop().catch(() => {});
+    return true;
   }
 
   window.NuvioVidaaInstall = { open, close };

@@ -1,7 +1,6 @@
 (() => {
   const el = (id) => document.getElementById("vidaa-" + id);
-  const dialog = el("dialog"),
-    select = el("ip"),
+  const select = el("install-ip"),
     start = el("start"),
     status = el("status");
   const log = el("log"),
@@ -80,14 +79,19 @@
   let timer,
     deadline,
     running = false,
-    busy = false;
+    busy = false,
+    locked = true;
+  let pending;
   function record(message) {
-    lines.push(new Date().toISOString() + " " + message);
+    const safe = String(message).replace(/https?:\/\/\S+|\b(?:\d{1,3}\.){3}\d{1,3}\b/gi, "[…]");
+    if (lines.length && lines[lines.length - 1].slice(25) === safe) return;
+    lines.push(new Date().toISOString() + " " + safe);
     if (lines.length > 200) lines.shift();
     log.textContent = lines
       .map((line) => line.slice(11, 19) + " " + line.slice(25))
       .join("\n");
     log.scrollTop = log.scrollHeight;
+    render();
   }
   window.addEventListener("vidaa-result", (e) => {
     if (running && Object.prototype.hasOwnProperty.call(messages, e.detail))
@@ -109,23 +113,28 @@
     }
   });
   function render() {
+    el("test").hidden = !running;
     remote.hidden = !running;
+    el("package").disabled = running || busy;
     start.textContent = running
       ? tr("Stop test", "Ferma test")
-      : tr("Start test", "Avvia test");
+      : tr("Diagnostics", "Diagnostica");
     save.textContent = running
       ? t("logs.stopSave")
       : tr("Save log", "Salva log");
-    start.disabled = busy || !select.length;
-    select.disabled = busy || running;
-    copy.disabled = save.disabled = busy || !lines.length;
+    start.disabled = locked || busy || !select.value;
+    select.disabled = locked || busy || running;
+    el("clear").disabled = copy.disabled = save.disabled = busy || !lines.length;
   }
   el("help").textContent = tr(
-    "Browser diagnostics and optional guest demo. Do not enter credentials. Select this device’s home network IP and open the address on your TV. Keep this window open for up to 10 minutes. Use these buttons if the TV intercepts arrows. Results stay on your LAN.",
-    "Diagnostica browser e demo ospite opzionale. Non inserire credenziali. Scegli l’IP di questo dispositivo sulla rete di casa e apri l’indirizzo sulla TV. Tieni aperta la finestra per massimo 10 minuti. Se la TV intercetta le frecce usa questi pulsanti. I risultati restano in rete locale.",
+    "Open this address in the TV browser. Use the controls below if the TV intercepts the arrows. The test lasts up to 10 minutes. Do not enter credentials.",
+    "Apri questo indirizzo nel browser della TV. Se le frecce non rispondono, usa i comandi qui sotto. Il test dura fino a 10 minuti. Non inserire credenziali.",
   );
-  el("close").textContent = tr("Close", "Chiudi");
-  async function action(fn) {
+  function action(fn) {
+    if (!busy) pending = run(fn);
+    return pending;
+  }
+  async function run(fn) {
     if (busy) return;
     busy = true;
     notice.textContent = "";
@@ -148,37 +157,42 @@
     status.textContent = "";
     record(reason);
   }
-  el("open").onclick = () => {
-    dialog.showModal();
-    action(async () => {
-      if (running) return;
-      select.replaceChildren();
-      const { localIps } = await window.installer.getConfig();
-      for (const ip of new Set(localIps)) {
-        if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip))
-          select.add(new Option(ip, ip));
-      }
-      status.textContent = select.length
-        ? ""
-        : tr("Connect to your home Wi-Fi.", "Connettiti al Wi-Fi di casa.");
-    });
+  function clear() {
+    lines.length = 0;
+    log.textContent = notice.textContent = "";
+    render();
+  }
+  el("clear").onclick = clear;
+  window.VidaaDiagnostics = {
+    record,
+    reset: clear,
+    setLocked(value) {
+      locked = value;
+      render();
+    },
+    async close() {
+      await pending;
+      await action(() => stop());
+      return !running;
+    },
   };
   start.onclick = () =>
     action(async () => {
       if (running) return stop();
       const port = await window.installer.vidaaLab(select.value);
       running = true;
-      lines.length = 0;
-      record("VIDAA browser lab started");
+      record(tr("Browser diagnostics started", "Diagnostica browser avviata"));
       deadline = Date.now() + 600000;
       const url = "http://" + select.value + ":" + port + "/";
       status.textContent = url;
+      render();
+      el("test").scrollIntoView({ block: "nearest" });
       timer = setInterval(() => {
         if (Date.now() >= deadline) action(() => stop("Session expired"));
       }, 1000);
     });
   const report = () =>
-    "Nuvio VIDAA Lab · LAN browser diagnostics\n" + lines.join("\n") + "\n";
+    "Nuvio TV · VIDAA\n" + lines.join("\n") + "\n";
   copy.onclick = () =>
     action(async () => {
       if (await window.installer.copyText(report()))
@@ -195,15 +209,6 @@
       notice.textContent = saved
         ? t("logs.debugSaved", { path: saved })
         : t("logs.debugNotSaved");
-    });
-  dialog.oncancel = (e) => {
-    e.preventDefault();
-    el("close").click();
-  };
-  el("close").onclick = () =>
-    action(async () => {
-      await stop();
-      dialog.close();
     });
   render();
 })();

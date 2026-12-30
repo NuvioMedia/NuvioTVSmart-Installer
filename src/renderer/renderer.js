@@ -364,7 +364,6 @@ function showVidaa(mode) {
 function setView(newView) {
   if (newView === 'mode') {
     const vidaa = state.os === 'vidaa';
-    document.getElementById('vidaa-open').classList.toggle('hidden', !vidaa);
     const it = document.documentElement.lang.startsWith('it');
     const descriptions = {
       simple: it ? 'Scegli una versione di Nuvio TV per VIDAA da GitHub.' : 'Choose a Nuvio TV release for VIDAA from GitHub.',
@@ -391,7 +390,7 @@ function setView(newView) {
 
 navBack.addEventListener('click', async () => {
   if (state.view === 'vidaa') {
-    await window.NuvioVidaaInstall.close();
+    if (!await window.NuvioVidaaInstall.close()) return;
     setView(vidaaReturnView);
     return;
   }
@@ -566,6 +565,10 @@ function setActionInProgress(inProgress, action = 'install') {
 window.installer?.onLog((payload) => {
   if (payload.type === 'vidaa') {
     window.dispatchEvent(new CustomEvent('vidaa-result', { detail: payload.text }));
+    return;
+  }
+  if (state.view === 'vidaa' && payload.text?.startsWith('VIDAA: ')) {
+    window.VidaaDiagnostics.record(payload.text.slice(7));
     return;
   }
   let type = 'info';

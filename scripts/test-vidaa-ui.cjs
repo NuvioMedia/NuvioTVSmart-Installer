@@ -59,7 +59,8 @@ const lab = require("../src/vidaa-lab");
           path: path.resolve(__dirname, "../ios/web/ios.css"),
         });
       await page.click('[data-os="vidaa"]');
-      await page.click("#vidaa-open");
+      assert.equal(await page.locator("#vidaa-open, #vidaa-dialog").count(), 0);
+      await page.click('[data-mode="simple"]');
       await page.click("#vidaa-start");
       await page.waitForFunction(() =>
         document.querySelector("#vidaa-status").textContent.startsWith("http"),
@@ -101,7 +102,13 @@ const lab = require("../src/vidaa-lab");
       assert.match(saved, /Stopped/);
       assert.doesNotMatch(saved, /192\.168|127\.0|http:\/\/|Mozilla/);
       await assert.rejects(fetch(addr));
-      await page.click("#vidaa-close");
+      await page.click("#vidaa-clear");
+      assert.equal(await page.textContent("#vidaa-log"), "");
+      await page.click("#vidaa-start");
+      await page.waitForSelector("#vidaa-remote");
+      assert.ok(await page.isDisabled("#vidaa-install-remove"));
+      await page.click("#nav-back");
+      await page.waitForSelector("#view-mode.active");
       assert.deepEqual(errors, []);
       console.log(width, "OK");
       await tv.close();

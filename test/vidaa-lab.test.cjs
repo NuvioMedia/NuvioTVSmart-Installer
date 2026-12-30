@@ -7,7 +7,7 @@ test("VIDAA test server exposes only fixtures and stops on demand", async (t) =>
     const port = await lab.start("127.0.0.1");
     const url = "http://127.0.0.1:" + port;
     const page = await fetch(url);
-    assert.match(await page.text(), /VIDAA LAB/);
+    assert.match(await page.text(), /VIDAA DIAGNOSTICS/);
     const sample = await fetch(url + "/test264.mp4", {
       headers: { range: "bytes=32-47" },
     });

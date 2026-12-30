@@ -131,7 +131,7 @@ that were not Nuvio's and deletes `/APPS/nuvio-app`. A restart is required after
 Remote launch and installed-app logs are not exposed by VIDAA without the proprietary RemoteNow
 MQTT pairing (client certificate plus PIN/token on port 36669); the Installer therefore stores no
 TV credentials and adds no pairing step. After the restart the user opens the Nuvio tile on the TV;
-**VIDAA → VIDAA Lab** remains the browser diagnostics tool. In-app updates are disabled on VIDAA because the
+Choose **Diagnostics** in either VIDAA installation mode to test the TV browser. The installation log also shows test results. Copy, save or clear it from the log panel. In-app updates are disabled on VIDAA because the
 TV loads the local service from `/APPS` at boot and VIDAA has no supported self-update API:
 updates go through the Installer and take effect after a TV restart.
 

@@ -1,6 +1,8 @@
-# VIDAA Lab
+# VIDAA browser diagnostics
 
-Build Smart with its VIDAA lab target, then run the following in the Installer checkout.
+Choose VIDAA, select either installation mode and press Diagnostics. Results appear in the installation log.
+
+For the optional preview, build Smart with its VIDAA lab target, then run the following in the Installer checkout.
 
 ```sh
 node scripts/stage-vidaa-preview.mjs ../NuvioTVSmart-vidaa/vidaa/dist/web

@@ -86,10 +86,72 @@
           <p data-i18n="mode.customDesc">Provide your own IPK or WGT package. Includes support for custom certificates and the Sign-in with Samsung account option.</p>
         </div>
       </div>
-      <button id="vidaa-open" type="button" class="bottom-link hidden">VIDAA Lab</button>
     </div>
 
-    <div class="view" id="view-vidaa" inert></div>
+    <div class="view" id="view-vidaa" inert>
+      <div class="installer-layout">
+        <section id="vidaa-sidebar" class="glass-panel installer-sidebar">
+          <div><h2>VIDAA</h2><p id="vidaa-mode" class="vidaa-install-help"></p></div>
+          <p id="vidaa-install-help" class="vidaa-install-help"></p>
+          <div class="vidaa-install-row form-group">
+            <label for="vidaa-install-ip" data-vidaa-label="ip"></label>
+            <select id="vidaa-install-ip"></select>
+          </div>
+          <p id="vidaa-install-tvs" class="vidaa-install-tvs"></p>
+          <fieldset id="vidaa-package">
+            <div class="vidaa-install-row form-group">
+              <label for="vidaa-install-release" data-vidaa-label="release"></label>
+              <div class="vidaa-install-package">
+                <select id="vidaa-install-release"></select>
+                <button type="button" id="vidaa-install-browse" class="secondary"></button>
+              </div>
+              <span id="vidaa-install-file"></span>
+            </div>
+            <div id="vidaa-install-url-box" hidden>
+              <div class="vidaa-install-url-label" data-vidaa-label="url"></div>
+              <div id="vidaa-install-url" class="vidaa-install-url"></div>
+              <button type="button" id="vidaa-install-copy" class="secondary"></button>
+            </div>
+            <div id="vidaa-install-bar" class="vidaa-install-bar" hidden><i id="vidaa-install-fill"></i></div>
+            <p id="vidaa-install-status" class="vidaa-install-status" role="status"></p>
+            <p id="vidaa-install-steps" class="vidaa-install-steps" hidden></p>
+            <p id="vidaa-install-error" class="vidaa-install-error" role="alert"></p>
+            <div class="vidaa-install-actions">
+              <button type="button" id="vidaa-install-run" class="primary"></button>
+              <button type="button" id="vidaa-install-remove" class="danger"></button>
+            </div>
+          </fieldset>
+          <button id="vidaa-start" type="button" class="secondary"></button>
+          <div id="vidaa-test" hidden>
+            <p id="vidaa-help" class="vidaa-install-help"></p>
+            <output id="vidaa-status" class="vidaa-install-url" aria-live="polite"></output>
+            <div id="vidaa-remote" hidden>
+              <button type="button" data-key="6" aria-label="Back">↶</button>
+              <button type="button" data-key="1" aria-label="Up">▲</button>
+              <button type="button" data-key="7" aria-label="Play / Pause">⏯</button>
+              <button type="button" data-key="2" aria-label="Left">◀</button>
+              <button type="button" data-key="5">OK</button>
+              <button type="button" data-key="3" aria-label="Right">▶</button>
+              <button type="button" data-key="8" aria-label="Rewind">⏪</button>
+              <button type="button" data-key="4" aria-label="Down">▼</button>
+              <button type="button" data-key="9" aria-label="Fast forward">⏩</button>
+            </div>
+          </div>
+        </section>
+        <section class="log-panel">
+          <div class="log-header">
+            <h3 data-i18n="logs.title">Installation Log</h3>
+            <div class="log-actions">
+              <button id="vidaa-copy" type="button" data-i18n="btn.copyLogShort">Copy log</button>
+              <button id="vidaa-save" type="button"></button>
+              <button id="vidaa-clear" type="button" data-i18n="btn.clear">Clear</button>
+            </div>
+          </div>
+          <pre id="vidaa-log" class="log-content" role="log" aria-label="VIDAA"></pre>
+          <output id="vidaa-notice" aria-live="polite"></output>
+        </section>
+      </div>
+    </div>
 
     <!-- VIEW 3: Main Installer -->
     <div class="view" id="view-installer" inert>
@@ -266,31 +328,6 @@
     
   </div>
 
-  <dialog id="vidaa-dialog" class="glass-panel form-group">
-    <h2>VIDAA Lab</h2>
-    <p id="vidaa-help"></p>
-    <select id="vidaa-ip" aria-label="LAN IP"></select>
-    <button id="vidaa-start" type="button"></button>
-    <output id="vidaa-status" aria-live="polite"></output>
-    <div id="vidaa-remote" hidden>
-      <button type="button" data-key="6" aria-label="Back">↶</button>
-      <button type="button" data-key="1" aria-label="Up">▲</button>
-      <button type="button" data-key="7" aria-label="Play / Pause">⏯</button>
-      <button type="button" data-key="2" aria-label="Left">◀</button>
-      <button type="button" data-key="5">OK</button>
-      <button type="button" data-key="3" aria-label="Right">▶</button>
-      <button type="button" data-key="8" aria-label="Rewind">⏪</button>
-      <button type="button" data-key="4" aria-label="Down">▼</button>
-      <button type="button" data-key="9" aria-label="Fast forward">⏩</button>
-    </div>
-    <pre id="vidaa-log" role="log" aria-label="VIDAA Lab"></pre>
-    <div id="vidaa-actions">
-      <button id="vidaa-copy" type="button" class="secondary" data-i18n="btn.copyLogShort">Copy log</button>
-      <button id="vidaa-save" type="button" class="secondary"></button>
-    </div>
-    <output id="vidaa-notice" aria-live="polite"></output>
-    <button id="vidaa-close" type="button" class="secondary"></button>
-  </dialog>
   <script src="i18n-data.js"></script>
   <script src="i18n.js"></script>
   <script src="vega-setup.js"></script>
