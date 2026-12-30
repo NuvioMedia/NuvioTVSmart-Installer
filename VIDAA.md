@@ -64,6 +64,17 @@ The TV only listens while sharing is active and closes the port on stop, expiry,
 first rejected connection attempts. No root, TV credentials, Developer Mode, DevKit or MQTT
 pairing is required. The Installer never asks for or stores a TV PIN or certificate for VIDAA.
 
+## Troubleshooting
+
+- **Nuvio shows error 102, or `http://127.0.0.1:8810/` refuses the connection after a restart:** the local service
+  did not start. Install the latest package with Installer 2.3.5 or newer (the service entry now points directly at
+  `/APPS/nuvio-app/versions/<version>-<hash>/service.cjs`), restart the TV and check the Installer log, which now
+  includes the actual package-preparation error. If it still fails, report model, firmware and Installer log in
+  issue #790.
+- **The Nuvio tile does not appear after a cold reboot:** Installer 2.3.2 or newer preserves the existing
+  `Appinfo.json` mode, owner and group. If another sideloaded test tile also never appears on that firmware, the
+  launcher is likely ignoring manually added tiles.
+
 ## Tests
 
 The desktop and mobile renderer tests exercise the log panel; the Node checks cover the temporary
