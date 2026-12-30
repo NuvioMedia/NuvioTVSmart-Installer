@@ -355,6 +355,16 @@ test("TV module reports errors without changing the installed version", async (t
   assert.deepEqual(serviceinfo.autoStart, ["other", "nuvio-tv"]);
 });
 
+test("VIDAA generated launcher sources are valid JavaScript", () => {
+  const source = fs.readFileSync(path.join(__dirname, "../src/vidaa-install/tv.js"), "utf8");
+  for (const name of ["LAUNCHER_SOURCE", "BOOT_LAUNCHER_SOURCE"]) {
+    const match = new RegExp("const " + name + " = `([\\s\\S]*?)`;").exec(source);
+    assert.ok(match, name);
+    const generated = new Function("return `" + match[1] + "`;")();
+    assert.doesNotThrow(() => new Function(generated), name);
+  }
+});
+
 test("TV module reports read-only VIDAA diagnostics to the Installer log", async (t) => {
   process.env.NUVIO_VIDAA_TEST = "1";
   t.after(() => delete process.env.NUVIO_VIDAA_TEST);

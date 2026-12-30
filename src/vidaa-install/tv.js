@@ -25,7 +25,7 @@ function note(text) {
   try {
     fs.appendFileSync(
       path.join(root, "service-launch.log"),
-      new Date().toISOString() + " " + text + "\n"
+      new Date().toISOString() + " " + text + "\\n"
     );
   } catch (_) {}
 }
