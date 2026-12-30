@@ -133,7 +133,7 @@ no in-app self-update: **Settings → About → Check for updates** only checks 
 release notes with these instructions, without download or install controls. Removal restores the
 TV registries to the entries that were not Nuvio's and deletes `/APPS/nuvio-app`. A restart is
 required after every install, update or removal. See the
-[Nuvio TV VIDAA updates guide](https://github.com/NuvioMedia/NuvioTVSmart/blob/main/docs/vidaa-updates.md).
+[Nuvio TV VIDAA updates guide](https://nuviomedia.github.io/NuvioTVSmart/vidaa-updates.html).
 
 Remote launch is not exposed by VIDAA without the proprietary RemoteNow MQTT pairing (client
 certificate plus PIN/token on port 36669); the Installer therefore stores no TV credentials and
@@ -144,7 +144,7 @@ under **TV log code** in the VIDAA page, then press **Logs**. App warnings/error
 the previous session stream live; **Stop & save** writes a redacted `.txt` file. In-app updates are
 disabled on VIDAA because the TV loads the local service from `/APPS` at boot and VIDAA has no
 supported self-update API: updates go through the Installer and take effect after a TV restart
-(see [VIDAA updates](https://github.com/NuvioMedia/NuvioTVSmart/blob/main/docs/vidaa-updates.md)).
+(see [VIDAA updates](https://nuviomedia.github.io/NuvioTVSmart/vidaa-updates.html)).
 
 The page and TV module stay on the selected home network for at most ten minutes and stop when
 the dialog closes. Backups of the two TV registries are written under `/APPS/nuvio-app/backups`

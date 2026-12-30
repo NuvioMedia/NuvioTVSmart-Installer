@@ -37,7 +37,7 @@ restart. It has no download or install action; automatic updates are not offered
 Installer's own updates are separate and follow the Installer release flow.
 
 The full design, rationale and limits are in the
-[Nuvio TV VIDAA updates guide](https://github.com/NuvioMedia/NuvioTVSmart/blob/main/docs/vidaa-updates.md).
+[Nuvio TV VIDAA updates guide](https://nuviomedia.github.io/NuvioTVSmart/vidaa-updates.html).
 
 ## Diagnostics and logs
 
