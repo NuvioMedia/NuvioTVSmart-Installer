@@ -1135,6 +1135,7 @@ async function readSharedLog(code, ports = [8812, 8813, 8814, 8815]) {
 
 async function sendSharedLog(base, code, ports) {
   try {
+    await postEvent(base, { stage: "sending", message: "Sending the Nuvio log" }, true);
     const lines = await readSharedLog(code, ports);
     // The Installer cuts each report at 8000 characters.
     let batch = [];
@@ -1151,11 +1152,11 @@ async function sendSharedLog(base, code, ports) {
       size += length;
     }
     await flush();
-    await postEvent(base, { stage: "diagnose", report: { logLines: Math.min(500, lines.length) } }, true);
+    await postEvent(base, { stage: "done", done: true, needsRestart: false, message: "Nuvio log received" }, true);
     return { ok: true, lines: lines.length };
   } catch (error) {
     const message = String((error && error.message) || error);
-    await postEvent(base, { stage: "diagnose", report: { logError: message } }, true);
+    await postEvent(base, { stage: "error", error: message, done: false, message }, true);
     return { ok: false, error: message };
   }
 }

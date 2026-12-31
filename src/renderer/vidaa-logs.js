@@ -82,6 +82,16 @@
     render();
   }
 
+  // The TV sends its log inside diagnostics reports; show it line by line.
+  function recordDiagnostics(text) {
+    let shared = null;
+    try {
+      shared = JSON.parse(text.slice(text.indexOf("{"))).log;
+    } catch (_) {}
+    if (!Array.isArray(shared)) return record(text);
+    shared.forEach((line) => record("[TV] " + line));
+  }
+
   function report() {
     return "Nuvio TV · VIDAA\n" + lines.join("\n") + "\n";
   }
@@ -171,8 +181,8 @@
     if (labelCode) labelCode.textContent = tr("TV log code", "Codice log TV");
     if (help) {
       help.textContent = tr(
-        "On the TV open Nuvio → Settings → About → Console debug → Share logs with Installer. Enter the TV IP and the 6-digit code shown there. If the TV cannot be reached, press Install here, open the address in TV Browser and use Send Nuvio logs there: nothing is installed.",
-        "Sul TV apri Nuvio → Impostazioni → About → Console debug → Condividi log con Installer. Inserisci l’IP della TV e il codice di 6 cifre mostrato. Se la TV non è raggiungibile, premi Installa qui, apri l’indirizzo in TV Browser e usa Send Nuvio logs: non viene installato nulla."
+        "On the TV open Nuvio → Settings → About → Console debug → Share logs with Installer. Enter the TV IP and the 6-digit code shown there. If the TV cannot be reached, press Receive from the TV and open the address in TV Browser.",
+        "Sul TV apri Nuvio → Impostazioni → About → Console debug → Condividi log con Installer. Inserisci l’IP della TV e il codice di 6 cifre mostrato. Se la TV non è raggiungibile, premi Ricevi dalla TV e apri l’indirizzo in TV Browser."
       );
     }
     save.textContent = tr("Save log", "Salva log");
@@ -219,6 +229,7 @@
   refreshTexts();
   window.VidaaDiagnostics = {
     record,
+    recordDiagnostics,
     reset() {
       clearLog();
     },

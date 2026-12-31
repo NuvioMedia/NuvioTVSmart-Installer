@@ -564,7 +564,7 @@ function setActionInProgress(inProgress, action = 'install') {
 
 window.installer?.onLog((payload) => {
   if (payload.text?.startsWith("VIDAA diagnostics:")) {
-    window.VidaaDiagnostics?.record(payload.text);
+    window.VidaaDiagnostics?.recordDiagnostics(payload.text);
     return;
   }
   let type = 'info';
