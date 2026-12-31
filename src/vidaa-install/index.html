@@ -48,6 +48,19 @@
       button:focus { outline: none; border-color: #fff; }
       button:disabled { opacity: 0.55; }
       button.secondary { background: #17324d; font-size: 1.4vw; padding: 1.1vw 2vw; margin-top: 1vw; }
+      #logs { margin-top: 1.6vw; font-size: 1.4vw; }
+      #code {
+        width: 12vw;
+        padding: 0.9vw;
+        border-radius: 0.8vw;
+        border: 0.3vw solid #17324d;
+        background: #16273c;
+        color: #fff;
+        font: inherit;
+        text-align: center;
+      }
+      #code:focus { outline: none; border-color: #fff; }
+      #logs button { width: auto; margin: 0 0 0 1vw; }
       #hint { color: #9fb3ca; font-size: 1.2vw; margin-top: 1.6vw; }
       #error { color: #ffb4b4; font-size: 1.4vw; margin-top: 1.4vw; white-space: pre-wrap; }
       .hidden { display: none !important; }
@@ -62,6 +75,11 @@
       <div id="bar"><i id="fill"></i></div>
       <button id="go" type="button" disabled>Please wait…</button>
       <button id="diag" type="button" class="secondary hidden">Run TV diagnostics</button>
+      <div id="logs" class="hidden">
+        <label for="code">Nuvio log code</label>
+        <input id="code" type="text" inputmode="numeric" maxlength="6" autocomplete="off" />
+        <button id="sendlog" type="button" class="secondary">Send Nuvio logs</button>
+      </div>
       <div id="hint"></div>
       <div id="error" role="alert"></div>
     </main>
@@ -76,6 +94,9 @@
         var fill = document.getElementById("fill");
         var button = document.getElementById("go");
         var diagButton = document.getElementById("diag");
+        var logsBox = document.getElementById("logs");
+        var codeInput = document.getElementById("code");
+        var logButton = document.getElementById("sendlog");
         var hint = document.getElementById("hint");
         var errorEl = document.getElementById("error");
         var config = null;
@@ -172,12 +193,21 @@
             }).catch(function () {});
           }, 3500);
         }
-        function runDiagnostics() {
+        function sendLogs() {
+          var code = codeInput.value.trim();
+          if (!/^\d{6}$/.test(code)) {
+            errorEl.textContent = "Enter the 6-digit code shown in Nuvio → Settings → About → Console debug.";
+            return;
+          }
+          runDiagnostics({ logCode: code });
+        }
+        function runDiagnostics(args) {
           if (diagBusy) return;
           diagBusy = true;
           diagButton.disabled = true;
+          logButton.disabled = true;
           errorEl.textContent = "";
-          setState("Running TV diagnostics…");
+          setState(args.logCode ? "Sending Nuvio logs…" : "Running TV diagnostics…");
           startFetcher()
             .then(function (started) {
               if (!started.ok) throw new Error("Could not start the TV downloader: " + started.error);
@@ -186,7 +216,7 @@
               if (!staged.ok) {
                 throw new Error("This TV does not expose the diagnostic interface. " + (staged.error || ""));
               }
-              trigger(name, { diagnose: true });
+              trigger(name, args);
               return new Promise(function (resolve) {
                 setTimeout(resolve, 4000);
               });
@@ -195,11 +225,13 @@
               function () {
                 diagBusy = false;
                 diagButton.disabled = false;
-                setState("Diagnostics sent to the Installer log.");
+                logButton.disabled = false;
+                setState(args.logCode ? "Check the Installer log for the result." : "Diagnostics sent to the Installer log.");
               },
               function (e) {
                 diagBusy = false;
                 diagButton.disabled = false;
+                logButton.disabled = false;
                 setState("Diagnostics failed.");
                 errorEl.textContent = String((e && e.message) || e);
               }
@@ -290,6 +322,7 @@
             button.disabled = false;
             diagButton.classList.remove("hidden");
             diagButton.disabled = false;
+            logsBox.classList.remove("hidden");
             hint.textContent =
               "Keep this page open. The TV downloads files from the Installer on the local network.";
           })
@@ -298,7 +331,8 @@
             errorEl.textContent = "Keep the Installer open on the same network and reopen this address.";
           });
         button.addEventListener("click", begin);
-        diagButton.addEventListener("click", runDiagnostics);
+        diagButton.addEventListener("click", function () { runDiagnostics({ diagnose: true }); });
+        logButton.addEventListener("click", sendLogs);
       })();
     </script>
   </body>

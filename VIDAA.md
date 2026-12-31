@@ -68,6 +68,14 @@ Settings → About → Console debug** on the TV:
    `nuvio-vidaa-log-<timestamp>.txt` file with URLs stripped of query strings and secret fields
    redacted. **Clear** clears the panel.
 
+If the Installer cannot reach the TV (some TVs drop incoming connections), let the TV send the log:
+
+1. In the Installer press **Install** and open the shown address in TV Browser. Do not press
+   **Install Nuvio TV** on the TV.
+2. Open Nuvio, press **Share logs with Installer** and note the code.
+3. Go back to the TV Browser page, type the code and press **Send Nuvio logs** within five minutes.
+   Up to 500 entries arrive in the Installer log, with URLs reduced to their host.
+
 The TV only listens while sharing is active and closes the port on stop, expiry, app close or the
 first rejected connection attempts. No root, TV credentials, Developer Mode, DevKit or MQTT
 pairing is required. The Installer never asks for or stores a TV PIN or certificate for VIDAA.
