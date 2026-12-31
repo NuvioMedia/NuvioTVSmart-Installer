@@ -41,6 +41,7 @@ final class VidaaLogs: NSObject, URLSessionDataDelegate {
         }
         stop()
         let runGeneration = generation
+        var reachable = false
         for port in 8812...8815 {
             do {
                 let connected = try await connect(host: host, code: pin, port: port, runGeneration: runGeneration)
@@ -50,8 +51,13 @@ final class VidaaLogs: NSObject, URLSessionDataDelegate {
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
+                // A refused port means the TV answered: only the sharing is missing.
+                if (error as NSError).userInfo["_kCFStreamErrorCodeKey"] as? Int == Int(ECONNREFUSED) { reachable = true }
                 continue
             }
+        }
+        guard reachable else {
+            throw InstallerError("Could not reach the TV at \(host). Check the TV IP address, that both devices are on the same Wi-Fi, and that Local Network is on for Nuvio TV Installer in iOS Settings → Privacy & Security.")
         }
         throw InstallerError("No active log sharing on the TV. Open Nuvio → Settings → About → Console debug → Share logs with Installer.")
     }

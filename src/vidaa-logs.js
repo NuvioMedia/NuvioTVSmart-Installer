@@ -126,6 +126,7 @@ async function start({ ip, code, ports = PORTS, onEntry, onDone } = {}) {
   if (!/^\d{6}$/.test(pin)) throw new Error("Enter the 6-digit code shown on the TV.");
   stop();
   let lastError = null;
+  let reachable = false;
   for (const port of ports) {
     try {
       const { req, res } = await connect(port, host, pin);
@@ -136,13 +137,17 @@ async function start({ ip, code, ports = PORTS, onEntry, onDone } = {}) {
       if (error.status) throw error;
       if (["ECONNREFUSED", "ETIMEDOUT", "EHOSTUNREACH", "ENETUNREACH", "ENOTFOUND"].includes(error.code)) {
         lastError = error;
+        // A refused port means the TV answered: only the sharing is missing.
+        if (error.code === "ECONNREFUSED") reachable = true;
         continue;
       }
       throw error;
     }
   }
   const error = new Error(
-    "No active log sharing on the TV. Open Nuvio → Settings → About → Console debug → Share logs with Installer."
+    reachable
+      ? "No active log sharing on the TV. Open Nuvio → Settings → About → Console debug → Share logs with Installer."
+      : `Could not reach the TV at ${host}. Check the TV IP address and that both devices are on the same network.`
   );
   error.cause = lastError;
   throw error;
