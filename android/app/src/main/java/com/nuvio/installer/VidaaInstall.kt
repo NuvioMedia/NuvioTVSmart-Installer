@@ -100,7 +100,7 @@ class VidaaInstall(private val assets: AssetManager, private val emit: Emit) {
 
     @Synchronized fun start(ip: String, requestedAction: String, pkg: File?): Map<String, Any?> {
         stop()
-        val safeAction = if (requestedAction == "uninstall") "uninstall" else "install"
+        val safeAction = if (requestedAction in setOf("uninstall", "logs")) requestedAction else "install"
         var ver: String? = null
         var hash: String? = null
         if (safeAction == "install") {
@@ -123,7 +123,11 @@ class VidaaInstall(private val assets: AssetManager, private val emit: Emit) {
             state["version"] = ver ?: ""
             state["phase"] = "waiting"
             state["stage"] = "waiting"
-            state["message"] = if (safeAction == "uninstall") "Pronto per rimuovere Nuvio TV" else "Pronto per installare Nuvio TV"
+            state["message"] = when (safeAction) {
+                "logs" -> "Ready to receive the Nuvio log"
+                "uninstall" -> "Ready to remove Nuvio TV"
+                else -> "Ready to install Nuvio TV"
+            }
             state["percent"] = 0
             state["done"] = false
             state["error"] = ""
@@ -165,11 +169,11 @@ class VidaaInstall(private val assets: AssetManager, private val emit: Emit) {
             log("VIDAA diagnostics: " + (event.optJSONObject("report") ?: JSONObject()).toString().take(8000))
             return
         }
-        val allowed = setOf("staging", "downloading", "verifying", "installing", "removing", "done", "error")
+        val allowed = setOf("staging", "downloading", "verifying", "installing", "removing", "sending", "done", "error")
         if (stage !in allowed) throw InstallerError("Invalid event")
         synchronized(state) {
             if (stage == "error" || event.has("error")) {
-                val message = event.optString("error").ifEmpty { event.optString("message", "Operazione non riuscita") }
+                val message = event.optString("error").ifEmpty { event.optString("message", "Operation failed") }
                 state["phase"] = "error"
                 state["stage"] = "error"
                 state["error"] = message.take(500)
@@ -177,7 +181,7 @@ class VidaaInstall(private val assets: AssetManager, private val emit: Emit) {
                 state["done"] = false
                 log("VIDAA: $message", "error")
             } else if (stage == "done" || event.optBoolean("done", false)) {
-                val message = event.optString("message", "Operazione completata")
+                val message = event.optString("message", "Done")
                 state["phase"] = "done"
                 state["stage"] = "done"
                 state["done"] = true
@@ -190,6 +194,7 @@ class VidaaInstall(private val assets: AssetManager, private val emit: Emit) {
             } else {
                 state["phase"] = "working"
                 state["stage"] = stage
+                state["error"] = ""
                 if (event.has("percent")) state["percent"] = event.optInt("percent").coerceIn(0, 100)
                 val message = event.optString("message", state["message"] as? String ?: "").take(500)
                 state["message"] = message

@@ -87,7 +87,7 @@ final class VidaaInstall {
 
     func start(ip: String, requestedAction: String, package: URL?) async throws -> [String: Any] {
         stop()
-        let safeAction = requestedAction == "uninstall" ? "uninstall" : "install"
+        let safeAction = ["uninstall", "logs"].contains(requestedAction) ? requestedAction : "install"
         var verifiedVersion = ""
         var hash = ""
         var size = 0
@@ -111,7 +111,7 @@ final class VidaaInstall {
             "version": verifiedVersion,
             "phase": "waiting",
             "stage": "waiting",
-            "message": safeAction == "uninstall" ? "Pronto per rimuovere Nuvio TV" : "Pronto per installare Nuvio TV",
+            "message": safeAction == "logs" ? "Ready to receive the Nuvio log" : safeAction == "uninstall" ? "Ready to remove Nuvio TV" : "Ready to install Nuvio TV",
             "percent": 0,
             "done": false,
             "error": "",
@@ -251,12 +251,12 @@ final class VidaaInstall {
             log("VIDAA diagnostics: " + String(String(decoding: data, as: UTF8.self).prefix(8000)))
             return
         }
-        let allowed = Set(["staging", "downloading", "verifying", "installing", "removing", "done", "error"])
+        let allowed = Set(["staging", "downloading", "verifying", "installing", "removing", "sending", "done", "error"])
         guard allowed.contains(stage) else { throw InstallerError("Invalid event") }
         lock.lock()
         defer { lock.unlock() }
         if stage == "error" || event["error"] != nil {
-            let message = ((event["error"] as? String)?.isEmpty == false ? event["error"] as? String : event["message"] as? String) ?? "Operazione non riuscita"
+            let message = ((event["error"] as? String)?.isEmpty == false ? event["error"] as? String : event["message"] as? String) ?? "Operation failed"
             state["phase"] = "error"
             state["stage"] = "error"
             state["error"] = String(message.prefix(500))
@@ -264,7 +264,7 @@ final class VidaaInstall {
             state["done"] = false
             log("VIDAA: \(message)", "error")
         } else if stage == "done" || (event["done"] as? Bool ?? false) {
-            let message = (event["message"] as? String) ?? "Operazione completata"
+            let message = (event["message"] as? String) ?? "Done"
             state["phase"] = "done"
             state["stage"] = "done"
             state["done"] = true
@@ -277,6 +277,7 @@ final class VidaaInstall {
         } else {
             state["phase"] = "working"
             state["stage"] = stage
+            state["error"] = ""
             if let percent = (event["percent"] as? NSNumber)?.intValue {
                 state["percent"] = min(100, max(0, percent))
             }

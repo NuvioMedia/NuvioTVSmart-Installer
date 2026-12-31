@@ -3,71 +3,136 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Nuvio TV · VIDAA</title>
+    <title>Nuvio TV Installer · VIDAA</title>
+    <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,100..1000&display=swap" />
     <style>
-      * { box-sizing: border-box; }
+      /* Same tokens and components as src/renderer/styles.css, scaled for a TV. */
+      :root {
+        --bg: #0d0d0d;
+        --surface: rgba(34, 34, 34, 0.6);
+        --surface-hover: rgba(34, 34, 34, 0.9);
+        --border: rgba(255, 255, 255, 0.08);
+        --border-active: rgba(255, 255, 255, 0.3);
+        --text-primary: #ffffff;
+        --text-secondary: #b3b3b3;
+        --danger: #cf6679;
+        --danger-hover: rgba(207, 102, 121, 0.2);
+        --success: #4ade80;
+        --font-main: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
       body {
-        margin: 0;
         min-height: 100vh;
         display: flex;
         align-items: center;
         justify-content: center;
-        background: #091320;
-        color: #eff6ff;
-        font: 1.6vw/1.45 Arial, sans-serif;
-        padding: 3vw;
+        background: var(--bg);
+        color: var(--text-primary);
+        font: 1.5vw/1.5 var(--font-main);
+        padding: 6vw 3vw 3vw;
+        -webkit-font-smoothing: antialiased;
       }
-      main { width: 100%; max-width: 78vw; text-align: center; }
-      header { color: #60e6cf; letter-spacing: 0.16em; font-size: 1.1vw; margin-bottom: 1vw; }
-      h1 { font-size: 3.4vw; margin: 0.4vw 0; }
-      #meta { color: #adc0d6; font-size: 1.4vw; margin-bottom: 2vw; }
-      #state { font-size: 1.8vw; min-height: 3vw; margin: 1.5vw 0; }
-      #bar {
-        height: 0.8vw;
-        background: #16273c;
-        border-radius: 1vw;
-        overflow: hidden;
-        margin: 1vw auto 2vw;
-        max-width: 55vw;
-        display: none;
+      .app-branding { position: absolute; top: 2.4vw; left: 3vw; display: flex; align-items: center; }
+      .app-branding img { height: 2.8vw; }
+      .app-branding span {
+        color: var(--text-secondary);
+        font-size: 1.4vw;
+        letter-spacing: 0.15vw;
+        text-transform: uppercase;
+        border-left: 1px solid var(--border-active);
+        margin-left: 1.2vw;
+        padding-left: 1.2vw;
       }
-      #bar i { display: block; height: 100%; width: 0%; background: #60e6cf; transition: width 0.3s; }
-      button {
+      .glass-panel {
         width: 100%;
-        max-width: 58vw;
-        padding: 1.7vw 2.4vw;
-        border-radius: 1vw;
-        border: 0.3vw solid transparent;
-        background: #12675e;
-        color: #fff;
+        max-width: 62vw;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 2vw;
+        box-shadow: 0 24px 48px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        padding: 3.4vw;
+      }
+      h1 { font-size: 2.6vw; line-height: 1.25; font-weight: 500; letter-spacing: -0.04vw; }
+      #meta { color: var(--text-secondary); margin-top: 0.4vw; }
+      #state { min-height: 2.3vw; margin: 2vw 0 0; }
+      #state.done { color: var(--success); }
+      #bar {
+        height: 0.6vw;
+        background: rgba(255, 255, 255, 0.08);
+        border-radius: 0.6vw;
+        overflow: hidden;
+        margin-top: 1vw;
+      }
+      #bar i { display: block; height: 100%; width: 0%; background: var(--text-primary); transition: width 0.3s; }
+      #error { color: #f87171; margin-top: 1vw; white-space: pre-wrap; overflow-wrap: anywhere; }
+      #error:empty, #hint:empty, #meta:empty { display: none; }
+      #hint { color: var(--text-secondary); font-size: 1.25vw; margin-top: 2vw; }
+      .form-group { margin-top: 2vw; }
+      .form-group label { display: block; color: var(--text-secondary); font-size: 1.3vw; margin-bottom: 0.6vw; }
+      input {
+        width: 100%;
+        padding: 1.1vw 1.4vw;
+        border: 0.2vw solid var(--border);
+        border-radius: 0.8vw;
+        background: rgba(0, 0, 0, 0.4);
+        color: var(--text-primary);
         font: inherit;
         font-size: 2vw;
-        font-weight: 700;
-        cursor: pointer;
+        letter-spacing: 0.4vw;
+        outline: none;
       }
-      button:focus { outline: none; border-color: #fff; }
-      button:disabled { opacity: 0.55; }
-      button.secondary { background: #17324d; font-size: 1.4vw; padding: 1.1vw 2vw; margin-top: 1vw; }
-      #hint { color: #9fb3ca; font-size: 1.2vw; margin-top: 1.6vw; }
-      #error { color: #ffb4b4; font-size: 1.4vw; margin-top: 1.4vw; white-space: pre-wrap; }
+      input::placeholder { color: rgba(255, 255, 255, 0.2); }
+      .btn-group { display: flex; margin-top: 2vw; }
+      button {
+        flex: 1;
+        padding: 1.3vw 2vw;
+        border: 0.2vw solid transparent;
+        border-radius: 0.8vw;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+        outline: none;
+      }
+      button + button { margin-left: 1vw; }
+      button.primary { flex: 2; background: var(--text-primary); color: var(--bg); }
+      button.primary:hover { background: #e0e0e0; }
+      button.secondary { background: var(--surface); color: var(--text-primary); border-color: var(--border); }
+      button.secondary:hover { background: var(--surface-hover); border-color: var(--border-active); }
+      button.danger { flex: 2; background: transparent; color: var(--danger); border-color: rgba(207, 102, 121, 0.3); }
+      button.danger:hover { background: var(--danger-hover); border-color: var(--danger); }
+      button:disabled { cursor: not-allowed; opacity: 0.5; }
+      button:focus, input:focus { border-color: var(--border-active); box-shadow: 0 0 0 0.35vw rgba(255, 255, 255, 0.35); }
       .hidden { display: none !important; }
     </style>
   </head>
   <body>
-    <main>
-      <header>NUVIO TV &nbsp;/&nbsp; VIDAA</header>
+    <div class="app-branding">
+      <img alt="Nuvio" src="data:image/png;base64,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" />
+      <span>Installer</span>
+    </div>
+    <main class="glass-panel">
       <h1 id="title">Nuvio TV</h1>
-      <div id="meta"></div>
-      <div id="state">Preparing…</div>
-      <div id="bar"><i id="fill"></i></div>
-      <button id="go" type="button" disabled>Please wait…</button>
-      <button id="diag" type="button" class="secondary hidden">Run TV diagnostics</button>
-      <div id="hint"></div>
-      <div id="error" role="alert"></div>
+      <p id="meta"></p>
+      <div id="code-box" class="form-group hidden">
+        <label id="code-label" for="code"></label>
+        <input id="code" type="text" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off" />
+      </div>
+      <p id="state" role="status"></p>
+      <div id="bar" class="hidden"><i id="fill"></i></div>
+      <p id="error" role="alert"></p>
+      <div class="btn-group">
+        <button id="go" type="button" class="primary" disabled></button>
+        <button id="diag" type="button" class="secondary hidden"></button>
+      </div>
+      <p id="hint"></p>
     </main>
     <script>
       (function () {
         "use strict";
+        var italian = /^it\b/i.test(navigator.language || "");
+        function tr(en, it) { return italian ? it : en; }
+        document.documentElement.lang = italian ? "it" : "en";
+
         var base = new URL("./", location.href).href;
         var title = document.getElementById("title");
         var meta = document.getElementById("meta");
@@ -76,33 +141,90 @@
         var fill = document.getElementById("fill");
         var button = document.getElementById("go");
         var diagButton = document.getElementById("diag");
+        var codeBox = document.getElementById("code-box");
+        var codeInput = document.getElementById("code");
         var hint = document.getElementById("hint");
         var errorEl = document.getElementById("error");
         var config = null;
         var busy = false;
-        var diagBusy = false;
         var pollTimer = null;
         var waitingTimer = null;
         var lastState = null;
 
+        var texts = {
+          install: {
+            title: tr("Install Nuvio TV", "Installa Nuvio TV"),
+            action: tr("Install Nuvio TV", "Installa Nuvio TV"),
+            retry: tr("Try installation again", "Riprova l’installazione"),
+            ready: tr("Ready to install.", "Pronto per l’installazione."),
+            done: tr("Nuvio TV is installed.", "Nuvio TV è installato.")
+          },
+          uninstall: {
+            title: tr("Remove Nuvio TV", "Rimuovi Nuvio TV"),
+            action: tr("Remove Nuvio TV", "Rimuovi Nuvio TV"),
+            retry: tr("Try removal again", "Riprova la rimozione"),
+            ready: tr("Ready to remove.", "Pronto per la rimozione."),
+            done: tr("Nuvio TV is removed.", "Nuvio TV è stato rimosso.")
+          },
+          logs: {
+            title: tr("Send Nuvio logs", "Invia i log di Nuvio"),
+            action: tr("Send logs", "Invia log"),
+            retry: tr("Send again", "Invia di nuovo"),
+            ready: tr("Ready to send. Nothing is installed.", "Pronto per l’invio. Non viene installato nulla."),
+            done: tr("Logs sent. You can read them in the Installer.", "Log inviati. Puoi leggerli nell’Installer.")
+          }
+        };
+        var stages = {
+          waiting: tr("Starting…", "Avvio…"),
+          staging: tr("Starting…", "Avvio…"),
+          downloading: tr("Downloading Nuvio TV…", "Download di Nuvio TV…"),
+          verifying: tr("Verifying the package…", "Verifica del pacchetto…"),
+          installing: tr("Installing Nuvio TV…", "Installazione di Nuvio TV…"),
+          removing: tr("Removing Nuvio TV…", "Rimozione di Nuvio TV…"),
+          sending: tr("Sending the logs…", "Invio dei log…")
+        };
+
+        // The TV module reports in English.
+        function errorText(text) {
+          if (/^Invalid log code/.test(text)) return tr(text, "Codice non valido o condivisione scaduta.");
+          if (/^No active log sharing/.test(text)) {
+            return tr(text, "Nessuna condivisione attiva. In Nuvio apri Impostazioni → About → Console debug → Condividi log con Installer.");
+          }
+          return text;
+        }
         function setState(text, percent) {
           stateEl.textContent = text;
-          if (typeof percent === "number") {
-            bar.style.display = "block";
-            fill.style.width = Math.max(0, Math.min(100, percent)) + "%";
+          stateEl.className = "";
+          bar.classList.toggle("hidden", typeof percent !== "number");
+          if (typeof percent === "number") fill.style.width = Math.max(0, Math.min(100, percent)) + "%";
+        }
+        function setBusy(value) {
+          busy = value;
+          button.disabled = value;
+          diagButton.disabled = value;
+          codeInput.disabled = value;
+          if (!value) {
+            clearInterval(pollTimer);
+            clearTimeout(waitingTimer);
           }
         }
+        function post(event) {
+          return fetch(base + "api/event", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(event)
+          });
+        }
+        function showError(text) {
+          setBusy(false);
+          setState("");
+          errorEl.textContent = errorText(text);
+          button.textContent = texts[config.action].retry;
+          button.focus();
+        }
         function fail(text) {
-          busy = false;
-          button.disabled = false;
-          errorEl.textContent = text;
-          try {
-            fetch(base + "api/event", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ stage: "error", error: text })
-            }).catch(function () {});
-          } catch (e) {}
+          showError(text);
+          post({ stage: "error", error: text }).catch(function () {});
         }
         function hasBridge() {
           return !!(window.vowOS && window.vowOS.service &&
@@ -164,7 +286,7 @@
           }).catch(function () {});
           // Some firmware answers only on the phoenix HTTPS port; try it only if the module has not reported yet.
           setTimeout(function () {
-            if (!busy || (lastState && lastState.phase !== "waiting")) return;
+            if (!busy || (lastState && lastState.stage !== "staging")) return;
             fetch("https://localhost:9888/function/basic/fetch/" + name, {
               method: "POST",
               headers: { "Content-Type": "application/json", "identifier": "" },
@@ -172,35 +294,33 @@
             }).catch(function () {});
           }, 3500);
         }
+        // Downloads the TV module and starts it with the given arguments.
+        function runModule(prefix, args) {
+          return startFetcher().then(function (started) {
+            if (!started.ok) throw new Error(tr("Could not start the TV downloader: ", "Impossibile avviare il downloader della TV: ") + started.error);
+            var name = prefix + Date.now().toString(36);
+            var staged = stageModule(base + "tv.js?t=" + Date.now(), name);
+            if (!staged.ok) {
+              throw new Error(tr("This TV does not expose the compatible installer interface. ", "Questa TV non espone l’interfaccia compatibile con l’Installer. ") + (staged.error || ""));
+            }
+            trigger(name, args);
+          });
+        }
         function runDiagnostics() {
-          if (diagBusy) return;
-          diagBusy = true;
-          diagButton.disabled = true;
+          if (busy) return;
+          setBusy(true);
           errorEl.textContent = "";
-          setState("Running TV diagnostics…");
-          startFetcher()
-            .then(function (started) {
-              if (!started.ok) throw new Error("Could not start the TV downloader: " + started.error);
-              var name = "nuvio_diag_" + Date.now().toString(36);
-              var staged = stageModule(base + "tv.js?t=" + Date.now(), name);
-              if (!staged.ok) {
-                throw new Error("This TV does not expose the diagnostic interface. " + (staged.error || ""));
-              }
-              trigger(name, { diagnose: true });
-              return new Promise(function (resolve) {
-                setTimeout(resolve, 4000);
-              });
-            })
+          setState(tr("Running TV diagnostics…", "Diagnostica della TV in corso…"));
+          runModule("nuvio_diag_", { diagnose: true })
+            .then(function () { return new Promise(function (resolve) { setTimeout(resolve, 4000); }); })
             .then(
               function () {
-                diagBusy = false;
-                diagButton.disabled = false;
-                setState("Diagnostics sent to the Installer log.");
+                setBusy(false);
+                setState(tr("Diagnostics sent to the Installer log.", "Diagnostica inviata al log dell’Installer."));
               },
               function (e) {
-                diagBusy = false;
-                diagButton.disabled = false;
-                setState("Diagnostics failed.");
+                setBusy(false);
+                setState("");
                 errorEl.textContent = String((e && e.message) || e);
               }
             );
@@ -211,91 +331,110 @@
             .then(function (state) {
               lastState = state;
               if (!busy) return;
+              var logs = config.action === "logs";
               if (state.phase === "done") {
-                busy = false;
-                clearInterval(pollTimer);
-                clearTimeout(waitingTimer);
-                setState(state.message || "Done", 100);
+                setBusy(false);
+                setState(texts[config.action].done, logs ? undefined : 100);
+                stateEl.className = "done";
+                if (logs) {
+                  button.textContent = texts.logs.retry;
+                  return;
+                }
                 button.classList.add("hidden");
-                hint.textContent =
-                  "Restart the TV (power button → Restart, or unplug it briefly). Then open the Nuvio tile from the TV home screen.";
+                diagButton.classList.add("hidden");
+                hint.textContent = tr(
+                  "Restart the TV (power button → Restart, or unplug it briefly). ",
+                  "Riavvia la TV (tasto accensione → Riavvia, oppure stacca e riattacca la corrente). "
+                ) + (config.action === "install"
+                  ? tr("Then open the Nuvio tile from the TV home screen.", "Poi apri la tile Nuvio dalla schermata iniziale della TV.")
+                  : "");
                 return;
               }
-              if (state.phase === "error" || state.error) {
-                busy = false;
-                clearInterval(pollTimer);
-                clearTimeout(waitingTimer);
-                errorEl.textContent = state.error || state.message || "Installation failed";
-                button.disabled = false;
-                button.textContent = config && config.action === "uninstall"
-                  ? "Try removal again"
-                  : "Try installation again";
+              if (state.phase === "error") {
+                showError(state.error || state.message || tr("Operation failed", "Operazione non riuscita"));
                 return;
               }
-              if (state.message) setState(state.message, typeof state.percent === "number" ? state.percent : 0);
+              if (logs) setState(stages.sending);
+              else setState(stages[state.stage] || state.message || stages.waiting, typeof state.percent === "number" ? state.percent : 0);
             })
             .catch(function () {});
         }
         function begin() {
           if (busy || !config) return;
-          busy = true;
-          lastState = null;
+          var logs = config.action === "logs";
+          var code = codeInput.value.trim();
           errorEl.textContent = "";
-          button.disabled = true;
-          button.textContent = "Working…";
-          setState("Starting…", 0);
-          startFetcher().then(function (started) {
-            if (!started.ok) throw new Error("Could not start the TV downloader: " + started.error);
-            setState("Downloading the installer module…", 0);
-            var name = "nuvio_setup_" + Date.now().toString(36);
-            var staged = stageModule(base + "tv.js?t=" + Date.now(), name);
-            if (!staged.ok) throw new Error("This TV does not expose the compatible installer interface. " + (staged.error || ""));
-            trigger(name);
-            pollTimer = setInterval(pollState, 500);
-            pollState();
-            waitingTimer = setTimeout(function () {
-              if (!busy) return;
-              fetch(base + "api/state", { cache: "no-store" })
-                .then(function (r) { return r.json(); })
-                .then(function (state) {
-                  if (busy && state.phase === "waiting") {
-                    clearInterval(pollTimer);
-                    fail("The TV did not start the installer. Close this page, reopen the address and press the button again.");
-                  }
-                })
-                .catch(function () {});
-            }, 25000);
-          }).catch(function (e) { fail(String(e && e.message || e)); });
+          if (logs && !/^\d{6}$/.test(code)) {
+            errorEl.textContent = tr("Enter the 6-digit code shown in Nuvio.", "Inserisci il codice di 6 cifre mostrato in Nuvio.");
+            codeInput.focus();
+            return;
+          }
+          setBusy(true);
+          lastState = null;
+          setState(logs ? stages.sending : stages.waiting, logs ? undefined : 0);
+          // Clears the result of an earlier attempt, so polling only sees this one.
+          post({ stage: "staging", message: "Starting", percent: 0 })
+            .then(function () { return runModule("nuvio_setup_", logs ? { logCode: code } : null); })
+            .then(function () {
+              pollTimer = setInterval(pollState, 500);
+              pollState();
+              waitingTimer = setTimeout(function () {
+                if (!busy || !lastState || lastState.stage !== "staging") return;
+                fail(tr(
+                  "The TV did not start the installer. Close this page, reopen the address and press the button again.",
+                  "La TV non ha avviato l’installer. Chiudi questa pagina, riapri l’indirizzo e premi di nuovo il pulsante."
+                ));
+              }, 25000);
+            })
+            .catch(function (e) { fail(String((e && e.message) || e)); });
         }
 
         fetch(base + "api/config", { cache: "no-store" })
           .then(function (response) { return response.json(); })
           .then(function (value) {
             config = value;
-            var install = config.action === "install";
-            title.textContent = install ? "Install Nuvio TV" : "Remove Nuvio TV";
-            meta.textContent = install
-              ? (config.version ? "Nuvio TV " + config.version : "Nuvio TV")
-              : "Nuvio TV will be removed from this TV.";
-            button.textContent = install ? "Install Nuvio TV" : "Remove Nuvio TV";
+            var text = texts[config.action];
+            title.textContent = text.title;
+            button.textContent = text.action;
+            button.className = config.action === "uninstall" ? "danger" : "primary";
+            diagButton.textContent = tr("Run TV diagnostics", "Diagnostica TV");
+            if (config.action === "logs") {
+              meta.textContent = tr(
+                "In Nuvio open Settings → About → Console debug → Share logs with Installer, then type the code here within 5 minutes.",
+                "In Nuvio apri Impostazioni → About → Console debug → Condividi log con Installer, poi scrivi qui il codice entro 5 minuti."
+              );
+              document.getElementById("code-label").textContent = tr("TV log code", "Codice log TV");
+            } else {
+              meta.textContent = config.action === "install"
+                ? "Nuvio TV" + (config.version ? " " + config.version : "")
+                : tr("Nuvio TV will be removed from this TV.", "Nuvio TV verrà rimosso da questa TV.");
+            }
             if (!hasBridge()) {
-              setState("Open this address in the TV's built-in browser.");
-              button.disabled = true;
-              button.textContent = "TV browser required";
-              errorEl.textContent =
-                "The page must be opened on the VIDAA TV itself, not on a computer or phone.";
+              errorEl.textContent = tr(
+                "Open this address in the built-in browser of the VIDAA TV, not on a computer or phone.",
+                "Apri questo indirizzo nel browser integrato della TV VIDAA, non su un computer o un telefono."
+              );
               return;
             }
-            setState(install ? "Ready to install." : "Ready to remove.", 0);
+            setState(text.ready);
             button.disabled = false;
-            diagButton.classList.remove("hidden");
-            diagButton.disabled = false;
-            hint.textContent =
-              "Keep this page open. The TV downloads files from the Installer on the local network.";
+            if (config.action === "logs") {
+              codeBox.classList.remove("hidden");
+              codeInput.focus();
+            } else {
+              diagButton.classList.remove("hidden");
+              button.focus();
+            }
+            hint.textContent = tr(
+              "Keep this page and the Installer open, on the same network.",
+              "Tieni aperti questa pagina e l’Installer, sulla stessa rete."
+            );
           })
           .catch(function () {
-            setState("Installer connection lost.");
-            errorEl.textContent = "Keep the Installer open on the same network and reopen this address.";
+            errorEl.textContent = tr(
+              "Installer connection lost. Keep the Installer open on the same network and reopen this address.",
+              "Connessione con l’Installer persa. Tieni aperto l’Installer sulla stessa rete e riapri questo indirizzo."
+            );
           });
         button.addEventListener("click", begin);
         diagButton.addEventListener("click", runDiagnostics);

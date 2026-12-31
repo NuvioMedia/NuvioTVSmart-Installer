@@ -1083,6 +1083,84 @@ function probeLoopback() {
   });
 }
 
+// Installer logs can be shared in public issues: add-on URLs may carry keys.
+function redactLog(text) {
+  return String(text ?? "")
+    .replace(/(https?:\/\/)(?:[^\s"'<>/@]*@)?([^\s"'<>/?#]+)[^\s"'<>]*/gi, "$1$2/…")
+    .replace(
+      /\b(authorization|cookie|password|passwd|secret|token|access_token|refresh_token|api[_-]?key|client_secret)\b(["']?\s*[:=]\s*["']?)(?:Bearer\s+)?[^\s,;"'&]+/gi,
+      "$1$2[redacted]"
+    );
+}
+
+// Reads the log Nuvio shares on this TV. Some TVs drop connections coming from
+// the phone, so the TV reads it over loopback and sends it to the Installer.
+async function readSharedLog(code, ports = [8812, 8813, 8814, 8815]) {
+  for (const port of ports) {
+    let res;
+    try {
+      res = await request("http://127.0.0.1:" + port + "/logs?snapshot=1", {
+        headers: { "x-nuvio-log-code": code },
+        timeout: 5000
+      });
+    } catch {
+      continue;
+    }
+    if (res.statusCode !== 200) {
+      res.resume();
+      throw new Error(
+        res.statusCode === 403 ? "Invalid log code or sharing expired." : "Nuvio refused log sharing."
+      );
+    }
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of res) {
+      size += chunk.length;
+      if (size > 8 * 1024 * 1024) throw new Error("Shared log too large");
+      chunks.push(chunk);
+    }
+    const lines = [];
+    for (const line of Buffer.concat(chunks).toString("utf8").split("\n")) {
+      try {
+        const entry = JSON.parse(line);
+        if (typeof entry.message !== "string") continue;
+        const time = String(entry.isoTime || "").slice(11, 23);
+        lines.push(redactLog(time + " " + entry.source + " " + entry.message).slice(0, 2000));
+      } catch {}
+    }
+    return lines;
+  }
+  throw new Error("No active log sharing. In Nuvio open Settings → About → Console debug → Share logs with Installer.");
+}
+
+async function sendSharedLog(base, code, ports) {
+  try {
+    await postEvent(base, { stage: "sending", message: "Sending the Nuvio log" }, true);
+    const lines = await readSharedLog(code, ports);
+    // The Installer cuts each report at 8000 characters.
+    let batch = [];
+    let size = 0;
+    const flush = async () => {
+      if (batch.length) await postEvent(base, { stage: "diagnose", report: { log: batch } }, true);
+      batch = [];
+      size = 0;
+    };
+    for (const line of lines.slice(-500)) {
+      const length = JSON.stringify(line).length + 1;
+      if (size + length > 6000) await flush();
+      batch.push(line);
+      size += length;
+    }
+    await flush();
+    await postEvent(base, { stage: "done", done: true, needsRestart: false, message: "Nuvio log received" }, true);
+    return { ok: true, lines: lines.length };
+  } catch (error) {
+    const message = String((error && error.message) || error);
+    await postEvent(base, { stage: "error", error: message, done: false, message }, true);
+    return { ok: false, error: message };
+  }
+}
+
 async function diagnose(loc, base) {
   const report = {
     node: process.versions.node,
@@ -1186,6 +1264,7 @@ module.exports = async function tvInstall(args = {}) {
   try {
     lock = acquireLock(loc);
     if (!lock) return { ok: false, skipped: true, error: "Installer already running" };
+    if (args.logCode) return await sendSharedLog(base, String(args.logCode), args.testRoot ? args.logPorts : undefined);
     if (args.diagnose) return await diagnose(loc, base);
     const config = await readJson(base + "api/config");
     if (config.action === "uninstall") return await uninstall(loc, base);

@@ -3100,7 +3100,7 @@ ipcMain.handle("installer:getRecentReleases", async (_event, platform) => getRec
 
 let vidaaSession = null;
 ipcMain.handle("installer:vidaaStart", async (event, request = {}) => {
-  const action = request.action === "uninstall" ? "uninstall" : "install";
+  const action = ["uninstall", "logs"].includes(request.action) ? request.action : "install";
   const ip = String(request.ip || "").trim();
   if (!getLocalIPv4Addresses().includes(ip)) {
     throw new Error("Choose one of this device's local network addresses.");

@@ -4,6 +4,7 @@
   let panel = null;
   let generation = 0;
   let removing = false;
+  let receiving = false;
   let pollTimer = null;
   let busy = false;
   let removeArmed = null;
@@ -11,6 +12,32 @@
   let currentUrl = "";
 
   const el = (id) => panel.querySelector("#" + id);
+
+  // The TV reports in English; show the step in the Installer language.
+  function stateText(state) {
+    const steps = {
+      staging: tr("Starting on the TV…", "Avvio sulla TV…"),
+      downloading: tr("The TV is downloading Nuvio TV…", "La TV sta scaricando Nuvio TV…"),
+      verifying: tr("Verifying the package…", "Verifica del pacchetto…"),
+      installing: tr("Installing Nuvio TV…", "Installazione di Nuvio TV…"),
+      removing: tr("Removing Nuvio TV…", "Rimozione di Nuvio TV…"),
+      sending: tr("Receiving the log…", "Ricezione del log…"),
+      waiting: tr("Waiting for the TV…", "In attesa della TV…"),
+      done: receiving
+        ? tr("Log received from the TV.", "Log ricevuto dalla TV.")
+        : removing
+          ? tr("Nuvio TV removed.", "Nuvio TV rimosso.")
+          : tr("Nuvio TV installed.", "Nuvio TV installato."),
+    };
+    return steps[state.stage] || state.message;
+  }
+
+  function errorText(text) {
+    if (/^Invalid log code/.test(text)) return tr(text, "Codice non valido o condivisione scaduta.");
+    if (/^No active log sharing/.test(text))
+      return tr(text, "Nessuna condivisione attiva. In Nuvio apri Impostazioni → About → Console debug → Condividi log con Installer.");
+    return text;
+  }
 
   function setStatus(text, percent) {
     if (!panel) return;
@@ -35,6 +62,7 @@
       value || !el("vidaa-install-ip").value || (!localFile && !el("vidaa-install-release").value);
     el("vidaa-install-remove").disabled =
       value || !el("vidaa-install-ip").value;
+    el("vidaa-logs-receive").disabled = value || !el("vidaa-install-ip").value;
     el("vidaa-install-browse").disabled = value;
     el("vidaa-install-release").disabled = value;
   }
@@ -45,6 +73,7 @@
     clearTimeout(removeArmed?.timer);
     removeArmed = null;
     busy = false;
+    receiving = false;
     localFile = "";
     currentUrl = "";
     if (!panel) return;
@@ -75,7 +104,14 @@
     try {
       const request = generation;
       const state = await window.installer.vidaaState();
-      if (request !== generation || !state || !busy) return;
+      if (request !== generation || !state || !(busy || receiving)) return;
+      if (receiving) {
+        // The page stays open, so more logs can follow the first one.
+        const failed = state.phase === "error";
+        setStatus(failed ? tr("Log not received.", "Log non ricevuto.") : stateText(state));
+        el("vidaa-install-error").textContent = failed ? errorText(state.error || state.message) : "";
+        return;
+      }
       if (state.phase === "error" || state.error) {
         busy = false;
         stopPolling();
@@ -85,7 +121,7 @@
         setBusy(false);
         return;
       }
-      if (state.message) setStatus(state.message, state.percent);
+      if (state.message) setStatus(stateText(state), state.percent);
       if (state.phase === "done") {
         busy = false;
         stopPolling();
@@ -110,6 +146,8 @@
     const request = generation;
     if (busy) return;
     removing = action === "uninstall";
+    receiving = false;
+    stopPolling();
     const ip = el("vidaa-install-ip").value;
     const releaseId = el("vidaa-install-release").value;
     if (!ip) {
@@ -132,7 +170,9 @@
     busy = true;
     setBusy(true);
     setStatus(
-      action === "uninstall"
+      action === "logs"
+        ? tr("Preparing to receive the log…", "Preparazione alla ricezione del log…")
+        : action === "uninstall"
         ? tr("Preparing removal…", "Preparazione rimozione…")
         : tr("Preparing the package…", "Preparazione del pacchetto…"),
     );
@@ -150,11 +190,19 @@
       el("vidaa-install-url").textContent = started.url;
       el("vidaa-install-url-box").hidden = false;
       el("vidaa-install-steps").hidden = false;
-      el("vidaa-install-steps").textContent = tr(
+      el("vidaa-install-steps").textContent = action === "logs" ? tr(
+        "On the TV open TV Browser and type this exact address, then enter the code shown in Nuvio. Nothing is installed. The address works for 10 minutes.",
+        "Sulla TV apri TV Browser e digita esattamente questo indirizzo, poi inserisci il codice mostrato in Nuvio. Non viene installato nulla. L’indirizzo vale 10 minuti.",
+      ) : tr(
         "On the TV open the TV Browser and type this exact address. The TV page shows one big button: press it and keep both screens open. No DNS, router, root or account changes are needed.",
         "Sulla TV apri TV Browser e digita esattamente questo indirizzo. La pagina sulla TV mostra un solo grande pulsante: premilo e tieni aperti entrambi gli schermi. Non servono modifiche a DNS, router, root o account.",
       );
       el("vidaa-install-url-box").scrollIntoView({ block: "nearest" });
+      if (action === "logs") {
+        receiving = true;
+        busy = false;
+        setBusy(false);
+      }
       pollTimer = setInterval(pollState, 600);
       pollState();
     } catch (error) {
@@ -197,6 +245,7 @@
       "Copia indirizzo",
     );
     node.querySelector("#vidaa-install-run").textContent = window.NuvioI18n.t("btn.install");
+    node.querySelector("#vidaa-logs-receive").textContent = tr("Receive from the TV", "Ricevi dalla TV");
     updateRemoveButton();
     return node;
   }
@@ -312,6 +361,7 @@
   function init() {
     if (!panel) return;
     el("vidaa-install-run").onclick = () => start("install");
+    el("vidaa-logs-receive").onclick = () => start("logs");
     el("vidaa-install-remove").onclick = () => {
       if (busy) return;
       if (!removeArmed) {
