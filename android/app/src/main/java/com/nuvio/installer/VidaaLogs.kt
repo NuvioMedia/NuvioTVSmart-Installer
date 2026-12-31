@@ -1,5 +1,7 @@
 package com.nuvio.installer
 
+import android.system.ErrnoException
+import android.system.OsConstants
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +36,7 @@ class VidaaLogs(private val report: (Map<String, Any?>) -> Unit) {
         stop()
         val runGeneration = synchronized(this) { generation }
         var lastError: IOException? = null
+        var reachable = false
         for (port in 8812..8815) {
             val conn = URL("http://$ip:$port/logs").openConnection() as HttpURLConnection
             conn.connectTimeout = 5000
@@ -45,6 +48,10 @@ class VidaaLogs(private val report: (Map<String, Any?>) -> Unit) {
                 conn.responseCode
             } catch (error: IOException) {
                 lastError = error
+                // A refused port means the TV answered: only the sharing is missing.
+                if (generateSequence<Throwable>(error) { it.cause }
+                        .any { it is ErrnoException && it.errno == OsConstants.ECONNREFUSED }
+                ) reachable = true
                 conn.disconnect()
                 continue
             }
@@ -92,7 +99,10 @@ class VidaaLogs(private val report: (Map<String, Any?>) -> Unit) {
             }
             return mapOf("ok" to true, "port" to port)
         }
-        val error = InstallerError("No active log sharing on the TV. Open Nuvio → Settings → About → Console debug → Share logs with Installer.")
+        val error = InstallerError(
+            if (reachable) "No active log sharing on the TV. Open Nuvio → Settings → About → Console debug → Share logs with Installer."
+            else "Could not reach the TV at $ip. Check the TV IP address and that both devices are on the same network."
+        )
         error.initCause(lastError)
         throw error
     }

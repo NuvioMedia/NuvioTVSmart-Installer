@@ -1,5 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
+const { EventEmitter } = require("node:events");
 const http = require("node:http");
 const logs = require("../src/vidaa-logs");
 
@@ -141,5 +142,19 @@ test("VIDAA installer reports when the TV stream ends or no sharing is active", 
       ports: [closedPort]
     }),
     /No active log sharing/
+  );
+});
+
+test("VIDAA installer tells an unreachable TV apart from sharing that is off", async (t) => {
+  t.mock.method(http, "get", () => {
+    const req = new EventEmitter();
+    req.setTimeout = () => req;
+    req.destroy = () => req;
+    setImmediate(() => req.emit("error", Object.assign(new Error("no route"), { code: "EHOSTUNREACH" })));
+    return req;
+  });
+  await assert.rejects(
+    logs.start({ ip: "192.0.2.1", code: "111111" }),
+    /Could not reach the TV at 192\.0\.2\.1/
   );
 });
