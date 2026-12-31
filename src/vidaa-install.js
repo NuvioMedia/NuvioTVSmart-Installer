@@ -95,7 +95,12 @@ function createSession({ ip, packagePath, action = "install", emit = () => {}, t
     version: null,
     phase: "waiting",
     stage: "waiting",
-    message: action === "uninstall" ? "Ready to remove Nuvio TV" : "Ready to install Nuvio TV",
+    message:
+      action === "logs"
+        ? "Ready to receive the Nuvio log"
+        : action === "uninstall"
+          ? "Ready to remove Nuvio TV"
+          : "Ready to install Nuvio TV",
     percent: 0,
     done: false,
     error: null,
@@ -119,7 +124,7 @@ function createSession({ ip, packagePath, action = "install", emit = () => {}, t
       packageHash = verified.sha256;
       state.version = version;
       state.message = "Nuvio TV " + version + " is ready to install on the TV.";
-    } else if (action !== "uninstall") {
+    } else if (!["uninstall", "logs"].includes(action)) {
       throw new Error("Unsupported VIDAA action");
     }
 
@@ -219,7 +224,7 @@ function createSession({ ip, packagePath, action = "install", emit = () => {}, t
       }
       const stage = String(event?.stage || "");
       if (
-        !["staging", "downloading", "verifying", "installing", "removing", "done", "error", "diagnose"].includes(
+        !["staging", "downloading", "verifying", "installing", "removing", "sending", "done", "error", "diagnose"].includes(
           stage
         )
       ) {
@@ -250,6 +255,7 @@ function createSession({ ip, packagePath, action = "install", emit = () => {}, t
       } else {
         state.phase = "working";
         state.stage = stage;
+        state.error = null;
         if (Number.isFinite(event.percent)) state.percent = Math.max(0, Math.min(100, Math.round(event.percent)));
         state.message = String(event.message || state.message).slice(0, 500);
         log("VIDAA: " + state.message);

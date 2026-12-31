@@ -568,26 +568,32 @@ test("TV module sends the shared Nuvio log to the Installer over loopback", asyn
   await new Promise((resolve) => share.listen(0, "127.0.0.1", resolve));
   t.after(() => share.close());
   const events = [];
-  const session = createSession({ ip: "127.0.0.1", action: "uninstall", emit: (_type, text) => events.push(text) });
+  const session = createSession({ ip: "127.0.0.1", action: "logs", emit: (_type, text) => events.push(text) });
   t.after(() => session.stop());
   const { url } = await session.start();
+  assert.equal((await (await fetch(url + "api/config")).json()).action, "logs");
   const logPorts = [share.address().port];
 
   const sent = await tvModule({ base: url, testRoot: tv, logCode: "123456", logPorts });
   assert.deepEqual(sent, { ok: true, lines: 301 });
   const lines = events
+    .filter((text) => text.startsWith("VIDAA diagnostics: "))
     .map((text) => JSON.parse(text.replace("VIDAA diagnostics: ", "")))
     .flatMap((report) => report.log || []);
   assert.equal(lines.length, 301, "no batch is cut by the Installer");
   assert.match(lines[299], /#299 /);
   assert.match(lines[300], /https:\/\/addon\.test\/…/);
   assert.doesNotMatch(lines[300], /KEY123|abc|zzz|pw@/);
-  assert.equal(session.state.phase, "waiting", "sending logs does not start an installation");
+  assert.equal(session.state.phase, "done");
+  assert.equal(session.state.needsRestart, false);
 
   const wrong = await tvModule({ base: url, testRoot: tv, logCode: "000000", logPorts });
   assert.match(wrong.error, /Invalid log code/);
+  assert.match(session.state.error, /Invalid log code/);
   await new Promise((resolve) => share.close(resolve));
   const off = await tvModule({ base: url, testRoot: tv, logCode: "123456", logPorts });
   assert.match(off.error, /No active log sharing/);
-  assert.match(events.at(-1), /logError/);
+  assert.equal(session.state.phase, "error");
+  assert.equal(fs.existsSync(path.join(tv, "APPS", "nuvio-app", "versions")), false, "nothing is installed");
+  assert.equal((await tvModule({ base: url, testRoot: tv })).ok, false, "a log session never installs");
 });
