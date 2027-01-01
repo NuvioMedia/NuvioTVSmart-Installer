@@ -509,7 +509,10 @@ function writeRegistry(file, text) {
   } else {
     const temp = file + ".nuvio-" + crypto.randomBytes(4).toString("hex");
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(temp, text, { mode: 0o644 });
+    fs.writeFileSync(temp, text, { mode: 0o664 });
+    try {
+      fs.chmodSync(temp, 0o664);
+    } catch {}
     fs.renameSync(temp, file);
   }
   if (fs.readFileSync(file, "utf8") !== text) throw new Error("Readback failed for " + file);
@@ -545,8 +548,7 @@ function updateServiceInfo(original, mainPath) {
 }
 
 function updateAppInfo(original) {
-  if (original === null) throw new Error("Appinfo.json is missing");
-  const data = JSON.parse(original);
+  const data = original === null ? { AppInfo: [] } : JSON.parse(original);
   if (!data || !Array.isArray(data.AppInfo)) throw new Error("Invalid Appinfo.json");
   data.AppInfo = data.AppInfo.filter((entry) => !entry || entry.Id !== TILE_ID);
   data.AppInfo.push({
@@ -887,7 +889,15 @@ async function install(loc, base, config, args) {
         throw error;
       }
     })();
-    const appOriginal = readRegistry(loc.appinfo);
+    // Some TVs ship without Appinfo.json until the first web app is registered.
+    const appOriginal = (() => {
+      try {
+        return readRegistry(loc.appinfo);
+      } catch (error) {
+        if (error.code === "ENOENT") return null;
+        throw error;
+      }
+    })();
     const serviceNext = updateServiceInfo(serviceOriginal, serviceMain);
     const appNext = updateAppInfo(appOriginal);
     registryOriginals = applyRegistries(loc, { serviceinfo: serviceNext, appinfo: appNext });

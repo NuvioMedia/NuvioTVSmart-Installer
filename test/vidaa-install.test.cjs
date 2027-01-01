@@ -355,6 +355,31 @@ test("TV module reports errors without changing the installed version", async (t
   assert.deepEqual(serviceinfo.autoStart, ["other", "nuvio-tv"]);
 });
 
+test("TV module creates a missing Appinfo.json registry on install", async (t) => {
+  process.env.NUVIO_VIDAA_TEST = "1";
+  t.after(() => delete process.env.NUVIO_VIDAA_TEST);
+  const dir = await fsp.mkdtemp(path.join(os.tmpdir(), "vidaa-no-appinfo-"));
+  t.after(() => fsp.rm(dir, { recursive: true, force: true }));
+  const tv = await makeTv(t, "no-appinfo");
+  const appFile = path.join(tv, "APPS", "websdk", "Appinfo.json");
+  fs.rmSync(appFile);
+  const zip = await makeZip(path.join(dir, "2.0.0.zip"), "2.0.0");
+  const tvModule = require("../src/vidaa-install/tv.js");
+  const session = createSession({ ip: "127.0.0.1", packagePath: zip });
+  const started = await session.start();
+  const result = await tvModule({ base: started.url, testRoot: tv });
+  session.stop();
+  assert.equal(result.ok, true, result.error);
+  assert.equal(result.version, "2.0.0");
+  assert.equal(fs.statSync(appFile).mode & 0o777, 0o664);
+  const appinfo = JSON.parse(fs.readFileSync(appFile, "utf8"));
+  assert.equal(appinfo.AppInfo.length, 1);
+  assert.equal(appinfo.AppInfo[0].Id, "nuvio-tv");
+  assert.equal(appinfo.AppInfo[0].URL, "http://127.0.0.1:8810/");
+  const active = JSON.parse(fs.readFileSync(path.join(tv, "APPS", "nuvio-app", "active.json"), "utf8"));
+  assert.equal(active.version, "2.0.0");
+});
+
 test("VIDAA generated launcher sources are valid JavaScript", () => {
   const source = fs.readFileSync(path.join(__dirname, "../src/vidaa-install/tv.js"), "utf8");
   for (const name of ["LAUNCHER_SOURCE", "BOOT_LAUNCHER_SOURCE"]) {
